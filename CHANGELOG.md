@@ -131,7 +131,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 08:05 | 0.5.7 | this update | v0.5.7 follow-up: index.html | index.html |
+| 2026-12-06 08:08 | 0.5.7 | this update | v0.5.7 follow-up: index.html | index.html |
+| 2026-12-06 08:05 | 0.5.7 | `b394025` | v0.5.7 follow-up: index.html | index.html |
 | 2026-12-06 08:04 | 0.5.7 | `35c02ef` | v0.5.7 follow-up: index.html | index.html |
 | 2026-12-06 08:03 | 0.5.7 | `871d005` | v0.5.7 follow-up: index.html | index.html |
 | 2026-12-06 08:01 | 0.5.7 | `d5aac4d` | v0.5.7 follow-up: index.html | index.html |
