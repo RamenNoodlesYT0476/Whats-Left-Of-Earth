@@ -1,5 +1,10 @@
 <!doctype html>
 <html lang="en">
+<script>
+  // This runs before anything else on the page, including the shortcuts Game Vibes adds (R reloads, V opens the
+  // studio, F goes fullscreen). Keys typed into a text field belong to the field: nothing else sees them.
+  addEventListener('keydown', e => { const f = e.target.closest?.('input, textarea'); if (!f) return; e.stopImmediatePropagation(); window.fieldKey?.(e, f); }, true);
+</script>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -4405,13 +4410,12 @@ function lobbyBuild() {
   $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) { setTab(b.dataset.tab); sound(600, 0.04, 'square', 800, 0.03); } });
   document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled && (state === 'title' || b.closest('#search'))) act(b); });
   // typing in a field: keep it from the game's keys
-  document.addEventListener('keydown', e => {
-    const f = e.target.closest?.('input.field');
-    if (!f) return;
-    e.stopPropagation();
+  // (the listener that catches them is in the first <script>, ahead of everything else)
+  window.fieldKey = (e, f) => {
+    if (!f.matches('input.field')) return;
     if (e.key === 'Enter') { enterField(f); f._entered = true; f.blur(); }
     if (e.key === 'Escape') f.blur();
-  }, true);
+  };
   // name and server also save when the field loses focus; logins, codes and keys only go on Enter or their button
   document.addEventListener('change', e => { const f = e.target.closest?.('input.field'); if (f && (f.dataset.enter === 'name' || f.dataset.enter === 'server') && !f._entered) enterField(f); if (f) f._entered = false; });
   $('tickertext').textContent = [...LORE.world.map(([t, b]) => `${t}: ${b}`), 'INTERCEPTED: "Three. Never four. Write it on every unit."', 'INTERCEPTED: "Defining elemental."', 'The blade was found on the bridge, humming.'].join('   ◆   ');
