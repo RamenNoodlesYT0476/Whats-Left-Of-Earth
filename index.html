@@ -2365,7 +2365,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = '1da68ddff6';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = 'ed6e3963a8';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -2910,9 +2910,9 @@ function buildGear(av, power) {
     }
     case 'GORILLA': case 'TITAN': case 'AEGIS': {
       if (power === 'GORILLA') each((A, s) => {   // hydraulic forearms and knuckle plates
-        part(A, chrome, 0.15, 0.2, 0.15, 0, -0.44, 0);
-        for (const z of [-1, 1]) { addM(A, GX('go-pis', () => new THREE.CylinderGeometry(0.016, 0.016, 0.22, 8)), metal, s * 0.08, -0.44, z * 0.05); addM(A, GX('go-cap', () => new THREE.CylinderGeometry(0.024, 0.024, 0.05, 8)), dark, s * 0.08, -0.36, z * 0.05); }
-        part(A, chrome, 0.16, 0.04, 0.05, 0, -0.69, -0.07); for (let k = 0; k < 3; k++) part(A, glow, 0.03, 0.02, 0.012, (k - 1) * 0.045, -0.69, -0.098);
+        part(A, chrome, 0.23, 0.18, 0.25, 0, -0.42, 0); part(A, metal, 0.24, 0.035, 0.26, 0, -0.53, 0);
+        for (const z of [-1, 1]) { addM(A, GX('go-pis', () => new THREE.CylinderGeometry(0.018, 0.018, 0.24, 8)), chrome, s * 0.13, -0.45, z * 0.07); addM(A, GX('go-cap', () => new THREE.CylinderGeometry(0.028, 0.028, 0.07, 8)), dark, s * 0.13, -0.36, z * 0.07); }
+        part(A, chrome, 0.26, 0.05, 0.06, 0, -0.69, -0.12); for (let k = 0; k < 4; k++) part(A, glow, 0.035, 0.024, 0.012, (k - 1.5) * 0.06, -0.69, -0.153);
       });
       if (power === 'TITAN') {   // bolted pauldrons and a chest reactor
         each((A, s) => { part(A, chrome, 0.24, 0.1, 0.27, s * 0.01, 0.06, 0).rotation.z = s * 0.2; part(A, metal, 0.2, 0.05, 0.24, s * 0.03, 0.0, 0).rotation.z = s * 0.35; for (const z of [-1, 1]) addM(A, GX('ti-bolt', () => new THREE.SphereGeometry(0.014, 6, 4)), dark, s * 0.02, 0.12, z * 0.08); });
@@ -2965,7 +2965,7 @@ function buildGear(av, power) {
       if (power === 'MAGMA') { const rock = tint(mix(PALETTE.background, '#000000', 0.35), { roughness: 1 }); const r = addM(A, GX('mg-rock', () => new THREE.DodecahedronGeometry(0.11)), rock, 0, -0.67, 0); r.scale.set(1, 0.95, 1.05); for (let k = 0; k < 5; k++) part(A, glow, 0.012, 0.1, 0.012, Math.cos(k * 1.3) * 0.1, -0.67 + (k - 2) * 0.02, Math.sin(k * 1.3) * 0.1).rotation.set(k, k * 2, 0.5); }
       const fl = [0, 1, 2, 3, 4].map(k => addM(A, GX('fi-cone', () => new THREE.ConeGeometry(0.035, 0.17, 6)), glow, Math.cos(k * 1.26) * 0.06, -0.74, Math.sin(k * 1.26) * 0.06, PI + Math.cos(k * 1.26) * 0.4, 0, Math.sin(k * 1.26) * 0.4));
       const em = [0, 1, 2].map(() => part(A, glow, 0.02, 0.02, 0.02, 0, -0.7, 0));
-      fx.push(t => { fl.forEach((f, k) => f.scale.set(1, 0.7 + 0.5 * Math.abs(Math.sin(t * 13 + k * 2.1)), 1)); em.forEach((e, k) => { const p = (t * 1.4 + k / 3) % 1; e.position.set(Math.sin(k * 2 + t) * 0.08, -0.7 + p * 0.3, Math.cos(k * 2) * 0.06); e.scale.setScalar(1 - p); }); });
+      fx.push(t => { fl.forEach((f, k) => f.scale.set(1, 0.7 + 0.5 * Math.abs(Math.sin(t * 13 + k * 2.1)), 1)); em.forEach((e, k) => { const p = (t * 1.4 + k / 3) % 1; e.position.set(Math.sin(k * 2 + t) * 0.08, -0.7 + p * 0.3, Math.cos(k * 2) * 0.06); e.scale.setScalar(0.022 * (1 - p)); }); });
     }); break;
     case 'WATER': case 'MUD': each((A, s) => {
       const wm = power === 'MUD' ? tint(mix(PALETTE.orange, PALETTE.background, 0.6), { roughness: 0.4 }) : see(col, 0.55);
