@@ -2365,7 +2365,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = 'ed6e3963a8';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = 'f98c4bff37';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -3196,6 +3196,84 @@ function dressAvatar(av, look = {}) {
     part(pivot, cm, 0.52, 1.0, 0.03, 0, -0.5, 0);
     S.cape.add(pivot);
     av.capeMesh = pivot;
+  }
+  // ---- stitched-on details: belt, collar, pockets, laces, zips, drawstrings, clasps, hat trims ----
+  {
+    const D = S.jacket, PI = Math.PI;
+    const leather = layered(new THREE.MeshStandardMaterial({ color: mix(PALETTE.background, PALETTE.orange, 0.18), roughness: 0.7 }), 5);
+    const brass = layered(new THREE.MeshStandardMaterial({ color: '#c9a04f', metalness: 0.6, roughness: 0.3 }), 6);
+    const steel = layered(new THREE.MeshStandardMaterial({ color: mix(PALETTE.foreground, PALETTE.muted, 0.35), metalness: 0.6, roughness: 0.3 }), 6);
+    const shade = (c, k = 0.3) => layered(new THREE.MeshStandardMaterial({ color: mix(css(c), PALETTE.background, k), roughness: 0.9 }), 5);
+    const shirtC = itemColor(L.shirt), pantsC = itemColor(L.pants);
+    // belt and buckle
+    if (!ITEM[L.pants]?.kilt) { part(D, leather, 0.42, 0.05, 0.255, 0, 0.9, 0); part(D, brass, 0.075, 0.055, 0.02, 0, 0.9, -0.132); part(D, leather, 0.03, 0.04, 0.022, 0, 0.9, -0.137); for (const s of [-1, 1]) part(D, leather, 0.025, 0.08, 0.02, s * 0.12, 0.9, -0.127); }
+    // shirt collar and a seam down the sleeves
+    if (!ITEM[L.shirt]?.tank && L.jacket === 'j-none' && L.hoodie === 'hd-none') { const cm = shade(shirtC, 0.25); for (const s of [-1, 1]) part(D, cm, 0.1, 0.035, 0.03, s * 0.045, 1.43, -0.128).rotation.z = s * 0.35; part(D, cm, 0.04, 0.14, 0.016, 0, 1.35, -0.131); }
+    // pants: cargo pockets, jeans seams, knee plates, circuit traces, camo patches
+    for (const l of av.legs) {
+      const E = l.shoeExtra, s = Math.sign(l.pivot.position.x), shorts = ITEM[L.pants]?.shorts || ITEM[L.pants]?.kilt;
+      const pm = shade(pantsC, 0.2);
+      if (!shorts) {
+        if (L.pants === 'p-cargo' || L.pants === 'p-camo') { part(E, pm, 0.03, 0.14, 0.12, s * 0.095, -0.32, 0); part(E, pm, 0.034, 0.03, 0.125, s * 0.096, -0.245, 0); }
+        if (L.pants === 'p-jeans') { part(E, layered(new THREE.MeshStandardMaterial({ color: '#d9b25c', roughness: 0.6 }), 5), 0.006, 0.7, 0.006, s * 0.086, -0.38, 0); part(E, pm, 0.12, 0.07, 0.012, 0, -0.1, -0.104); }
+        if (L.pants === 'p-joggers') part(E, pm, 0.18, 0.06, 0.21, 0, -0.71, 0);
+        if (L.pants === 'p-armored') { part(E, steel, 0.15, 0.13, 0.04, 0, -0.42, -0.11); part(E, steel, 0.12, 0.2, 0.03, 0, -0.2, -0.108); }
+        if (L.pants === 'p-circuit') { const gm = layered(glowMat(itemColor(L.pants), 1.6), 5); part(E, gm, 0.01, 0.4, 0.008, s * 0.03, -0.4, -0.103); part(E, gm, 0.05, 0.01, 0.008, s * 0.05, -0.2, -0.103); part(E, gm, 0.01, 0.15, 0.008, s * 0.07, -0.55, -0.103); }
+        if (L.pants === 'p-camo') for (let k = 0; k < 4; k++) part(E, shade(pantsC, 0.5), 0.06 + (k % 2) * 0.03, 0.07, 0.01, (k % 2 - 0.5) * 0.06, -0.15 - k * 0.15, -0.104);
+      }
+      // shoes: a sole, a toe cap, laces or straps
+      const sh = ITEM[L.shoes] ?? ITEM['sh-worn'], low = sh.low, fy = low ? -0.815 : -0.79, fh = low ? 0.05 : 0.1;
+      const sole = layered(new THREE.MeshStandardMaterial({ color: mix(PALETTE.background, '#000000', 0.35), roughness: 0.9 }), 3);
+      part(E, sole, 0.2, 0.025, 0.295, 0, -0.835, -0.03);
+      if (!low) { part(E, sole, 0.195, 0.05, 0.05, 0, fy - 0.015, -0.155); for (let k = 0; k < 3; k++) part(E, layered(new THREE.MeshStandardMaterial({ color: sh.glow ? css(itemColor(L.shoes)) : mix(PALETTE.foreground, PALETTE.muted, 0.2), roughness: 0.9 }), 4), 0.09, 0.012, 0.016, 0, fy + fh / 2 + 0.004, -0.11 + k * 0.04).rotation.y = (k % 2 ? 0.25 : -0.25); }
+      else for (const z of [-0.1, 0.02]) part(E, leather, 0.2, 0.02, 0.03, 0, fy + 0.03, z);
+      if (sh.tall) for (let k = 0; k < Math.round(sh.tall / 0.1); k++) part(E, sh.metal ? steel : leather, 0.2, 0.025, 0.225, 0, -0.72 + k * 0.08, 0);
+    }
+    // jackets
+    if (L.jacket !== 'j-none' && jk) {
+      const tc = shade(itemColor(L.jacket), 0.3);
+      if (!jk.poncho && !jk.apron) {
+        for (const s of [-1, 1]) {
+          part(S.jacket, tc, 0.07, 0.2, 0.02, s * 0.075, 1.36, -0.157).rotation.z = -s * 0.35;   // lapels
+          part(S.jacket, steel, 0.008, 0.56, 0.008, s * 0.042, 1.13, -0.153);                     // zip / button edge
+          part(S.jacket, tc, 0.11, 0.035, 0.018, s * 0.15, 1.02, -0.156);                           // pocket flaps
+          part(S.jacket, brass, 0.018, 0.018, 0.01, s * 0.15, 1.01, -0.166);
+        }
+        if (L.jacket === 'j-trench' || L.jacket === 'j-labcoat') for (let k = 0; k < 3; k++) for (const s of [-1, 1]) part(S.jacket, L.jacket === 'j-trench' ? brass : steel, 0.022, 0.022, 0.01, s * 0.08, 1.28 - k * 0.12, -0.158);
+        if (L.jacket === 'j-trench') part(S.jacket, tc, 0.52, 0.05, 0.32, 0, 0.93, 0);   // coat belt
+        if (L.jacket === 'j-labcoat') { part(S.jacket, layered(glowMat(PALETTE.cyan, 1.2), 6), 0.06, 0.04, 0.008, -0.15, 1.3, -0.157); part(S.jacket, steel, 0.012, 0.08, 0.012, 0.14, 1.32, -0.158); }
+        if (L.jacket === 'j-leather') for (const s of [-1, 1]) for (let k = 0; k < 2; k++) part(S.jacket, steel, 0.015, 0.015, 0.01, s * 0.21, 1.42 - k * 0.03, -0.156);
+        if (L.jacket === 'j-vest') for (const s of [-1, 1]) { part(S.jacket, tc, 0.09, 0.1, 0.04, s * 0.15, 1.2, -0.165); part(S.jacket, tc, 0.07, 0.08, 0.035, s * 0.15, 1.06, -0.163); }
+        if (jk.plate) for (const s of [-1, 1]) for (let k = 0; k < 4; k++) part(S.jacket, steel, 0.018, 0.018, 0.012, s * 0.18, 1.38 - k * 0.15, -0.157);
+        if (L.jacket === 'j-bomber') { part(S.jacket, tc, 0.5, 0.06, 0.31, 0, 0.87, 0); part(S.jacket, tc, 0.3, 0.05, 0.31, 0, 1.47, 0.01); }
+      }
+      if (jk.poncho) for (let k = 0; k < 13; k++) part(S.jacket, tc, 0.025, 0.07, 0.025, -0.36 + k * 0.06, 0.975, -0.175);
+      if (jk.apron) { part(S.jacket, tc, 0.2, 0.1, 0.012, 0, 0.75, -0.168); for (const s of [-1, 1]) part(S.jacket, tc, 0.03, 0.5, 0.012, s * 0.12, 1.3, -0.148).rotation.z = s * 0.25; }
+    }
+    // hoodie: drawstrings with metal tips, a centre seam, cuffed hem; glitch and corporate prints
+    if (L.hoodie !== 'hd-none' && ITEM[L.hoodie]) {
+      const tc = shade(itemColor(L.hoodie), 0.25), cord = layered(new THREE.MeshStandardMaterial({ color: mix(PALETTE.foreground, PALETTE.muted, 0.15), roughness: 0.8 }), 6);
+      for (const s of [-1, 1]) { part(S.hoodie, cord, 0.012, 0.18, 0.012, s * 0.05, 1.33, -0.158); part(S.hoodie, steel, 0.018, 0.03, 0.018, s * 0.05, 1.225, -0.158); }
+      part(S.hoodie, tc, 0.51, 0.07, 0.31, 0, 0.87, 0);
+      part(S.hoodie, tc, 0.004, 0.42, 0.006, 0, 1.15, -0.152);
+      part(S.hoodie, tc, 0.38, 0.03, 0.15, 0, 1.43, 0.21);
+      if (L.hoodie === 'hd-glitch') { const gm = layered(glowMat(PALETTE.cyan, 1.4), 6); for (let k = 0; k < 9; k++) part(S.hoodie, k % 3 ? layered(glowMat(itemColor(L.hoodie), 1.6), 6) : gm, 0.03 + (k % 4) * 0.015, 0.025, 0.008, -0.17 + (k * 0.071) % 0.34, 1.32 - (k % 4) * 0.045, -0.153); }
+      if (L.hoodie === 'hd-corp') { part(S.hoodie, layered(new THREE.MeshStandardMaterial({ color: PALETTE.background }), 6), 0.11, 0.11, 0.008, -0.12, 1.3, -0.153).rotation.z = PI / 4; part(S.hoodie, layered(glowMat(PALETTE.yellow, 1.5), 7), 0.04, 0.04, 0.012, -0.12, 1.3, -0.155).rotation.z = PI / 4; }
+    }
+    // hats
+    const hd = shade(itemColor(L.hat), 0.35);
+    if (L.hat === 'ht-beanie') { part(S.hat, hd, 0.37, 0.07, 0.36, 0, 0.35, 0); addM(S.hat, GX('bn-pom', () => new THREE.IcosahedronGeometry(0.06, 1)), hd, 0, 0.55, 0); }
+    if (L.hat === 'ht-cap') { part(S.hat, hd, 0.06, 0.015, 0.06, 0, 0.455, 0); part(S.hat, layered(glowMat(PALETTE.orange, 1.2), 5), 0.1, 0.05, 0.01, 0, 0.4, -0.175); }
+    if (L.hat === 'ht-tophat') addM(S.hat, GX('th-band', () => new THREE.CylinderGeometry(0.153, 0.153, 0.05, 14)), shade(PALETTE.red, 0.3), 0, 0.41, 0);
+    if (L.hat === 'ht-hardhat') { addM(S.hat, GX('hh-lamp', () => new THREE.CylinderGeometry(0.04, 0.045, 0.04, 10)), steel, 0, 0.47, -0.2, PI / 2); addM(S.hat, GX('hh-lens', () => new THREE.CircleGeometry(0.035, 10)), layered(glowMat(PALETTE.yellow, 2.5), 7), 0, 0.47, -0.222, PI); part(S.hat, hd, 0.04, 0.03, 0.4, 0, 0.58, 0); }
+    if (L.hat === 'ht-headphones') for (const s of [-1, 1]) { part(S.hat, hd, 0.03, 0.16, 0.16, s * 0.22, 0.22, 0); part(S.hat, layered(glowMat(PALETTE.cyan, 1.4), 5), 0.01, 0.06, 0.06, s * 0.237, 0.22, 0); }
+    if (L.hat === 'ht-straw') addM(S.hat, GX('st-band', () => new THREE.CylinderGeometry(0.155, 0.17, 0.04, 14)), shade(PALETTE.red, 0.4), 0, 0.41, 0);
+    if (L.hat === 'ht-crown') { addM(S.hat, GX('cr-band', () => new THREE.CylinderGeometry(0.17, 0.17, 0.06, 16, 1, true)), hatMat, 0, 0.39, 0); for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2 + 0.45; addM(S.hat, GX('cr-gem', () => new THREE.OctahedronGeometry(0.022)), layered(glowMat(i % 2 ? PALETTE.red : PALETTE.cyan, 1.6), 5), Math.cos(a) * 0.172, 0.39, Math.sin(a) * 0.172); } }
+    // accessories
+    if (L.acc === 'a-goggles') for (const s of [-1, 1]) addM(S.acc, GX('gg-rim', () => new THREE.TorusGeometry(0.045, 0.01, 6, 14)), steel, s * 0.08, 0.3, -0.19);
+    if (L.acc === 'a-scarf') for (let k = 0; k < 4; k++) part(S.acc, accMat, 0.015, 0.05, 0.015, 0.055 + k * 0.02, -0.27, 0.12);
+    // cape: a clasp at each shoulder joined by a chain
+    if (av.capeMesh) { for (const s of [-1, 1]) addM(S.cape, GX('cp-clasp', () => new THREE.CylinderGeometry(0.035, 0.035, 0.02, 12)), brass, s * 0.2, 1.42, -0.14, PI / 2); part(S.cape, brass, 0.4, 0.008, 0.008, 0, 1.4, -0.145); part(av.capeMesh, shade(itemColor(L.cape), 0.35), 0.53, 0.05, 0.035, 0, -0.99, 0); }
   }
   // pet
   if (av.pet) { av.pet.parent?.remove(av.pet); av.pet = null; }
