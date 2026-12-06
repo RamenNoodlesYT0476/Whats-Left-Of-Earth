@@ -86,7 +86,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 06:23 | 0.5.1 | this update | v0.5.1: Patch notes and the framework guide | FRAMEWORK.md, auto-sync.sh, changelog.mjs, check.mjs, index.html |
+| 2026-12-06 06:43 | 0.5.1 | this update | v0.5.1 follow-up: index.html | index.html |
+| 2026-12-06 06:23 | 0.5.1 | `9a4aec6` | v0.5.1: Patch notes and the framework guide | FRAMEWORK.md, auto-sync.sh, changelog.mjs, check.mjs, index.html |
 | 2026-12-06 00:35 | 0.5.0 | `9bdeade` | Update 2026-12-06 00:35 | index.html |
 | 2026-12-06 00:09 | 0.4.0 | `7bd7f24` | Update 2026-12-06 00:09 | index.html |
 | 2026-12-05 22:52 | 0.3.2 | `0b377da` | Update 2026-12-05 22:52 | index.html, server.mjs, update-bloom.sh |

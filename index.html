@@ -4363,7 +4363,7 @@ function act(el) {
       netConnect(() => netSend({ t: a, user, pass, devkey, profile: a === 'register' ? progressOf() : undefined }));
       return;
     }
-    case 'logout': { const token = profile.account?.token; netConnect(() => netSend({ t: 'logout', token })); profile.account = null; restoreGuest(); saveProfile(); syncKit(); toast('Logged out.'); break; }
+    case 'logout': { const token = profile.account?.token; clearTimeout(syncT); pendingSave = null; netConnect(() => netSend({ t: 'logout', token })); profile.account = null; restoreGuest(); saveProfile(); syncKit(); toast('Logged out.'); break; }
     case 'redeem': { const k = $('redeemfield')?.value; if (k) netConnect(() => netSend({ t: 'redeem', devkey: k })); return; }
   }
   renderPane();
@@ -4379,8 +4379,10 @@ function enterField(el) {
   if (el.dataset.enter === 'name') { profile.name = v.toUpperCase().replace(/[^\w\- ]/g, '').trim().slice(0, 14) || profile.name; saveProfile(); renderProfile(); if (NET.ws) { NET.ws.close(); } toast(`Name set: ${profile.name}`); }
   if (el.dataset.enter === 'server') { profile.server = v.trim().replace(/^wss?:\/\//, '').replace(/\/.*$/, ''); saveProfile(); NET.ws?.close(); toast(`Server: ${profile.server}`); }
   if (el.dataset.enter === 'join') joinRoom(v);
-  if (el.dataset.enter === 'login') act(Object.assign(document.createElement('button'), { dataset: { act: 'login' } }));
-  if (el.dataset.enter === 'redeem') act(Object.assign(document.createElement('button'), { dataset: { act: 'redeem' } }));
+  // dataset is read-only, so build the stand-in button with its data-act set the normal way
+  const press = a => { const b = document.createElement('button'); b.dataset.act = a; act(b); };
+  if (el.dataset.enter === 'login') press('login');
+  if (el.dataset.enter === 'redeem') press('redeem');
 }
 function lobbyBuild() {
   // leaving the page (Esc to Game Vibes, closing the window) keeps this match's playtime
