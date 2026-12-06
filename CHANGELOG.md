@@ -6,6 +6,11 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.5.6 · Live updates (2026-12-06)
+
+- When a new version ships, every running copy of the game shows UPDATE READY within two minutes. One press loads it; LATER hides it until the next one.
+- Copies played from the server update instantly. Copies kept on a device update themselves with update-client.sh (it can install itself to run every few minutes and sends a desktop notification).
+
 ### v0.5.5 · Ultimates with style (2026-12-06)
 
 - Every ultimate now has its own activation: a signature pose (arms to the sky, a chest beat, a kneel, a spin, a float) and an effect to match.
@@ -120,7 +125,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 07:26 | 0.5.5 | this update | v0.5.5 follow-up: index.html | index.html |
+| 2026-12-06 07:29 | 0.5.6 | this update | v0.5.6: Live updates | auto-sync.sh, index.html, server.mjs, stamp-build.mjs, update-client.sh |
+| 2026-12-06 07:26 | 0.5.5 | `57e5ac5` | v0.5.5 follow-up: index.html | index.html |
 | 2026-12-06 07:22 | 0.5.5 | `ca55d27` | v0.5.5: Ultimates with style | index.html |
 | 2026-12-06 07:18 | 0.5.4 | `3ca8299` | v0.5.4: Dress for the end of the world | index.html |
 | 2026-12-06 07:17 | 0.5.3 | `6cdb53e` | v0.5.3 follow-up: FRAMEWORK.md, index.html, server.mjs | FRAMEWORK.md, index.html, server.mjs |

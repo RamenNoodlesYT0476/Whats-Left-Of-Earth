@@ -15,6 +15,7 @@ fail() { echo "$(date '+%F %T') FAILED: $1"; notify-send -u critical "Whats Left
 sleep 20                                   # let a burst of edits settle before shipping
 echo "$(date '+%F %T') change seen"
 node check.mjs || fail "the game didn't pass its check (see $LOG), nothing was pushed"
+node stamp-build.mjs || fail "could not stamp the build id, nothing was pushed"   # lets other devices see there is an update
 node --check server.mjs || fail "server.mjs has a syntax error, nothing was pushed"
 git add -A
 if ! git diff --cached --quiet; then

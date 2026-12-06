@@ -171,6 +171,10 @@
   #ticker { grid-column: 1 / -1; overflow: hidden; white-space: nowrap; font-size: 11px; letter-spacing: 0.08em; padding: 7px 0; background: color-mix(in srgb, var(--background) 88%, transparent); border-top: 1px solid color-mix(in srgb, var(--foreground) 15%, transparent); }
   #ticker span { display: inline-block; padding-left: 100%; animation: tick 80s linear infinite; }
   @keyframes tick { to { transform: translateX(-100%); } }
+  #updatebar { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 10; display: none; align-items: center; gap: 12px; padding: 8px 10px 8px 16px;
+    background: var(--background); border: 1px solid var(--green); box-shadow: 0 0 24px color-mix(in srgb, var(--green) 30%, transparent); font-size: 13px; max-width: 92vw; }
+  #updatebar.show { display: flex; }
+  #updatebar b { color: var(--green); letter-spacing: 0.12em; }
   #toast { position: fixed; left: 50%; top: 80px; transform: translateX(-50%); padding: 10px 18px; z-index: 9; background: var(--background); border: 1px solid var(--accent); display: none; }
   #search { position: fixed; left: 50%; bottom: 60px; transform: translateX(-50%); z-index: 6; padding: 12px 20px; background: color-mix(in srgb, var(--background) 92%, transparent); border: 1px solid var(--accent); }
 
@@ -340,6 +344,7 @@
 </div>
 <div id="search" hidden></div>
 <div id="toast"></div>
+<div id="updatebar"><span><b>UPDATE READY</b> <span id="updatetext"></span></span><button class="btn small primary" id="updatego">UPDATE</button><button class="btn small" id="updatelater">LATER</button></div>
 
 <div id="paused" class="screen"><div class="card">
   <h1 class="chrome-text">PAUSED</h1>
@@ -2225,6 +2230,10 @@ const LOG_IDS = Object.keys(LORE.logs);
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.5.6', date: '2026-12-06', title: 'Live updates', notes: [
+    'When a new version ships, every running copy of the game shows UPDATE READY within two minutes. One press loads it; LATER hides it until the next one.',
+    'Copies played from the server update instantly. Copies kept on a device update themselves with update-client.sh (it can install itself to run every few minutes and sends a desktop notification).',
+  ] },
   { v: '0.5.5', date: '2026-12-06', title: 'Ultimates with style', notes: [
     'Every ultimate now has its own activation: a signature pose (arms to the sky, a chest beat, a kneel, a spin, a float) and an effect to match.',
     'Inferno raises a pillar of fire, Cyclone spins up a helix, Overcharge calls lightning down, Volcano slams and erupts, Execute crouches into an implosion, Primal Overdrive beats its chest in shockwaves, and so on for all 19.',
@@ -2323,6 +2332,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
+const BUILD = '26a3ec58dd';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -4239,18 +4249,49 @@ function netConnect(then) {
     renderPane();
   };
 }
+// ---------------------------------------------------------------- updates: every copy hears about a newer build
+// The server always runs the newest build (auto-sync pushes to GitHub, then to the server). It says which build that
+// is in /build.json and in every lobby message; a copy with a different, not-older build offers to update.
+const UPD = { info: null, later: null, shown: false };
+const verNum = v => String(v ?? '').split('.').reduce((n, x) => n * 1000 + (Number(x) || 0), 0);
+function checkBuild(info) {
+  if (!info?.build || !BUILD || info.build === BUILD) return;                 // an unstamped copy is someone's work in progress
+  if (verNum(info.v) < verNum(VERSION)) return;                               // the server is behind this copy, not ahead
+  UPD.info = info;
+  if (UPD.later === info.build) return;
+  $('updatetext').textContent = `v${info.v} · ${info.title}` + (state === 'title' ? '' : ' · finish this match first');
+  $('updatebar').classList.add('show');
+  if (!UPD.shown) { UPD.shown = true; sound(660, 0.2, 'triangle', 990, 0.08); }
+}
+async function pollBuild() {
+  try {
+    const r = await fetch(`${servedHere() ? '' : 'http://' + serverHost()}/build.json`, { cache: 'no-store' });
+    if (r.ok) checkBuild(await r.json());
+  } catch {}                                                                  // offline: try again later
+}
+async function applyUpdate() {
+  const want = UPD.info?.build;
+  if (servedHere()) { location.reload(); return; }                            // played from the server: it already has it
+  // a copy on this device: reload once its files have the new build (the updater or a git pull puts them there)
+  try {
+    const html = await (await fetch(location.href, { cache: 'no-store' })).text();
+    const have = html.match(/const BUILD = '([\w-]*)';/)?.[1];
+    if (!want || have === want || verNum(html.match(/v: '([\d.]+)'/)?.[1]) > verNum(VERSION)) { location.reload(); return; }
+  } catch { location.reload(); return; }
+  $('updatetext').textContent = `v${UPD.info.v} is on the server, but this copy's files are older. Run ./update-client.sh in the game folder (or git pull), then press UPDATE again.`;
+}
 function netSend(m) { if (NET.ws?.readyState === 1) NET.ws.send(JSON.stringify(m)); }
 function setNetDot(text, on) { $('netdot').classList.toggle('on', on); $('netdot').querySelector('span').textContent = text; }
 function netMessage(m) {
   switch (m.t) {
     case 'welcome':
-      NET.id = m.id; NET.lobby = m;
+      NET.id = m.id; NET.lobby = m; checkBuild(m.build);
       setNetDot(`ONLINE · ${m.online} here`, true);
       for (const f of NET.pending.splice(0)) f();
       if (profile.account?.token && !sameProgress(progressOf(), syncBase()?.data)) pushProgress();   // anything changed while offline
       renderPane();
       break;
-    case 'lobby': NET.lobby = m; setNetDot(`ONLINE · ${m.online} here · ${m.playing} fighting`, true); if (LOBBY.tab === 'play' && state === 'title') renderRooms(); break;
+    case 'lobby': NET.lobby = m; checkBuild(m.build); setNetDot(`ONLINE · ${m.online} here · ${m.playing} fighting`, true); if (LOBBY.tab === 'play' && state === 'title') renderRooms(); break;
     case 'queued': showSearch(`SEARCHING FOR A DUEL OPPONENT · ${m.pos} in queue`, true); break;
     case 'match': {
       // only a match asked for (or the one being played): a late roster from a room just left is ignored
@@ -4783,6 +4824,9 @@ function build() {
     if (saved.get('seenVersion', null)) setTimeout(() => toast(`Updated to v${VERSION}: ${PATCHES[0].title}. Notes in ARCHIVE › PATCH NOTES`), 1200);
     saved.set('seenVersion', VERSION);
   }
+  $('updatego').addEventListener('click', () => { sound(700, 0.05, 'square', 900, 0.03); applyUpdate(); });
+  $('updatelater').addEventListener('click', () => { UPD.later = UPD.info?.build; $('updatebar').classList.remove('show'); });
+  setTimeout(pollBuild, 4000); setInterval(pollBuild, 120000);
   const room = launchParam('room');
   if (room) setTimeout(() => joinRoom(room), 300);
   const pr = launchParam('practice');                 // #practice=siege|duel|ffa jumps straight into a match (testing)

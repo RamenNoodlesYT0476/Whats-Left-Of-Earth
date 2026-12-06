@@ -36,6 +36,13 @@ function loadSim() {
   return new Function(html.slice(from, to) + '\nreturn SIM;')();
 }
 const SIM = loadSim();
+// which build of the game this server has: every client compares it to its own and offers an update when it differs
+const BUILD_INFO = (() => {
+  const html = fs.readFileSync(path.join(HERE, 'index.html'), 'utf8');
+  const build = html.match(/const BUILD = '([\w-]*)';/)?.[1] ?? '';
+  const top = html.match(/const PATCHES = \[\s*\{ v: '([^']+)', date: '[^']*', title: '((?:[^'\\]|\\.)*)'/);
+  return { build, v: top?.[1] ?? '', title: (top?.[2] ?? '').replace(/\\'/g, "'") };
+})();
 const TICK = 1 / 60, SEND = 1 / 20;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const num = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
@@ -251,7 +258,7 @@ class Room extends SIM.Match {
 function lobbyInfo() {
   const order = { siege: 0, ffa: 1, duel: 2 };
   const list = [...rooms].filter(r => r.isPublic).sort((a, b) => order[a.mode] - order[b.mode] || b.humans() - a.humans()).slice(0, 14).map(r => r.info());
-  return { t: 'lobby', online: clients.size, queue: duelQueue.length, lan: LAN, playing: [...rooms].reduce((n, r) => n + r.humans(), 0), rooms: list };
+  return { t: 'lobby', build: BUILD_INFO, online: clients.size, queue: duelQueue.length, lan: LAN, playing: [...rooms].reduce((n, r) => n + r.humans(), 0), rooms: list };
 }
 // Public siege and arena rooms: there is always one of each, and another opens whenever all are full.
 const publicCount = { siege: 0, ffa: 0, duel: 0 };
@@ -374,6 +381,10 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/' || url.pathname === '/index.html') return serveFile(res, path.join(HERE, 'index.html'), 'text/html; charset=utf-8');
   if (url.pathname === '/three.min.js') return serveFile(res, fs.existsSync(path.join(HERE, 'three.min.js')) ? path.join(HERE, 'three.min.js') : path.join(HERE, '..', 'three.min.js'), 'text/javascript');
+  if (url.pathname === '/build.json') {             // polled by every copy of the game, wherever it runs, to hear about updates
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
+    return res.end(JSON.stringify(BUILD_INFO));
+  }
   if (url.pathname === '/icon.svg' || url.pathname === '/favicon.ico') return serveFile(res, path.join(HERE, 'icon.svg'), 'image/svg+xml');
   res.writeHead(404); res.end('not found');
 });
@@ -450,5 +461,6 @@ server.listen(PORT, '0.0.0.0', () => {
   else for (const a of addrs) console.log(`  other devices: http://${a}:${PORT}`);
   console.log(`  invite to a room: http://<address>:${PORT}/#room=CODE`);
   console.log(`  accounts: ${Object.keys(accounts).length} in ${ACC_FILE} · developer accounts: ${DEV_NAMES.join(', ')}`);
+  console.log(`  build: v${BUILD_INFO.v} · ${BUILD_INFO.build || 'unstamped'}`);
   console.log(`  rules: ${SIM.POWER_NAMES.length} powers, ${SIM.MAP_NAMES.length} maps loaded from index.html${DEV ? ' · developer content ON' : ''}`);
 });
