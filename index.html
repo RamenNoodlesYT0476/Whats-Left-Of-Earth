@@ -2365,7 +2365,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = '335737e697';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = 'c3a6849c28';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -2652,9 +2652,19 @@ function buildMap(name) {
     outer.rotation.x = -Math.PI / 2; outer.position.y = -0.3;
     mapGroup.add(outer);
   }
+  // anti-flicker: each box grows by the smallest step that keeps every one of its faces off any face already placed
+  const placed = [], ovl = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 0.002;
+  const clash = (q, r) => [['x0', 'x1', 'y0', 'y1', 'z0', 'z1'], ['y0', 'y1', 'x0', 'x1', 'z0', 'z1'], ['z0', 'z1', 'x0', 'x1', 'y0', 'y1']].some(([p0, p1, u0, u1, v0, v1]) =>
+    ovl(q[u0], q[u1], r[u0], r[u1]) && ovl(q[v0], q[v1], r[v0], r[v1]) && (Math.abs(q[p0] - r[p0]) < 0.003 || Math.abs(q[p1] - r[p1]) < 0.003));
   for (const b of map.boxes) {
     const w = b.x1 - b.x0, h = b.y1 - b.y0, d = b.z1 - b.z0;
-    const zf = ((map.boxes.indexOf(b) % 9) + 1) * 0.006;            // anti-flicker: no two boxes share a face plane
+    let zf = 0, q;
+    for (let k = 0; k < 12; k++) {
+      zf = k * 0.008; const g = zf / 2;
+      q = { x0: b.x0 - g, x1: b.x1 + g, y0: b.y0 - g, y1: b.y1 + g, z0: b.z0 - g, z1: b.z1 + g };
+      if (!placed.some(r => clash(q, r))) break;
+    }
+    placed.push(q);
     const mesh = new THREE.Mesh(boxGeo(w + zf, h + zf, d + zf), MAT[b.m] ?? MAT.concrete);
     mesh.position.set((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2);
     mesh.castShadow = h > 0.6 && b.m !== 'glasswall';
@@ -2841,7 +2851,7 @@ function dressAvatar(av, look = {}) {
   if (L.acc === 'a-goggles') { part(S.acc, accMat, 0.34, 0.05, 0.33, 0, 0.3, 0); for (const s of [-1, 1]) part(S.acc, glowMat(PALETTE.orange, 1), 0.1, 0.08, 0.04, s * 0.08, 0.3, -0.17); }
   if (L.acc === 'a-scarf') { const t = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.05, 6, 16), accMat); t.rotation.x = Math.PI / 2; t.position.y = 0.0; S.acc.add(t); part(S.acc, accMat, 0.08, 0.25, 0.05, 0.08, -0.12, 0.12); }
   if (L.acc === 'a-mask') part(S.acc, accMat, 0.26, 0.12, 0.06, 0, 0.1, -0.17);
-  if (L.acc === 'a-visor') part(S.acc, glowMat(PALETTE.cyan, 1.8), 0.34, 0.07, 0.05, 0, 0.22, -0.17);
+  if (L.acc === 'a-visor') part(S.acc, layered(glowMat(PALETTE.cyan, 1.8), 4), 0.34, 0.07, 0.05, 0, 0.22, -0.17);
   if (L.acc === 'a-eyepatch') { part(S.acc, accMat, 0.08, 0.07, 0.02, 0.075, 0.21, -0.17); part(S.acc, accMat, 0.34, 0.02, 0.32, 0, 0.25, 0).rotation.z = 0.2; }
   if (L.acc === 'a-bandana') part(S.acc, accMat, 0.34, 0.08, 0.33, 0, 0.33, 0);
   if (L.acc === 'a-antenna') { part(S.acc, accMat, 0.02, 0.3, 0.02, 0.12, 0.5, 0); const b = new THREE.Mesh(new THREE.SphereGeometry(0.04), glowMat(PALETTE.green, 2.5)); b.position.set(0.12, 0.66, 0); S.acc.add(b); }
