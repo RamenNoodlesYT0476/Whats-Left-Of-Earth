@@ -980,7 +980,7 @@ const SIM = (() => {
   // kits: what a fighter brings. main: the power for duels and the arena; earth/tech: siege picks.
   // ------------------------------------------------------------------------------------------------
   const DEFAULT_KIT = { main: 'FIRE', earth: 'FIRE', tech: 'BLITZ', weapon: null, mastery: {}, look: {} };
-  const LOOK_KEYS = ['hair', 'hat', 'acc', 'shirt', 'jacket', 'hoodie', 'pants', 'cape', 'pet', 'killfx', 'winfx', 'banner', 'title', 'skin', 'body', 'hairColor'];
+  const LOOK_KEYS = ['hair', 'hat', 'acc', 'shirt', 'jacket', 'hoodie', 'pants', 'cape', 'pet', 'killfx', 'winfx', 'banner', 'title', 'skin', 'body', 'hairColor', 'shoes', 'gloves', 'eyes', 'face'];
   // Mastery levels: minutes played with the power, quests finished, Chrome. Each level is +3% damage, -3% cooldowns.
   const MASTERY = [null, { min: 3, quests: 0, cost: 150 }, { min: 8, quests: 1, cost: 300 }, { min: 15, quests: 2, cost: 500 }, { min: 25, quests: 3, cost: 800 }, { min: 40, quests: 4, cost: 1200 }];
   const masteryByMinutes = mins => { let l = 0; for (let i = 1; i < MASTERY.length; i++) if (mins >= MASTERY[i].min) l = i; return l; };
@@ -2020,7 +2020,7 @@ const NET_COLORS = ['blue', 'magenta', 'red', 'green', 'yellow', 'cyan', 'orange
 
 // ---------------------------------------------------------------- the shop: everything Chrome can buy
 const SHOP_CATS = [['killfx', 'KILL FX'], ['winfx', 'WIN FX'], ['banner', 'BANNERS'], ['title', 'TITLES'], ['skin', 'ABILITY SKINS'], ['hair', 'HAIR'], ['hairColor', 'HAIR DYE'], ['hat', 'HATS'],
-  ['acc', 'ACCESSORIES'], ['shirt', 'SHIRTS'], ['jacket', 'JACKETS'], ['hoodie', 'HOODIES'], ['pants', 'PANTS'], ['cape', 'CAPES'], ['pet', 'MINI PETS'], ['body', 'SKIN TONE']];
+  ['acc', 'ACCESSORIES'], ['face', 'FACE'], ['eyes', 'EYES'], ['shirt', 'SHIRTS'], ['jacket', 'JACKETS'], ['hoodie', 'HOODIES'], ['gloves', 'GLOVES'], ['pants', 'PANTS'], ['shoes', 'SHOES'], ['cape', 'CAPES'], ['pet', 'MINI PETS'], ['body', 'SKIN TONE']];
 const I = (cat, id, name, price, col, extra = {}) => ({ cat, id, name, price, col, ...extra });
 const ITEMS = [
   I('killfx', 'kf-none', 'Plain', 0), I('killfx', 'kf-ember', 'Ember Burst', 300, 'orange'), I('killfx', 'kf-shatter', 'Glass Shatter', 450, 'cyan'), I('killfx', 'kf-petals', 'Petal Storm', 450, 'green'),
@@ -2052,11 +2052,31 @@ const ITEMS = [
   I('cape', 'c-circuit', 'Circuit Cape', 800, 'cyan'), I('cape', 'c-string', 'Woven Cape', 1100, 'accent'),
   I('pet', 'pt-none', 'None', 0), I('pet', 'pt-drone', 'Scout Drone', 400, 'cyan'), I('pet', 'pt-fox', 'Ember Fox', 600, 'orange'), I('pet', 'pt-cube', 'Data Cube', 500, 'accent'), I('pet', 'pt-owl', 'Mech Owl', 700, 'yellow'),
   I('pet', 'pt-slime', 'Mud Blob', 450, 'green'), I('pet', 'pt-jelly', 'Sky Jelly', 800, 'magenta'), I('pet', 'pt-sprout', 'Sprout', 350, 'green'), I('pet', 'pt-warden', 'Tiny Warden', 1400, 'red'),
+  // character design, added in 0.5.4
+  I('banner', 'bn-limit', 'The Limit', 650, ['red', 'magenta']), I('banner', 'bn-2100', 'Year 2100', 450, ['accent', 'background'], { pattern: 'circuit' }), I('banner', 'bn-corp', 'Corporate Wars', 550, ['yellow', 'red'], { pattern: 'shards' }),
+  I('title', 't-elementalist', 'Elementalist', 400), I('title', 't-technocrat', 'Technocrat', 400), I('title', 't-pastlimit', 'Past the Limit', 1200), I('title', 't-corpghost', 'Corporate Ghost', 700),
+  I('hair', 'h-afro', 'Afro', 250), I('hair', 'h-ponytail', 'Ponytail', 200), I('hair', 'h-undercut', 'Undercut', 200),
+  I('hat', 'ht-antlers', 'Arcology Antlers', 450, 'green'), I('hat', 'ht-straw', 'Straw Hat', 250, 'yellow'), I('hat', 'ht-hood', 'Scav Hood', 300, 'muted'), I('hat', 'ht-helm', 'Warden Helm', 1100, 'red'),
+  I('acc', 'a-gasmask', 'Gas Mask', 350, 'background'), I('acc', 'a-shades', 'Shades', 200, 'background'), I('acc', 'a-earring', 'Chrome Earring', 180, 'foreground'),
+  I('jacket', 'j-poncho', 'Ash Poncho', 350, 'muted', { poncho: true }), I('jacket', 'j-apron', 'Kiln Apron', 400, 'orange', { apron: true, vest: true }),
+  I('hoodie', 'hd-moss', 'Moss Hoodie', 350, 'green'), I('hoodie', 'hd-corp', 'Corporate Hoodie', 500, 'yellow'),
+  I('pants', 'p-kilt', 'Ash Kilt', 250, 'red', { kilt: true }), I('pants', 'p-circuit', 'Circuit Pants', 400, 'cyan'),
+  I('cape', 'c-moss', 'Moss Shroud', 450, 'green'), I('cape', 'c-spire', 'Spire Mantle', 1300, 'accent'),
+  I('pet', 'pt-moth', 'Glass Moth', 650, 'cyan'), I('pet', 'pt-crow', 'Ash Crow', 500, 'background'), I('pet', 'pt-spire', 'Mini Spire', 1000, 'accent'),
+  I('shoes', 'sh-worn', 'Worn Boots', 0, ['background', 'muted', 0.3]), I('shoes', 'sh-sneakers', 'Kiln Sneakers', 150, 'orange'), I('shoes', 'sh-hightops', 'Coolant High-Tops', 200, 'cyan', { tall: 0.12 }),
+  I('shoes', 'sh-sandals', 'Ash Sandals', 120, 'yellow', { low: true }), I('shoes', 'sh-combat', 'Combat Boots', 300, 'background', { tall: 0.24 }), I('shoes', 'sh-neon', 'Neon Treads', 500, 'magenta', { glow: true }),
+  I('shoes', 'sh-chrome', 'Chrome Greaves', 900, 'foreground', { tall: 0.3, metal: true }),
+  I('gloves', 'gl-none', 'None', 0), I('gloves', 'gl-work', 'Work Gloves', 120, 'yellow'), I('gloves', 'gl-leather', 'Leather Gloves', 150, 'background'), I('gloves', 'gl-ember', 'Ember Wraps', 350, 'orange', { glow: true }),
+  I('gloves', 'gl-tide', 'Tide Wraps', 350, 'blue', { glow: true }), I('gloves', 'gl-chrome', 'Chrome Knuckles', 700, 'foreground', { metal: true }),
+  I('eyes', 'ey-dark', 'Plain', 0, 'background'), I('eyes', 'ey-ember', 'Ember Eyes', 250, 'orange', { glow: true }), I('eyes', 'ey-frost', 'Frost Eyes', 250, 'cyan', { glow: true }),
+  I('eyes', 'ey-verdant', 'Verdant Eyes', 250, 'green', { glow: true }), I('eyes', 'ey-void', 'Void Eyes', 400, 'magenta', { glow: true }), I('eyes', 'ey-gold', 'Gilded Eyes', 600, 'yellow', { glow: true }),
+  I('face', 'fc-none', 'None', 0), I('face', 'fc-stubble', 'Stubble', 80), I('face', 'fc-beard', 'Beard', 200), I('face', 'fc-warpaint', 'War Paint', 250, 'red'), I('face', 'fc-ash', 'Ash Smudge', 120, 'muted'),
+  I('face', 'fc-scar', 'Scar', 150, 'red'), I('face', 'fc-circuit', 'Circuit Tattoo', 450, 'cyan', { glow: true }), I('face', 'fc-freckles', 'Freckles', 100, 'orange'),
   I('body', 'b-0', 'Tone 1', 0), I('body', 'b-1', 'Tone 2', 0), I('body', 'b-2', 'Tone 3', 0), I('body', 'b-3', 'Tone 4', 0), I('body', 'b-4', 'Tone 5', 0),
   ...Object.entries(SKINS).map(([id, s]) => I('skin', id, s.name, s.price, null, { power: s.power, mastery: s.mastery })),
 ];
 const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
-const DEFAULT_EQUIP = { hair: 'h-short', hairColor: 'hc-1', hat: 'ht-none', acc: 'a-none', shirt: 's-ash', jacket: 'j-none', hoodie: 'hd-none', pants: 'p-cargo', cape: 'c-none', pet: 'pt-none', killfx: 'kf-none', winfx: 'wf-none', banner: 'bn-ash', title: 't-wanderer', body: 'b-1' };
+const DEFAULT_EQUIP = { hair: 'h-short', hairColor: 'hc-1', hat: 'ht-none', acc: 'a-none', shirt: 's-ash', jacket: 'j-none', hoodie: 'hd-none', pants: 'p-cargo', cape: 'c-none', pet: 'pt-none', killfx: 'kf-none', winfx: 'wf-none', banner: 'bn-ash', title: 't-wanderer', body: 'b-1', shoes: 'sh-worn', gloves: 'gl-none', eyes: 'ey-dark', face: 'fc-none' };
 const SKIN_TONES = [['orange', 'foreground', 0.62], ['orange', 'foreground', 0.4], ['orange', 'background', 0.25], ['orange', 'background', 0.5], ['yellow', 'foreground', 0.45]];
 
 // ---------------------------------------------------------------- quests and mastery: Chrome as progression
@@ -2205,6 +2225,14 @@ const LOG_IDS = Object.keys(LORE.logs);
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.5.4', date: '2026-12-06', title: 'Dress for the end of the world', notes: [
+    'Devastation is renamed Devastator. Mastery, quests, skins and playtime carry over.',
+    'Four new kinds of things to wear: Shoes, Gloves, Eyes and Face (beards, war paint, scars, glowing tattoos), in the Shop and the Locker.',
+    'New hair: Afro, Ponytail, Undercut. New hats: Arcology Antlers, Straw Hat, Scav Hood, Warden Helm. New accessories: Gas Mask, Shades, Chrome Earring.',
+    'New clothes: Ash Poncho, Kiln Apron, Moss and Corporate Hoodies, Ash Kilt, Circuit Pants, Moss Shroud and the glowing Spire Mantle.',
+    'New mini pets: Glass Moth, Ash Crow and a Mini Spire. New banners and titles, including The Limit and Past the Limit.',
+    'Outfits save the new slots too.',
+  ] },
   { v: '0.5.3', date: '2026-12-06', title: 'Developer progression', notes: [
     'The two sides are now Elements and Technology (they were Earthbound and Augmented), everywhere from the lobby to the Archive.',
     'Devastation is now Devastator, and has an ultimate, The Limit (R): 10 seconds of double damage and almost no cooldowns, while your health and vision fall apart. Every KO adds 2 seconds and gives back health and sight. Perception stays as an always-on perk.',
@@ -2676,7 +2704,7 @@ function makeAvatar() {
     metal: new THREE.MeshStandardMaterial({ color: mix(PALETTE.foreground, PALETTE.muted, 0.4), metalness: 0.75, roughness: 0.3 }), glow: glowMat(PALETTE.accent, 2.2), team: new THREE.MeshBasicMaterial({ color: PALETTE.accent, transparent: true, opacity: 0.8 }),
   };
   const hips = part(body, mats.pants, 0.4, 0.16, 0.24, 0, 0.84, 0);
-  const legs = [-1, 1].map(s => { const pivot = new THREE.Group(); pivot.position.set(s * 0.11, 0.84, 0); body.add(pivot); const leg = part(pivot, mats.pants, 0.17, 0.74, 0.2, 0, -0.38, 0); const shin = part(pivot, mats.skin, 0.15, 0.3, 0.17, 0, -0.55, 0); shin.visible = false; part(pivot, mats.shoe, 0.19, 0.1, 0.28, 0, -0.79, -0.03); return { pivot, leg, shin }; });
+  const legs = [-1, 1].map(s => { const pivot = new THREE.Group(); pivot.position.set(s * 0.11, 0.84, 0); body.add(pivot); const leg = part(pivot, mats.pants, 0.17, 0.74, 0.2, 0, -0.38, 0); const shin = part(pivot, mats.skin, 0.15, 0.3, 0.17, 0, -0.55, 0); shin.visible = false; const foot = part(pivot, mats.shoe, 0.19, 0.1, 0.28, 0, -0.79, -0.03); const shoeExtra = new THREE.Group(); pivot.add(shoeExtra); return { pivot, leg, shin, foot, shoeExtra }; });
   const torso = part(body, mats.shirt, 0.46, 0.6, 0.26, 0, 1.15, 0);
   const head = new THREE.Group(); head.position.set(0, 1.47, 0); body.add(head);
   part(head, mats.skin, 0.1, 0.06, 0.1, 0, 0.0, 0);
@@ -2705,7 +2733,7 @@ function makeAvatar() {
   const disguise = new THREE.Mesh(boxGeo(1.6, 1.6, 1.6), MAT.crate); disguise.position.y = 0.8; g.add(disguise);
   shieldBubble.visible = ice.visible = disguise.visible = false;   // status looks: only while a fighter has them
   const slots = {};
-  for (const k of ['hair', 'hat', 'acc', 'jacket', 'hoodie', 'cape']) { slots[k] = new THREE.Group(); (k === 'hair' || k === 'hat' || k === 'acc' ? head : body).add(slots[k]); }
+  for (const k of ['hair', 'hat', 'acc', 'face', 'jacket', 'hoodie', 'cape']) { slots[k] = new THREE.Group(); (k === 'hair' || k === 'hat' || k === 'acc' || k === 'face' ? head : body).add(slots[k]); }
   const av = { g, body, mats, hips, legs, torso, head, skull, eyes, visor, arms, cyber, blade, bladeEdge: edge, ring, shieldBubble, ice, disguise, slots, look: null, power: null, walk: 0, armStretch: 0, swing: 0, pet: null, capeMesh: null };
   return av;
 }
@@ -2719,8 +2747,10 @@ function dressAvatar(av, look = {}) {
   av.mats.skin.color.copy(colorOf(SKIN_TONES[toneIdx % SKIN_TONES.length]));
   av.mats.shirt.color.copy(itemColor(L.shirt));
   av.mats.pants.color.copy(itemColor(L.pants));
-  const tank = ITEM[L.shirt]?.tank, shorts = ITEM[L.pants]?.shorts;
+  const tank = ITEM[L.shirt]?.tank, shorts = ITEM[L.pants]?.shorts || ITEM[L.pants]?.kilt;
   for (const a of av.arms) a.sleeve.material = tank ? av.mats.skin : av.mats.shirt;
+  av.kilt ??= part(av.body, av.mats.pants, 0.44, 0.34, 0.28, 0, 0.72, 0);
+  av.kilt.visible = !!ITEM[L.pants]?.kilt;
   for (const l of av.legs) { l.leg.scale.y = shorts ? 0.36 : 0.74; l.leg.position.y = shorts ? -0.18 : -0.38; l.shin.visible = !!shorts; }
   const hairMat = new THREE.MeshStandardMaterial({ color: itemColor(L.hairColor, 'background'), roughness: 0.9 });
   const S = av.slots;
@@ -2733,11 +2763,14 @@ function dressAvatar(av, look = {}) {
   if (h === 'h-long') { part(S.hair, hairMat, 0.35, 0.1, 0.34, 0, 0.38, 0.01); part(S.hair, hairMat, 0.36, 0.45, 0.08, 0, 0.17, 0.17); }
   if (h === 'h-bun') { part(S.hair, hairMat, 0.34, 0.1, 0.33, 0, 0.38, 0.01); const b = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), hairMat); b.position.set(0, 0.45, 0.12); S.hair.add(b); }
   if (h === 'h-mohawk') part(S.hair, hairMat, 0.07, 0.2, 0.34, 0, 0.45, 0.02);
+  if (h === 'h-afro') { const b = new THREE.Mesh(new THREE.SphereGeometry(0.27, 12, 10), hairMat); b.position.set(0, 0.36, 0.04); b.scale.set(1, 0.85, 1); S.hair.add(b); }
+  if (h === 'h-ponytail') { part(S.hair, hairMat, 0.34, 0.1, 0.33, 0, 0.38, 0.01); part(S.hair, hairMat, 0.08, 0.32, 0.08, 0, 0.18, 0.2).rotation.x = 0.25; }
+  if (h === 'h-undercut') { part(S.hair, hairMat, 0.2, 0.12, 0.33, 0.05, 0.4, 0.01); part(S.hair, hairMat, 0.33, 0.03, 0.32, 0, 0.35, 0); }
   if (h === 'h-braids') { part(S.hair, hairMat, 0.34, 0.1, 0.33, 0, 0.38, 0.01); for (const s of [-1, 1]) part(S.hair, hairMat, 0.07, 0.4, 0.07, s * 0.15, 0.1, 0.12); }
   // hats
   clearGroup(S.hat);
   const hatMat = new THREE.MeshStandardMaterial({ color: itemColor(L.hat), roughness: 0.7, metalness: L.hat === 'ht-crown' ? 0.8 : 0.1 });
-  if (L.hat !== 'ht-none') S.hair.visible = !['ht-beanie', 'ht-hardhat', 'ht-tophat'].includes(L.hat); else S.hair.visible = true;
+  if (L.hat !== 'ht-none') S.hair.visible = !['ht-beanie', 'ht-hardhat', 'ht-tophat', 'ht-hood', 'ht-helm'].includes(L.hat); else S.hair.visible = true;
   if (L.hat === 'ht-beanie') { part(S.hat, hatMat, 0.36, 0.18, 0.35, 0, 0.42, 0); }
   if (L.hat === 'ht-cap') { part(S.hat, hatMat, 0.35, 0.1, 0.34, 0, 0.4, 0); part(S.hat, hatMat, 0.3, 0.03, 0.18, 0, 0.36, -0.22); }
   if (L.hat === 'ht-hardhat') { const d = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), hatMat); d.position.y = 0.36; S.hat.add(d); part(S.hat, hatMat, 0.48, 0.03, 0.48, 0, 0.36, 0); }
@@ -2746,6 +2779,10 @@ function dressAvatar(av, look = {}) {
   if (L.hat === 'ht-tophat') { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.3, 14), hatMat); t.position.y = 0.52; S.hat.add(t); const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.03, 16), hatMat); brim.position.y = 0.37; S.hat.add(brim); }
   if (L.hat === 'ht-halo') { const t = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.025, 6, 24), glowMat(PALETTE.yellow, 2.5)); t.rotation.x = Math.PI / 2; t.position.y = 0.6; S.hat.add(t); }
   if (L.hat === 'ht-crown') for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; const c = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.14, 4), hatMat); c.position.set(Math.cos(a) * 0.15, 0.45, Math.sin(a) * 0.15); S.hat.add(c); }
+  if (L.hat === 'ht-antlers') for (const s of [-1, 1]) { part(S.hat, hatMat, 0.03, 0.26, 0.03, s * 0.12, 0.5, 0).rotation.z = -s * 0.35; part(S.hat, hatMat, 0.03, 0.12, 0.03, s * 0.2, 0.58, 0).rotation.z = -s * 1.1; part(S.hat, hatMat, 0.03, 0.1, 0.03, s * 0.15, 0.62, -0.04).rotation.x = -0.6; }
+  if (L.hat === 'ht-straw') { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.025, 18), hatMat); b.position.y = 0.38; S.hat.add(b); const c = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.16, 14), hatMat); c.position.y = 0.46; S.hat.add(c); }
+  if (L.hat === 'ht-hood') { part(S.hat, hatMat, 0.38, 0.1, 0.36, 0, 0.39, 0.02); part(S.hat, hatMat, 0.05, 0.36, 0.34, -0.18, 0.2, 0.03); part(S.hat, hatMat, 0.05, 0.36, 0.34, 0.18, 0.2, 0.03); part(S.hat, hatMat, 0.38, 0.4, 0.05, 0, 0.18, 0.18); }
+  if (L.hat === 'ht-helm') { const hm = new THREE.MeshStandardMaterial({ color: mix(PALETTE.background, PALETTE.muted, 0.35), metalness: 0.7, roughness: 0.35 }); part(S.hat, hm, 0.38, 0.4, 0.37, 0, 0.2, 0.01); part(S.hat, glowMat(PALETTE.red, 3), 0.1, 0.06, 0.02, 0, 0.21, -0.19); part(S.hat, hm, 0.06, 0.12, 0.3, 0, 0.45, 0.02); }
   // accessories
   clearGroup(S.acc);
   const accMat = new THREE.MeshStandardMaterial({ color: itemColor(L.acc), roughness: 0.6 });
@@ -2757,6 +2794,37 @@ function dressAvatar(av, look = {}) {
   if (L.acc === 'a-bandana') part(S.acc, accMat, 0.34, 0.08, 0.33, 0, 0.33, 0);
   if (L.acc === 'a-antenna') { part(S.acc, accMat, 0.02, 0.3, 0.02, 0.12, 0.5, 0); const b = new THREE.Mesh(new THREE.SphereGeometry(0.04), glowMat(PALETTE.green, 2.5)); b.position.set(0.12, 0.66, 0); S.acc.add(b); }
   if (L.acc === 'a-monocle') { const t = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.01, 6, 14), accMat); t.position.set(0.075, 0.21, -0.17); S.acc.add(t); }
+  if (L.acc === 'a-gasmask') { part(S.acc, accMat, 0.3, 0.2, 0.08, 0, 0.13, -0.17); for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 10), accMat); f.rotation.x = Math.PI / 2; f.position.set(s * 0.12, 0.07, -0.22); S.acc.add(f); } for (const s of [-1, 1]) part(S.acc, glowMat(PALETTE.foreground, 0.6), 0.08, 0.06, 0.02, s * 0.075, 0.21, -0.18); }
+  if (L.acc === 'a-shades') { part(S.acc, accMat, 0.32, 0.06, 0.03, 0, 0.22, -0.17); part(S.acc, accMat, 0.34, 0.02, 0.3, 0, 0.23, 0); }
+  if (L.acc === 'a-earring') { const r = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 12), new THREE.MeshStandardMaterial({ color: itemColor(L.acc), metalness: 0.9, roughness: 0.2 })); r.position.set(0.165, 0.1, 0); r.rotation.y = Math.PI / 2; S.acc.add(r); }
+  // face
+  clearGroup(S.face);
+  const fm = ITEM[L.face]?.glow ? glowMat(itemColor(L.face), 1.6) : new THREE.MeshStandardMaterial({ color: itemColor(L.face), roughness: 0.9 });
+  if (L.face === 'fc-stubble') part(S.face, new THREE.MeshStandardMaterial({ color: itemColor(L.hairColor, 'background'), roughness: 1, transparent: true, opacity: 0.55 }), 0.3, 0.1, 0.02, 0, 0.07, -0.158);
+  if (L.face === 'fc-beard') { part(S.face, hairMat, 0.32, 0.14, 0.06, 0, 0.06, -0.16); part(S.face, hairMat, 0.16, 0.1, 0.06, 0, -0.04, -0.15); }
+  if (L.face === 'fc-warpaint') { part(S.face, fm, 0.33, 0.035, 0.015, 0, 0.21, -0.16); for (const s of [-1, 1]) part(S.face, fm, 0.03, 0.1, 0.015, s * 0.1, 0.12, -0.16); }
+  if (L.face === 'fc-ash') { part(S.face, fm, 0.09, 0.05, 0.015, -0.08, 0.13, -0.16); part(S.face, fm, 0.06, 0.04, 0.015, 0.1, 0.3, -0.16); }
+  if (L.face === 'fc-scar') part(S.face, fm, 0.025, 0.16, 0.015, 0.075, 0.2, -0.162).rotation.z = 0.35;
+  if (L.face === 'fc-circuit') { part(S.face, fm, 0.015, 0.12, 0.015, -0.12, 0.12, -0.16); part(S.face, fm, 0.07, 0.015, 0.015, -0.09, 0.06, -0.16); part(S.face, fm, 0.015, 0.06, 0.015, -0.055, 0.03, -0.16); }
+  if (L.face === 'fc-freckles') for (let i = 0; i < 8; i++) part(S.face, fm, 0.018, 0.018, 0.012, (i % 2 ? 1 : -1) * (0.06 + (i >> 1) * 0.018), 0.14 + (i % 3) * 0.012, -0.16);
+  // eyes (implants cover them with the visor)
+  const ey = ITEM[L.eyes];
+  const em = ey?.glow ? glowMat(itemColor(L.eyes), 2.2) : av.mats.dark;
+  for (const e of av.eyes) e.material = em;
+  // gloves
+  const gv = ITEM[L.gloves];
+  const gm = !gv || L.gloves === 'gl-none' ? av.mats.skin : gv.glow ? glowMat(itemColor(L.gloves), 1.2) : new THREE.MeshStandardMaterial({ color: itemColor(L.gloves), roughness: gv.metal ? 0.25 : 0.8, metalness: gv.metal ? 0.85 : 0 });
+  for (const a of av.arms) a.fist.material = gm;
+  // shoes
+  const sh = ITEM[L.shoes] ?? ITEM['sh-worn'];
+  const sm = sh.glow ? glowMat(itemColor(L.shoes), 1.4) : new THREE.MeshStandardMaterial({ color: itemColor(L.shoes ?? 'sh-worn'), roughness: sh.metal ? 0.25 : 0.8, metalness: sh.metal ? 0.85 : 0 });
+  for (const l of av.legs) {
+    l.foot.material = sm;
+    l.foot.scale.y = sh.low ? 0.05 : 0.1; l.foot.position.y = sh.low ? -0.815 : -0.79;
+    clearGroup(l.shoeExtra);
+    if (sh.tall) part(l.shoeExtra, sm, 0.19, sh.tall, 0.22, 0, -0.74 + sh.tall / 2, 0);
+    if (sh.glow) part(l.shoeExtra, new THREE.MeshStandardMaterial({ color: mix(PALETTE.background, '#000000', 0.2) }), 0.2, 0.05, 0.29, 0, -0.76, -0.03);
+  }
   // jackets and hoodies
   clearGroup(S.jacket); clearGroup(S.hoodie);
   const jk = ITEM[L.jacket];
@@ -2766,6 +2834,8 @@ function dressAvatar(av, look = {}) {
     part(S.jacket, jm, 0.5, 0.08, 0.32, 0, 1.44, 0);
     if (jk.long) { part(S.jacket, jm, 0.5, 0.45, 0.3, 0, 0.66, 0.02); }
     if (jk.plate) { for (const s of [-1, 1]) part(S.jacket, jm, 0.22, 0.1, 0.3, s * 0.32, 1.47, 0); }
+    if (jk.poncho) { part(S.jacket, jm, 0.86, 0.07, 0.4, 0, 1.4, 0); part(S.jacket, jm, 0.8, 0.4, 0.36, 0, 1.2, 0); }
+    if (jk.apron) part(S.jacket, jm, 0.42, 0.5, 0.03, 0, 0.82, -0.15);
     if (!jk.vest) for (const a of av.arms) a.sleeve.material = jm;
   }
   if (L.hoodie !== 'hd-none' && ITEM[L.hoodie]) {
@@ -2778,7 +2848,7 @@ function dressAvatar(av, look = {}) {
   clearGroup(S.cape);
   av.capeMesh = null;
   if (L.cape !== 'c-none' && ITEM[L.cape]) {
-    const cm = L.cape === 'c-circuit' ? glowMat(itemColor(L.cape), 0.6) : new THREE.MeshStandardMaterial({ color: itemColor(L.cape), roughness: 0.9, side: THREE.DoubleSide });
+    const cm = L.cape === 'c-circuit' || L.cape === 'c-spire' ? glowMat(itemColor(L.cape), L.cape === 'c-spire' ? 1.1 : 0.6) : new THREE.MeshStandardMaterial({ color: itemColor(L.cape), roughness: 0.9, side: THREE.DoubleSide });
     const pivot = new THREE.Group(); pivot.position.set(0, 1.42, 0.15);
     part(pivot, cm, 0.52, 1.0, 0.03, 0, -0.5, 0);
     S.cape.add(pivot);
@@ -2797,6 +2867,9 @@ function makePet(id) {
   if (id === 'pt-slime') { const b = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), m); b.scale.y = 0.7; g.add(b); for (const s of [-1, 1]) part(g, new THREE.MeshBasicMaterial({ color: PALETTE.background }), 0.03, 0.05, 0.02, s * 0.06, 0.03, -0.16); }
   if (id === 'pt-jelly') { const b = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), gl); g.add(b); for (let i = 0; i < 5; i++) part(g, m, 0.02, 0.28, 0.02, Math.cos(i * 1.3) * 0.1, -0.14, Math.sin(i * 1.3) * 0.1); }
   if (id === 'pt-sprout') { part(g, MAT.crate, 0.16, 0.14, 0.16, 0, -0.08, 0); for (const s of [-1, 1]) part(g, m, 0.14, 0.02, 0.07, s * 0.07, 0.07, 0).rotation.z = s * 0.4; }
+  if (id === 'pt-moth') { part(g, m, 0.06, 0.06, 0.22, 0, 0, 0); for (const s of [-1, 1]) { const w = part(g, new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: 0.6, metalness: 0.6, roughness: 0.1 }), 0.24, 0.015, 0.18, s * 0.14, 0.02, 0); w.rotation.z = s * 0.3; } }
+  if (id === 'pt-crow') { part(g, m, 0.16, 0.16, 0.28, 0, 0, 0); part(g, m, 0.14, 0.13, 0.13, 0, 0.1, -0.18); part(g, glowMat(PALETTE.yellow, 1), 0.04, 0.03, 0.1, 0, 0.09, -0.29); for (const s of [-1, 1]) part(g, glowMat(PALETTE.red, 2.5), 0.025, 0.025, 0.01, s * 0.05, 0.13, -0.25); }
+  if (id === 'pt-spire') { const t = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.5, 4), new THREE.MeshStandardMaterial({ color: mix(PALETTE.background, PALETTE.muted, 0.4), metalness: 0.7, roughness: 0.3 })); g.add(t); part(g, gl, 0.04, 0.12, 0.04, 0, 0.18, -0.06); }
   if (id === 'pt-warden') { part(g, MAT.warden, 0.26, 0.26, 0.26, 0, 0, 0); part(g, glowMat(PALETTE.red, 3), 0.16, 0.04, 0.02, 0, 0.02, -0.14); }
   g.userData.id = id;
   scene.add(g);
@@ -2849,7 +2922,7 @@ function poseAvatar(av, s, dt, t) {
   av.ring.visible = s.alive;
   if (av.pet) {
     const px = s.x + Math.cos(s.yaw) * 0.7 + Math.sin(s.yaw) * 0.6, pz = s.z - Math.sin(s.yaw) * 0.7 + Math.cos(s.yaw) * 0.6;
-    const flies = ['pt-drone', 'pt-cube', 'pt-owl', 'pt-jelly', 'pt-warden'].includes(av.pet.userData.id);
+    const flies = ['pt-drone', 'pt-cube', 'pt-owl', 'pt-jelly', 'pt-warden', 'pt-moth', 'pt-crow', 'pt-spire'].includes(av.pet.userData.id);
     av.pet.position.x = THREE.MathUtils.damp(av.pet.position.x, px, 5, dt);
     av.pet.position.z = THREE.MathUtils.damp(av.pet.position.z, pz, 5, dt);
     av.pet.position.y = THREE.MathUtils.damp(av.pet.position.y, s.y + (flies ? 1.9 + Math.sin(t * 2.5) * 0.12 : 0.18 + Math.abs(Math.sin(t * 6)) * (sp > 1 ? 0.12 : 0)), 6, dt);
@@ -4360,6 +4433,7 @@ function swatch(it) {
   if (it.cat === 'skin') return `<div class="sw" style="background:linear-gradient(90deg,${PCSS[it.power]},${css(colorOf(SKINS[it.id].color))})"></div>`;
   if (it.cat === 'title') return `<div class="sw" style="display:grid;place-items:center;font-size:11px;letter-spacing:0.12em">${esc(it.name.toUpperCase())}</div>`;
   if (it.cat === 'hair') return `<div class="sw" style="background:${css(colorOf(ITEM[profile.equip.hairColor]?.col ?? 'background'))};${it.id === 'h-none' ? 'opacity:0.25' : ''}"></div>`;
+  if (it.id === 'fc-beard' || it.id === 'fc-stubble') return `<div class="sw" style="background:${css(colorOf(ITEM[profile.equip.hairColor]?.col ?? 'background'))}"></div>`;
   if (it.cat === 'body') return `<div class="sw" style="background:${css(colorOf(SKIN_TONES[Number(it.id.slice(2))]))}"></div>`;
   return `<div class="sw" style="background:${it.col ? css(colorOf(it.col)) : 'transparent'};${it.col ? '' : 'border:1px dashed currentColor'}"></div>`;
 }
@@ -4389,7 +4463,7 @@ function equipped(it) { return it.cat === 'skin' ? profile.skins[it.power] === i
 function renderLocker(el) {
   const cats = SHOP_CATS.filter(([c]) => c !== 'skin');
   const items = ITEMS.filter(i => i.cat === LOBBY.lockerCat && profile.owned.has(i.id));
-  const OUTFIT_KEYS = ['hair', 'hairColor', 'hat', 'acc', 'shirt', 'jacket', 'hoodie', 'pants', 'cape', 'pet', 'body'];
+  const OUTFIT_KEYS = ['hair', 'hairColor', 'hat', 'acc', 'face', 'eyes', 'shirt', 'jacket', 'hoodie', 'gloves', 'pants', 'shoes', 'cape', 'pet', 'body'];
   LOBBY.outfitKeys = OUTFIT_KEYS;
   el.innerHTML = `<div class="ph">LOCKER · CUSTOMIZE</div>
     <div class="box"><div class="row"><b>OUTFITS</b>${profile.outfits.map((o, i) => `<span class="outfit"><button class="btn small ${o ? 'primary' : ''}" data-act="wear" data-slot="${i}" ${o ? '' : 'disabled'}>${o ? `WEAR ${i + 1}` : `EMPTY ${i + 1}`}</button><button class="btn small" data-act="saveoutfit" data-slot="${i}" title="Save your current look here">SAVE</button></span>`).join('')}<button class="btn small" data-act="shuffle">SHUFFLE</button></div>

@@ -6,6 +6,15 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.5.4 · Dress for the end of the world (2026-12-06)
+
+- Devastation is renamed Devastator. Mastery, quests, skins and playtime carry over.
+- Four new kinds of things to wear: Shoes, Gloves, Eyes and Face (beards, war paint, scars, glowing tattoos), in the Shop and the Locker.
+- New hair: Afro, Ponytail, Undercut. New hats: Arcology Antlers, Straw Hat, Scav Hood, Warden Helm. New accessories: Gas Mask, Shades, Chrome Earring.
+- New clothes: Ash Poncho, Kiln Apron, Moss and Corporate Hoodies, Ash Kilt, Circuit Pants, Moss Shroud and the glowing Spire Mantle.
+- New mini pets: Glass Moth, Ash Crow and a Mini Spire. New banners and titles, including The Limit and Past the Limit.
+- Outfits save the new slots too.
+
 ### v0.5.3 · Developer progression (2026-12-06)
 
 - The two sides are now Elements and Technology (they were Earthbound and Augmented), everywhere from the lobby to the Archive.
@@ -105,7 +114,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 07:17 | 0.5.3 | this update | v0.5.3 follow-up: FRAMEWORK.md, index.html, server.mjs | FRAMEWORK.md, index.html, server.mjs |
+| 2026-12-06 07:18 | 0.5.4 | this update | v0.5.4: Dress for the end of the world | index.html |
+| 2026-12-06 07:17 | 0.5.3 | `6cdb53e` | v0.5.3 follow-up: FRAMEWORK.md, index.html, server.mjs | FRAMEWORK.md, index.html, server.mjs |
 | 2026-12-06 07:16 | 0.5.3 | `c7e04f8` | v0.5.3 follow-up: FRAMEWORK.md, index.html | FRAMEWORK.md, index.html |
 | 2026-12-06 07:15 | 0.5.3 | `d729b11` | v0.5.3 follow-up: index.html | index.html |
 | 2026-12-06 07:13 | 0.5.3 | `cf26924` | v0.5.3 follow-up: index.html | index.html |
