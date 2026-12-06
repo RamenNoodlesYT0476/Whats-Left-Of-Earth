@@ -717,8 +717,12 @@ function pickPlane(y = 0) {
 // Sound, synthesized so the game stays one file. Browsers allow it only after a key press or click.
 let _audio = null, _muted = saved.get('muted', false);
 function _unlockSound() {
-  try { _audio ??= new AudioContext(); _audio.resume(); } catch {}
+  try { _audio ??= new AudioContext(); if (_audio.state !== 'running') _audio.resume().catch(() => {}); } catch {}
 }
+// Any press anywhere counts: the menus sit over the canvas, and the home screen keeps its key to itself. Capture hears them first.
+for (const kind of ['pointerdown', 'pointerup', 'click', 'touchend', 'keydown']) addEventListener(kind, _unlockSound, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && _audio) _unlockSound(); });
+_unlockSound();                                      // where the browser allows sound straight away, the home screen has music too
 function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
   if (_muted || _audio?.state !== 'running') return;
   const t = _audio.currentTime, osc = _audio.createOscillator(), gain = _audio.createGain();
@@ -2499,6 +2503,10 @@ const LOG_IDS = Object.keys(LORE.logs);
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.7.2', date: '2026-12-06', title: 'Music in the menus', notes: [
+    'Menu music now starts with your first click or key press anywhere, the home screen included. It used to stay silent if you only used the mouse.',
+    'Picking a music volume in CONTROLS also turns the sound back on if it was muted with M.',
+  ] },
   { v: '0.7.1', date: '2026-12-06', title: 'A cleaner front door', notes: [
     'The home and loading screens no longer carry the "Elements vs Technology" line or the year. The story is in the ARCHIVE.',
   ] },
@@ -2637,7 +2645,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = '1e74d464c8';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = '76e82762da';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -5731,7 +5739,7 @@ function act(el) {
       for (const k of LOBBY.outfitKeys) { const own = ITEMS.filter(i => i.cat === k && profile.owned.has(i.id)); if (own.length) profile.equip[k] = own[Math.floor(Math.random() * own.length)].id; }
       syncKit(); break;
     }
-    case 'music': profile.music = Number(el.dataset.vol); saveProfile(); break;
+    case 'music': profile.music = Number(el.dataset.vol); if (profile.music && _muted) { _muted = false; saved.set('muted', false); } saveProfile(); break;   // asking for music undoes M
     case 'login': case 'register': {
       const user = $('userfield')?.value ?? '', pass = $('passfield')?.value ?? '', devkey = $('devkeyfield')?.value || undefined;
       if (!user || !pass) { toast('Enter a name and a password.'); return; }
