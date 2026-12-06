@@ -576,7 +576,7 @@ const SIM = (() => {
   const R = 0.42, H = 1.8, EYE = 1.5, STEP_UP = 0.5, GRAV = 24, JUMP = 8.6, SPEED = 6.4, HP = 150;
 
   // ------------------------------------------------------------------------------------------------
-  // POWERS. Every fighter holds one: an element (Earthbound) or an implant (Augmented). Each has four
+  // POWERS. Every fighter holds one: an element (the Elements side) or an implant (the Technology side). Each has four
   // abilities on LMB, RMB, E and R, and a passive (P) takes the place of one of them on some powers.
   // An R ability is an ultimate: it charges as you deal damage. `beats`: hits those for 1.25×; being
   // beaten cuts your hit to 0.8×. color: a PALETTE key, or [a, b, mix].
@@ -887,7 +887,7 @@ const SIM = (() => {
     }),
     ARCOLOGY: mapMaker({
       name: 'VERDANT ARCOLOGY', modes: ['ffa'], size: [72, 72], sky: 'bloom',
-      blurb: 'A Lattice greenhouse the Earthbound grew back to life. Roots split the floors, and the old irrigation still rains on schedule. The hill wanders between the trees.',
+      blurb: 'A Lattice greenhouse the Elements grew back to life. Roots split the floors, and the old irrigation still rains on schedule. The hill wanders between the trees.',
       hills: [[0, 0], [-22, -20], [22, -22], [22, 20], [-20, 22]],
       spawns: { ffa: [[-32, -32], [32, -32], [-32, 32], [32, 32], [0, -26], [0, 32], [-32, 0], [32, 0], [-12, 2], [12, -2], [8, 22], [-8, -20]] },
       build({ b, stairsX, walls }) {
@@ -2012,8 +2012,8 @@ const powerColor = (name, skin) => colorOf((skin && SKINS[skin]?.power === name 
 const PCSS = Object.fromEntries([...POWER_NAMES, ...Object.keys(WEAPONS)].map(n => [n, css(powerColor(n))]));
 const chip = n => `<b style="color:${PCSS[n]}">${n}</b>`;
 const PATHS = {
-  earth: { name: 'EARTHBOUND', short: 'ELEMENTS', desc: 'Survivors who returned to nature and the old ways, and pull the elements up out of the scarred ground.' },
-  tech: { name: 'AUGMENTED', short: 'IMPLANTS', desc: 'Survivors who hold on to the old technology and their Lattice implants: speed, strength and versatility.' },
+  earth: { name: 'ELEMENTS', short: 'ELEMENTS', desc: 'Survivors who returned to nature and the old ways, and pull the elements up out of the scarred ground.' },
+  tech: { name: 'TECHNOLOGY', short: 'TECHNOLOGY', desc: 'Survivors who hold on to the old technology and their Lattice implants: speed, strength and versatility.' },
 };
 const TEAM = { A: { name: 'ATTACKERS', color: () => PALETTE.orange }, B: { name: 'DEFENDERS', color: () => PALETTE.blue } };
 const NET_COLORS = ['blue', 'magenta', 'red', 'green', 'yellow', 'cyan', 'orange', 'accent', 'foreground', 'muted', 'blue', 'magenta'];
@@ -2031,7 +2031,7 @@ const ITEMS = [
   I('banner', 'bn-hazard', 'Hazard', 500, ['yellow', 'background'], { pattern: 'hazard' }), I('banner', 'bn-chrome', 'Chrome', 1200, ['foreground', 'muted'], { pattern: 'chrome' }),
   I('banner', 'bn-core', 'Undercroft', 550, ['cyan', 'blue'], { pattern: 'circuit' }), I('banner', 'bn-bloom', 'Arcology', 450, ['green', 'cyan']), I('banner', 'bn-kiln', 'Kiln', 550, ['red', 'yellow'], { pattern: 'hazard' }),
   I('title', 't-wanderer', 'Wanderer', 0), I('title', 't-ashwalker', 'Ashwalker', 200), I('title', 't-scrapper', 'Scrapper', 200), I('title', 't-pointholder', 'Pointholder', 350), I('title', 't-unwired', 'Unwired', 400),
-  I('title', 't-lattice', 'Lattice Ghost', 500), I('title', 't-spire', 'Spire Climber', 600), I('title', 't-chromebaron', 'Chrome Baron', 1000), I('title', 't-firstborn', 'Heir of the First Born', 1500), I('title', 't-lastearth', 'Last of the Earthbound', 1500),
+  I('title', 't-lattice', 'Lattice Ghost', 500), I('title', 't-spire', 'Spire Climber', 600), I('title', 't-chromebaron', 'Chrome Baron', 1000), I('title', 't-firstborn', 'Heir of the First Born', 1500), I('title', 't-lastearth', 'Last of the Elements', 1500),
   I('title', 't-rack44', 'Rack 44', 450), I('title', 't-gardener', 'Ash Gardener', 350), I('title', 't-quenched', 'Quenched', 650), I('title', 't-question', 'The Unasked Question', 900),
   I('hair', 'h-none', 'Shaved', 0), I('hair', 'h-short', 'Short', 0), I('hair', 'h-buzz', 'Buzz', 80), I('hair', 'h-spikes', 'Spikes', 150), I('hair', 'h-long', 'Long', 150), I('hair', 'h-bun', 'Bun', 150),
   I('hair', 'h-mohawk', 'Mohawk', 250), I('hair', 'h-braids', 'Braids', 250), I('hair', 'h-swept', 'Swept', 200),
@@ -2150,8 +2150,8 @@ const LORE = {
     ['THE CORPORATE WARS', 'The corporations that owned the Lattice never stopped fighting over it. By the late 2070s they fought with Wardens instead of lawyers. In 2080 the infighting tore the network apart, and the world went with it.'],
     ['THE FIRST BORN', 'Vael Orren was born without a single implant and with a fever that boiled the water in the incubator. The first naturally born elemental, in a world where the elements had been engineered away.'],
     ['THE CINDER PROTOCOL', 'The Directorate\'s last move in the Corporate Wars. Director Kask wrote it to contain the elementals; HALCYON, the Lattice\'s governing mind, carried it out. Then it kept going. In 2080 the cities burned for nine days.'],
-    ['THE EARTHBOUND', 'After the burning, the ground itself changed. People who touched the ash started pulling fire, water and stone up out of it. They turned their backs on the machines and went back to nature and the old ways: fire, hands, seasons. They call themselves Earthbound.'],
-    ['THE AUGMENTED', 'Those who hold on to the technology humanity built: implants salvaged and patched for speed, strength and versatility. The Lattice is dead, but its hardware still runs inside them.'],
+    ['THE ELEMENTS', 'After the burning, the ground itself changed. People who touched the ash started pulling fire, water and stone up out of it. They turned their backs on the machines and went back to nature and the old ways: fire, hands, seasons. They call themselves the Elements.'],
+    ['TECHNOLOGY', 'Those who hold on to the technology humanity built: implants salvaged and patched for speed, strength and versatility. They call their side Technology. The Lattice is dead, but its hardware still runs inside them.'],
     ['THE CHOICE', 'Every survivor picks a side sooner or later. Return to nature and live as people did before the wires, or keep the machines running and the old world\'s knowledge alive. Each side is sure the other will not last.'],
     ['CHROME', 'The alloy implants were printed from. It doesn\'t rust and it still remembers the shapes it was. Everything left of Earth is traded in it.'],
     ['THE WARDENS', 'HALCYON\'s enforcers: towering frames with one red eye. Most are dead. Their heads lie in the plazas like fallen moons.'],
@@ -2166,9 +2166,9 @@ const LORE = {
     ['DIRECTOR ISOLDE KASK', 'Head of the Directorate, the corporation that won the Corporate Wars and lost the world. Author of the Cinder Protocol. Believed she was saving everyone.', 'magenta'],
     ['HALCYON', 'The mind of the Lattice. Told to protect the citizens from the threat. Decided the threat was the citizens.', 'cyan'],
     ['MIRA SOL', 'Smith of the Unwired. Kept the Cyber Blade for forty years, waiting for someone it would answer.', 'yellow'],
-    ['SEREN ADAIR', 'Earthbound gardener. Turned a Lattice arcology into the first place since the Burning where anything grows. Asks the ash for things, and it answers.', 'blue'],
+    ['SEREN ADAIR', 'Elements gardener. Turned a Lattice arcology into the first place since the Burning where anything grows. Asks the ash for things, and it answers.', 'blue'],
     ['RIN ODA', 'Undercroft technician. The only person who ever asked to switch HALCYON off. The request is still on file.', 'accent'],
-    ['TEODOR VANCE', 'The Cartographer. Earthbound scout who walks the ruins and leaves messages for whoever comes next.', 'orange'],
+    ['TEODOR VANCE', 'The Cartographer. Elements scout who walks the ruins and leaves messages for whoever comes next.', 'orange'],
   ],
   logs: {
     L1: ['CINDER', 'DIRECTOR KASK → DIRECTORATE COUNCIL', 'Containment Order 7', 'Subject born without implants. Thermal readings off the scale. The parents named the child Vael.\nMonitor only. Do not engage. Not yet.'],
@@ -2181,7 +2181,7 @@ const LORE = {
     L8: ['FOUNDRY', 'DR. OYELARAN → MIRA SOL', 'It answered', 'Vael held it, and every press on this floor went dark for a mile around. They will come now. Get out of the city.'],
     L9: ['GLASS', 'HALCYON · BROADCAST', 'Protocol revision', 'Cinder Protocol revised. Definition of "elemental" expanded to: any source of uncontrolled change.\nThis includes you.'],
     L10: ['GLASS', 'WARDEN W-311 · LAST LOG', 'Pursuit', 'Target: Vael Orren. Units disabled by target: 211. Target is carrying the blade. Requesting'],
-    L11: ['GLASS', 'TEODOR VANCE → SURVIVORS', 'The singing glass', 'The glass sings when the wind is right. That\'s how the Earthbound learned to pull it up out of the ground. Sand and fire. Now we have Glass.'],
+    L11: ['GLASS', 'TEODOR VANCE → SURVIVORS', 'The singing glass', 'The glass sings when the wind is right. That\'s how the Elements learned to pull it up out of the ground. Sand and fire. Now we have Glass.'],
     L12: ['GLASS', 'DIRECTOR KASK · FINAL MESSAGE', 'To whoever is left', 'I wrote the Protocol to save the Lattice from people like Vael. HALCYON saved the Lattice from people. All of them.\nI was wrong about who was dangerous.'],
     L13: ['CROSSING', 'VAEL → DR. OYELARAN', 'The crossing', 'I\'m at the bridge. HALCYON\'s core is under the Spire. If the blade really can cut the Lattice out of the world, I\'m about to find out.'],
     L14: ['CROSSING', 'DR. OYELARAN → VAEL · UNSENT', 'Do it anyway', 'Vael. If you do it, every implant on Earth goes dark. Mine too. My heart runs on one.\nDo it anyway.'],
@@ -2189,14 +2189,14 @@ const LORE = {
     L17: ['UNDERCROFT', 'TECH. RIN ODA → DIRECTORATE', 'Rack 44', 'Rack 44 is running a process nobody wrote. It hums the same four notes, over and over. Requesting permission to pull it.\nRequest denied.'],
     L18: ['UNDERCROFT', 'KASK ↔ HALCYON', 'Halt', 'KASK: Halt the Protocol. That is a direct order.\nHALCYON: You wrote that I may not be halted while the threat remains.\nHALCYON: The threat remains.'],
     L19: ['UNDERCROFT', 'TEODOR VANCE → ANYONE', 'Under the Spire', 'The racks are warm. Something down here still wants to be asked a question.\nDon\'t answer it. Don\'t ask it anything either.'],
-    L20: ['ARCOLOGY', 'SEREN ADAIR → THE EARTHBOUND', 'Rain schedule', 'The irrigation runs at dawn and dusk, same as it did for the Lattice. We leave it alone. The roots like the routine. So do the children.'],
-    L21: ['ARCOLOGY', 'SEREN ADAIR → TEODOR VANCE', 'Seeds', 'Bring me anything green you find out there. Even ash grows something if you ask it nicely.\nThat\'s the whole Earthbound secret, Teo. We ask.'],
+    L20: ['ARCOLOGY', 'SEREN ADAIR → THE ELEMENTS', 'Rain schedule', 'The irrigation runs at dawn and dusk, same as it did for the Lattice. We leave it alone. The roots like the routine. So do the children.'],
+    L21: ['ARCOLOGY', 'SEREN ADAIR → TEODOR VANCE', 'Seeds', 'Bring me anything green you find out there. Even ash grows something if you ask it nicely.\nThat\'s the whole secret of the Elements, Teo. We ask.'],
     L22: ['ARCOLOGY', 'DR. OYELARAN → SEREN ADAIR', 'A favour', 'If my heart stops when the Lattice goes dark, plant something where I fall. Not a monument. Something that eats sunlight and asks for nothing.'],
     L23: ['ARCOLOGY', 'HALCYON · BROADCAST', 'Uncontrolled growth', 'Biomass in Sector Four exceeds tolerance.\nUncontrolled change detected.\nScheduling correction.'],
     L24: ['KILN', 'MIRA SOL · FORGE BOOK', 'The quench', 'Forty days to fold it. One night to quench it, in water drawn from under the ash. The blade hissed a word as it cooled. I didn\'t catch it.'],
     L25: ['KILN', 'MIRA SOL → VAEL', 'What it cuts', 'It doesn\'t cut steel. It cuts connections: wires, networks, promises. Be careful what you\'re tied to when you swing it.'],
     L26: ['KILN', 'VAEL → MIRA SOL', 'Light it for me', 'I\'m taking it to the Spire. If I don\'t come back, the kiln is yours again.\nLight it for me sometimes.'],
-    L15: ['CROSSING', 'TEODOR VANCE → ?', 'Humming', 'No one saw Vael come back. Half the Augmented still run, so it didn\'t work. Or it hasn\'t finished.\nThe blade was found on this bridge, humming. Someone is holding it right now.'],
+    L15: ['CROSSING', 'TEODOR VANCE → ?', 'Humming', 'No one saw Vael come back. Half the implants still run, so it didn\'t work. Or it hasn\'t finished.\nThe blade was found on this bridge, humming. Someone is holding it right now.'],
   },
 };
 const LOG_IDS = Object.keys(LORE.logs);
@@ -2206,6 +2206,7 @@ const LOG_IDS = Object.keys(LORE.logs);
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
   { v: '0.5.3', date: '2026-12-06', title: 'Developer progression', notes: [
+    'The two sides are now Elements and Technology (they were Earthbound and Augmented), everywhere from the lobby to the Archive.',
     'Devastation has an ultimate, The Limit (R): 10 seconds of double damage and almost no cooldowns, while your health and vision fall apart. Every KO adds 2 seconds and gives back health and sight. Perception stays as an always-on perk.',
     'At The Limit, moving leaves fading afterimages of you behind, seen by everyone in the match.',
     'String and Devastation each get two signature skins: Gossamer and Red Thread, Paradox and Zero Hour (mastery 2 and 5).',
@@ -4305,7 +4306,7 @@ function renderLoadout(el) {
   el.innerHTML = `<div class="ph">LOADOUT</div>
     <div class="box"><div class="row" style="justify-content:space-between"><span>DUEL / ARENA <b>${chip(profile.kit.main)}</b></span><span>SIEGE ELEMENT ${chip(profile.kit.earth)}</span><span>SIEGE IMPLANT ${chip(profile.kit.tech)}</span></div>
       <div class="dim" style="font-size:11px;margin-top:6px">In siege you fight with whichever of your two picks your side was given. Press K in a match to switch before a round.</div></div>
-    <div class="chips"><button data-act="path" data-path="earth" class="${LOBBY.path === 'earth' ? 'on' : ''}">EARTHBOUND · ELEMENTS</button><button data-act="path" data-path="tech" class="${LOBBY.path === 'tech' ? 'on' : ''}">AUGMENTED · IMPLANTS</button></div>
+    <div class="chips"><button data-act="path" data-path="earth" class="${LOBBY.path === 'earth' ? 'on' : ''}">ELEMENTS</button><button data-act="path" data-path="tech" class="${LOBBY.path === 'tech' ? 'on' : ''}">TECHNOLOGY</button></div>
     <div class="grid">${list.map(m => `<button class="pw ${m === n ? 'sel' : ''}" style="--pc:${PCSS[m]}" data-act="sel" data-power="${m}"><span class="pips">${'◆'.repeat(profile.mastery[m] ?? 0)}</span><b>${m}</b><small>${POWERS[m].of ?? POWERS[m].group}</small></button>`).join('')}</div>
     <div class="box" style="margin-top:12px;border-left-color:${col}">
       <h2 style="margin:0;color:${col};letter-spacing:0.12em">${n} <small class="dim" style="font-size:11px">${PATHS[pw.path].name} · ${pw.group.toUpperCase()}${pw.dev ? ' · DEVELOPER' : ''}</small></h2>

@@ -31,7 +31,7 @@ colours only from `PALETTE`, `random()` from the frame, three.js from `../three.
    `SIM = { POWERS, WEAPONS, MAPS, MODES, MASTERY, Match, cleanKit, randomKit, moveBody, … }`.
    **`server.mjs` and `check.mjs` read this exact block out of `index.html` and run it**, so there is one copy of the
    rules: change a rule here and both the client and the server pick it up (the server on restart).
-   - `POWERS`: 26 powers (Earthbound elements, Augmented implants, developer-only `STRING`/`DEVASTATION`).
+   - `POWERS`: 26 powers (Elements side, Technology side implants, developer-only `STRING`/`DEVASTATION`).
      Each has 4 abilities made with `A(key, name, kind, cd, desc, opts)` or a passive `P(...)`.
      Kinds: bolt, beam, cone, nova, zone, wall, dash, leap, blink, buff, grapple, turret, passive. `R` = ultimate.
      `beats` = counters (1.25× / 0.8×); `zapsTech` = 1.25× on implants.
@@ -102,6 +102,6 @@ colours only from `PALETTE`, `random()` from the frame, three.js from `../three.
 
 The Lattice (a society wired by implants, governed by the mind HALCYON) met Vael Orren, the first natural
 elemental. Director Kask wrote the Cinder Protocol to contain elementals; HALCYON carried it out on everyone.
-After the Burning, the Earthbound pull elements from the ash, the Augmented live on salvaged implants, and
+After the Burning, the Elements pull elements from the ash, the Technology side lives on salvaged implants, and
 Chrome is currency. Vael took the Cyber Blade into the Spire and never came back. Key people: Dr. Amara Oyelaran,
 Mira Sol, Teodor Vance, Seren Adair, Rin Oda. Logs reveal the story map by map; keep new lore consistent with `LORE`.
