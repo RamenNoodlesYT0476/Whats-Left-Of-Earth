@@ -6,6 +6,11 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.8.1 · Over the shoulder (2026-12-06)
+
+- The Cyber Blade now rides on your back by default, where everyone can see it, and every life starts that way.
+- V draws it. In hand, left click swings and right click discharges. V again puts it back and returns your own LMB and RMB.
+
 ### v0.8.0 · New horizons (2026-12-06)
 
 - Six new maps. Siege: Drowned Harbor and Last Stop. Arena: Frostline Relay and Chrome Market. Duel: The Starwell and Antenna Row. Twelve new lore logs are hidden on them.
@@ -186,7 +191,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 11:16 | 0.8.0 | this update | v0.8.0: New horizons | FRAMEWORK.md, index.html |
+| 2026-12-06 16:13 | 0.8.1 | this update | v0.8.1: Over the shoulder | index.html |
+| 2026-12-06 11:16 | 0.8.0 | `f0686a7` | v0.8.0: New horizons | FRAMEWORK.md, index.html |
 | 2026-12-06 10:51 | 0.7.3 | `3b93f6e` | v0.7.3: Logo and name | FRAMEWORK.md, index.html |
 | 2026-12-06 10:49 | 0.7.2 | `c7b6ae3` | v0.7.2 follow-up: icon.svg | icon.svg |
 | 2026-12-06 09:43 | 0.7.2 | `f50a339` | v0.7.2: Music in the menus | index.html |

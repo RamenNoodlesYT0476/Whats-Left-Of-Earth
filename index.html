@@ -937,7 +937,7 @@ const SIM = (() => {
   // Developer weapons: carried on top of any power, used with V.
   const WEAPONS = {
     SHAPESHIFTER: { color: ['magenta', 'green', 0.4], cd: 1.2, desc: 'Shift into a common object of the map (enemies lose you), then into a copy of the nearest rival, then back. Attacking or getting hit breaks it.' },
-    CYBERBLADE: { color: ['cyan', 'yellow', 0.35], cd: 0.5, reach: 3.6, dmg: 30, emp: 2.5, min: 25, arcs: 12, arcLen: 39, desc: 'The blade made to end the age of implants. Drawn, it takes over your hands: LMB slashes (2× on implants, shuts them off, cuts through raised walls) and every hit charges the blade; RMB discharges what it holds (25% or more) around you. At maximum the discharge cannot be controlled: lightning tears out across the map in every direction, leaps to implants and stuns them, smashes cover and leaves the ground live. V sheathes it to use your own LMB and RMB. Its last wielder was the first naturally born elemental.' },
+    CYBERBLADE: { color: ['cyan', 'yellow', 0.35], cd: 0.5, reach: 3.6, dmg: 30, emp: 2.5, min: 25, arcs: 12, arcLen: 39, desc: 'The blade made to end the age of implants. It rides on your back until V draws it; then LMB swings (2× on implants, shuts them off, cuts through raised walls) and every hit charges the blade; RMB discharges what it holds (25% or more) around you. At maximum the discharge cannot be controlled: lightning tears out across the map in every direction, leaps to implants and stuns them, smashes cover and leaves the ground live. V puts it on your back again to use your own LMB and RMB. Its last wielder was the first naturally born elemental.' },
   };
   const POWER_NAMES = Object.keys(POWERS);
   for (const [name, pw] of Object.entries(POWERS)) {
@@ -1469,7 +1469,7 @@ const SIM = (() => {
         hp: p.maxHp, shield: 0, shieldT: 0, alive: true, resp: 0, ult: this.mode === 'ffa' ? 20 : (p.ult ?? 0) * 0.5,
         burn: 0, burnBy: null, soak: 0, slow: 0, slowMul: 1, root: 0, stun: 0, freeze: 0, emp: 0, mark: 0, knockT: 0,
         dashT: 0, dashDir: null, dashAb: null, dashHit: null, glide: 0, grapple: null, slam: null, buffs: [], invis: 0,
-        lastHitT: 9, lastBy: null, cloakBonus: 0, form: 0, copy: 0, charge: 0, wcd: 0, castT: 0, castSlot: -1, dilated: 0, guard: 0, spawnT: 0.8, jumped: false,
+        lastHitT: 9, lastBy: null, cloakBonus: 0, form: 0, copy: 0, charge: 0, drawn: false, wcd: 0, castT: 0, castSlot: -1, dilated: 0, guard: 0, spawnT: 0.8, jumped: false,
       });
       if (p.bot) Object.assign(p, { thinkT: 0, target: null, strafe: this.rand() < 0.5 ? 1 : -1, stuckT: 0, lastX: x, lastZ: z, sideT: 0, wander: null });
     }
@@ -2004,10 +2004,10 @@ const SIM = (() => {
         this.emit('shift', p.id, p.form);
         return;
       }
-      p.drawn = p.drawn === false; p.wcd = 0.2;       // the Cyber Blade: V draws or sheathes it
+      p.drawn = !p.drawn; p.wcd = 0.2;       // the Cyber Blade: V takes it off your back or puts it away
       this.emit('draw', p.id, p.drawn ? 1 : 0);
     }
-    bladeOut(p) { return p.kit.weapon === 'CYBERBLADE' && p.drawn !== false; }
+    bladeOut(p) { return p.kit.weapon === 'CYBERBLADE' && !!p.drawn; }   // every life starts with it on your back
     isImplant(q) { return POWERS[q.power].path === 'tech' && !POWERS[q.power].insulated; }
     slash(p) {
       const w = WEAPONS.CYBERBLADE;
@@ -2353,7 +2353,7 @@ const SIM = (() => {
         cap: this.mode === 'siege' ? [r2(this.capture), this.established ? 1 : 0, Math.ceil(this.secureT), this.atkOn ?? 0, this.defOn ?? 0] : null,
         hill: this.mode === 'ffa' ? [this.hill, this.hillOwner, Math.ceil(this.hillT)] : null,
         p: this.players.map(p => [p.id, r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), r2(p.pitch), Math.ceil(p.hp), p.maxHp, Math.ceil(p.shield), flags(p), p.kills, p.deaths, Math.floor(p.ult),
-          ...p.cd.map(r1), Math.ceil(p.resp ?? 0), p.form ?? 0, p.copy ?? 0, p.charges ?? 0, p.score, r1(p.hillTime ?? 0), POWER_NAMES.indexOf(p.power), Math.round(this.buffVal(p, 'size') * 10) / 10, p.castSlot ?? -1, p.input?.seq ?? 0, r2(p.vx ?? 0), r2(p.vy ?? 0), r2(p.vz ?? 0), Math.floor(p.charge ?? 0), p.drawn === false ? 0 : 1]),
+          ...p.cd.map(r1), Math.ceil(p.resp ?? 0), p.form ?? 0, p.copy ?? 0, p.charges ?? 0, p.score, r1(p.hillTime ?? 0), POWER_NAMES.indexOf(p.power), Math.round(this.buffVal(p, 'size') * 10) / 10, p.castSlot ?? -1, p.input?.seq ?? 0, r2(p.vx ?? 0), r2(p.vy ?? 0), r2(p.vz ?? 0), Math.floor(p.charge ?? 0), p.drawn ? 1 : 0]),
         br: [...this.broken.keys()],
         pr: this.proj.map(pr => [pr.id, r1(pr.x), r1(pr.y), r1(pr.z), pr.code, r1(pr.vx), r1(pr.vy), r1(pr.vz)]),
         wl: this.walls.map(w => [w.id, r2(w.x0), r2(w.y0), r2(w.z0), r2(w.x1), r2(w.y1), r2(w.z1), w.code]),
@@ -2656,6 +2656,10 @@ const LOG_IDS = Object.keys(LORE.logs);
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.8.1', date: '2026-12-06', title: 'Over the shoulder', notes: [
+    'The Cyber Blade now rides on your back by default, where everyone can see it, and every life starts that way.',
+    'V draws it. In hand, left click swings and right click discharges. V again puts it back and returns your own LMB and RMB.',
+  ] },
   { v: '0.8.0', date: '2026-12-06', title: 'New horizons', notes: [
     'Six new maps. Siege: Drowned Harbor and Last Stop. Arena: Frostline Relay and Chrome Market. Duel: The Starwell and Antenna Row. Twelve new lore logs are hidden on them.',
     'Every map has a real sky now: pixel-painted suns, moons, stars, clouds, auroras and horizons, with light to match, drifting ash, snow and spores, and lightning over Antenna Row.',
@@ -2809,7 +2813,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = '8a4b1f5cfa';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = 'b5fefc680e';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -3745,6 +3749,7 @@ function makeAvatar() {
   const bladeKit = buildCyberBlade(blade);
   const edge = bladeKit.jewel;   // its material colours the jewel, the edge glint and the lightning by the blade's skin
   blade.position.set(0, -0.68, -0.08); blade.rotation.x = -1.2; arms[1].reach.add(blade);
+  const bladeClip = new THREE.Mesh(boxGeo(0.17, 0.09, 1), new THREE.MeshStandardMaterial({ color: '#141418', roughness: 0.75 })); bladeClip.rotation.z = -0.55; bladeClip.visible = false; body.add(bladeClip);
   const necklace = new THREE.Group(); necklace.name = 'gear'; body.add(necklace);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 32), mats.team); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
   const shieldBubble = new THREE.Mesh(new THREE.SphereGeometry(1.1, 20, 14), new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.15, depthWrite: false })); shieldBubble.position.y = 0.95; g.add(shieldBubble);
@@ -3753,7 +3758,7 @@ function makeAvatar() {
   shieldBubble.visible = ice.visible = disguise.visible = false;   // status looks: only while a fighter has them
   const slots = {};
   for (const k of ['hair', 'hat', 'acc', 'face', 'jacket', 'hoodie', 'cape']) { slots[k] = new THREE.Group(); (k === 'hair' || k === 'hat' || k === 'acc' || k === 'face' ? head : body).add(slots[k]); }
-  const av = { g, body, mats, hips, legs, torso, head, skull, eyes, visor, arms, cyber, gear, necklace, bladeFx: bladeKit.fx, fx: [], blade, bladeEdge: edge, ring, shieldBubble, ice, disguise, slots, look: null, power: null, walk: 0, armStretch: 0, swing: 0, pet: null, capeMesh: null, seed: Math.random() * 6 };
+  const av = { g, body, mats, hips, legs, torso, head, skull, eyes, visor, arms, cyber, gear, necklace, bladeClip, bladeFx: bladeKit.fx, fx: [], blade, bladeEdge: edge, ring, shieldBubble, ice, disguise, slots, look: null, power: null, walk: 0, armStretch: 0, swing: 0, pet: null, capeMesh: null, seed: Math.random() * 6 };
   return av;
 }
 function clearGroup(gr) { while (gr.children.length) gr.remove(gr.children[0]); }
@@ -3955,6 +3960,8 @@ function dressAvatar(av, look = {}) {
     if (av.capeMesh) { for (const s of [-1, 1]) addM(S.cape, GX('cp-clasp', () => new THREE.CylinderGeometry(0.035, 0.035, 0.02, 12)), brass, s * 0.2, 1.42, -0.14, PI / 2); part(S.cape, brass, 0.4, 0.008, 0.008, 0, 1.4, -0.145); part(av.capeMesh, shade(itemColor(L.cape), 0.35), 0.53, 0.05, 0.035, 0, -0.99, 0); }
   }
   dressMore(av, L, hairMat);
+  av.backZ = ITEM[L.cape]?.back ? (L.cape === 'c-pack' ? 0.43 : L.cape === 'c-jet' ? 0.38 : 0.3) : L.hoodie !== 'hd-none' || L.jacket === 'j-raincoat' ? 0.31 : L.cape !== 'c-none' ? 0.25 : L.jacket !== 'j-none' ? 0.23 : 0.18;
+  if (av.bladeClip.visible) holdBlade(av, true);
   // pet
   if (av.pet) { av.pet.parent?.remove(av.pet); av.pet = null; }
   if (L.pet !== 'pt-none' && ITEM[L.pet]) av.pet = makePet(L.pet);
@@ -4157,9 +4164,18 @@ function makePet(id) {
   scene.add(g);
   return g;
 }
+// The Cyber Blade in the right hand, or slung across the back with the hilt over the right shoulder.
+function holdBlade(av, back) {
+  const B = av.blade;
+  av.bladeClip.visible = back && B.visible;
+  if (!back) { av.arms[1].reach.add(B); B.position.set(0, -0.68, -0.08); B.rotation.set(-1.2, 0, 0); return; }
+  const z = av.backZ ?? 0.2;   // clear of whatever is worn there
+  av.body.add(B); B.position.set(0.3, 1.56, z); B.rotation.set(0, 0, Math.PI - 0.55);
+  av.bladeClip.position.set(0.04, 1.14, (0.12 + z) / 2); av.bladeClip.scale.z = z - 0.12;
+}
 // The power shows on the body: element orbs in the hands, or chrome and lights for implants.
-function powerAvatar(av, power, skin, weapon, wskin) {
-  const key = power + skin + weapon + wskin;
+function powerAvatar(av, power, skin, weapon, wskin, back = false) {   // back: the Cyber Blade is on the back, not in the hand
+  const key = power + skin + weapon + wskin + back, inHand = weapon === 'CYBERBLADE' && !back;
   if (av.powerKey === key) return;
   av.powerKey = key;
   av.power = power;
@@ -4168,12 +4184,13 @@ function powerAvatar(av, power, skin, weapon, wskin) {
   const tech = pw.path === 'tech';
   av.visor.visible = tech;
   for (const e of av.eyes) e.visible = !tech;
-  for (const a of av.arms) { a.orb.visible = !tech && weapon !== 'CYBERBLADE'; a.orb.scale.setScalar(0.55); }
+  for (const a of av.arms) { a.orb.visible = !tech && !inHand; a.orb.scale.setScalar(0.55); }
   // implants and living hands, then the dev weapon
   for (const gr of [av.gear.body, av.gear.head, ...av.gear.arm, ...av.gear.leg, av.necklace]) clearGroup(gr);
   av.fx = buildGear(av, power);
-  for (const gr of av.gear.arm) gr.visible = weapon !== 'CYBERBLADE' || tech || gr !== av.gear.arm[1];
+  for (const gr of av.gear.arm) gr.visible = !inHand || tech || gr !== av.gear.arm[1];
   av.blade.visible = weapon === 'CYBERBLADE';
+  holdBlade(av, back);
   if (av.blade.visible) { const bc = powerColor('CYBERBLADE', wskin); av.bladeEdge.material.color.copy(bc); av.bladeEdge.material.emissive.copy(bc); av.fx.push(av.bladeFx); }
   if (weapon === 'SHAPESHIFTER') av.fx.push(buildNecklace(av.necklace, powerColor('SHAPESHIFTER', wskin)));
   const big = power === 'GORILLA' ? 1.7 : power === 'TITAN' ? 1.35 : 1;
@@ -4732,7 +4749,7 @@ function drawMatch(dt) {
     body.s = ps;
     const r = body.r, av = body.av;
     const copy = ps.form === 2 ? V.roster.get(ps.copy) : null;
-    powerAvatar(av, copy ? (s.players.get(ps.copy)?.power ?? ps.power) : ps.power, (copy ?? r).kit?.skins?.[ps.power], r.kit?.weapon === 'CYBERBLADE' && !ps.drawn ? null : r.kit?.weapon, r.kit?.skins?.[r.kit?.weapon]);
+    powerAvatar(av, copy ? (s.players.get(ps.copy)?.power ?? ps.power) : ps.power, (copy ?? r).kit?.skins?.[ps.power], r.kit?.weapon, r.kit?.skins?.[r.kit?.weapon], r.kit?.weapon === 'CYBERBLADE' && !ps.drawn);
     if (copy) dressAvatar(av, copy.kit?.look ?? {}); else dressAvatar(av, r.kit?.look ?? {});
     const enemyView = isEnemy(r);
     const hidden = !ps.alive || (ps.invis && enemyView);
@@ -5327,8 +5344,8 @@ function buildHud() {
   const power = meS?.power ?? (V.mode === 'siege' ? profile.kit[V.cat[myTeam()] ?? 'earth'] : profile.kit.main);
   const pw = POWERS[power];
   if (!pw) return;
-  const wpn = V.roster.get(V.you)?.kit?.weapon, blade = wpn === 'CYBERBLADE' && meS?.drawn !== false;
-  const out = ['Slash', 'Discharge'].map((name, i) => ({ name, key: KEYS[i], col: weaponCss(V.you, 'CYBERBLADE') }));   // the drawn blade's LMB and RMB
+  const wpn = V.roster.get(V.you)?.kit?.weapon, blade = wpn === 'CYBERBLADE' && !!meS?.drawn;
+  const out = ['Swing', 'Discharge'].map((name, i) => ({ name, key: KEYS[i], col: weaponCss(V.you, 'CYBERBLADE') }));   // the drawn blade's LMB and RMB
   $('abilities').innerHTML = pw.abilities.map((ab, i) => blade && i < 2 ? { ...out[i], kind: 'blade' } : { ...ab, col: PCSS[power] }).map(({ col, ...ab }, i) => `<div class="slot ${ab.kind === 'passive' ? 'passive' : ''} ${ab.ult ? 'ult' : ''}" style="--pc:${col}" id="slot${i}"><span class="k">${ab.key === 'P' ? 'PASSIVE' : ab.key}</span><span class="t"></span><span class="n">${esc(ab.name)}</span><span class="cd"></span></div>`).join('')
     + (wpn ? `<div class="slot" style="--pc:${weaponCss(V.you, wpn)}" id="slotw"><span class="k">V</span><span class="n">${wpn === 'CYBERBLADE' ? (blade ? 'Sheathe blade' : 'Draw blade') : wpn}</span></div>` : '');
   V.hudBlade = blade;
@@ -6052,7 +6069,7 @@ function renderArchive(el) {
   el.innerHTML = `<div class="ph">ARCHIVE</div>${chipsHtml}${body}`;
 }
 const CONTROLS = [['W A S D', 'Move'], ['Mouse', 'Aim (click the game to capture it) · arrows also turn'], ['Left click / F', 'Ability on LMB: your main attack (hold)'], ['Right click / C', 'Ability on RMB (hold)'],
-  ['E', 'Ability on E'], ['R', 'Ultimate (charges as you deal damage)'], ['Space', 'Jump'], ['Shift', 'Dodge dash'], ['V', 'Developer weapon: shift shape, or draw / sheathe the Cyber Blade (drawn: LMB slash, RMB discharge)'], ['K', 'Switch power between rounds / while down'], ['Tab', 'Scoreboard'],
+  ['E', 'Ability on E'], ['R', 'Ultimate (charges as you deal damage)'], ['Space', 'Jump'], ['Shift', 'Dodge dash'], ['V', 'Developer weapon: shift shape, or draw the Cyber Blade from your back and put it away (in hand: LMB swing, RMB discharge)'], ['K', 'Switch power between rounds / while down'], ['Tab', 'Scoreboard'],
   ['Esc / P', 'Pause (frees the mouse) · in the lobby: back to Game Vibes'], ['X', 'Paused: leave the match'], ['M', 'Sound on or off'], ['1 – 7', 'Lobby tabs'], ['Arrows + Enter', 'Move around the lobby'], ['Backspace', 'Back to the PLAY tab / lobby']];
 function renderControls(el) {
   el.innerHTML = `<div class="ph">CONTROLS</div><div class="box"><table class="ctl">${CONTROLS.map(([k, v]) => `<tr><td class="key">${k}</td><td>${v}</td></tr>`).join('')}</table></div>
@@ -6243,7 +6260,7 @@ function refreshShowroom() {
   if (!showAv) return;
   const k = myKit();
   dressAvatar(showAv, k.look);
-  powerAvatar(showAv, k.main, k.skins[k.main], k.weapon, k.skins[k.weapon]);
+  powerAvatar(showAv, k.main, k.skins[k.main], k.weapon, k.skins[k.weapon], k.weapon === 'CYBERBLADE');
   showAv.mats.team.color.set(PALETTE.accent);
 }
 
