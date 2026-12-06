@@ -2404,6 +2404,10 @@ const LOG_IDS = Object.keys(LORE.logs);
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.6.1', date: '2026-12-06', title: 'Update fixes', notes: [
+    'Copies with an older update-client.sh no longer report the wrong version number when they update.',
+    'update-client.sh counts the updates it brought in from the patch list itself.',
+  ] },
   { v: '0.6.0', date: '2026-12-06', title: 'Catch up on everything', notes: [
     'Coming back after a while? The update notice now lists every update you missed and UPDATE ALL brings you up to date in one go, not just the latest one.',
     'A copy on your own device can update itself from the server with one press: it downloads the newest build (which holds every update) and keeps it until your files catch up.',
@@ -2529,7 +2533,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = 'bff7e58191';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = '9ce1af6fbd';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
