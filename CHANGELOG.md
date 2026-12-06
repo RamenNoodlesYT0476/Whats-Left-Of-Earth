@@ -6,6 +6,10 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.8.4 · Longer songs (2026-12-06)
+
+- Every music track is about 35 seconds longer, with new sections of its own: a quieter passage, then a bigger one that leads back to the theme.
+
 ### v0.8.3 · Overgrown (2026-12-06)
 
 - The home screen is properly overgrown: leafy vines with flowers pour down the ruins, trees grow from the roofs, and a swaying canopy frames the title.
@@ -201,7 +205,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 16:19 | 0.8.3 | this update | v0.8.3: Overgrown | FRAMEWORK.md, index.html |
+| 2026-12-06 16:24 | 0.8.4 | this update | v0.8.4: Longer songs | FRAMEWORK.md, index.html |
+| 2026-12-06 16:19 | 0.8.3 | `f2a2580` | v0.8.3: Overgrown | FRAMEWORK.md, index.html |
 | 2026-12-06 16:14 | 0.8.2 | `024b96e` | v0.8.2: Slung diagonal | index.html |
 | 2026-12-06 16:13 | 0.8.1 | `3ac70db` | v0.8.1: Over the shoulder | index.html |
 | 2026-12-06 11:16 | 0.8.0 | `f0686a7` | v0.8.0: New horizons | FRAMEWORK.md, index.html |

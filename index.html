@@ -2690,6 +2690,9 @@ const LOG_IDS = Object.keys(LORE.logs);
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.8.4', date: '2026-12-06', title: 'Longer songs', notes: [
+    'Every music track is about 35 seconds longer, with new sections of its own: a quieter passage, then a bigger one that leads back to the theme.',
+  ] },
   { v: '0.8.3', date: '2026-12-06', title: 'Overgrown', notes: [
     'The home screen is properly overgrown: leafy vines with flowers pour down the ruins, trees grow from the roofs, and a swaying canopy frames the title.',
     'The lobby rooftop and the towers behind it are covered in ivy and brush.',
@@ -2855,7 +2858,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = 'ba89576bae';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = '2f3e591652';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -5641,6 +5644,59 @@ const TRACKS = {
     pad: { wave: 'sine', vol: 0.03, cutoff: 900, attack: 1.5, release: 2, send: 0.9, notes: 3 },
     arp: { pat: '0.......2.......', oct: 1, wave: 'triangle', vol: 0.025, decay: 1.2, send: 0.8 } },
 };
+// The rest of each song: about 35 more seconds after the opening theme, then it comes round again.
+// prog: one chord per bar · off: parts that drop out · any part named here changes only what it lists
+// line: the melody, eight notes to a bar ('.' rests, '|' is only for reading) · fill: a drum roll back into the theme
+const SONGS = {
+  play: [
+    { prog: [5, 5, 2, 6, 3, 4], off: ['drums'], arp: { pat: '0...2...1...3...' }, bass: { pat: 'x.......x.......', len: 6 }, lead: { line: '9 . . 7 . . 5 . | 7 . . . . . 9 . | 11 . . 9 . . 8 . | 8 . . 6 . . . . | 7 . 5 . 3 . 5 . | 6 . . . 8 . . .', len: 4 } },
+    { prog: [0, 2, 5, 6, 0, 2, 3, 4], fill: true, arp: { pat: '0.1.2.3.2.1.3.2.' }, drums: { k: 'x...x...x.x.x...', h: 'x.x.x.x.x.x.x.xx' }, lead: { line: '11 . . 9 11 . 14 . | 13 . 11 . 9 . . . | 12 . . 11 9 . 7 . | 8 . 10 . 13 . . . | 11 . . 9 11 . 14 . | 16 . 13 . 11 . 9 . | 10 . 12 . 14 . 12 . | 11 . . . 8 . . .' } },
+  ],
+  loadout: [
+    { prog: [0, 0, 3, 1, 0, 0, 5, 6], drums: { k: 'x.....x.....x...', s: _, h: '..x...x...x...x.' }, bass: { pat: 'x.......x.....x.', len: 3 }, arp: { pat: '0..1..2.0..1..2.' }, off: ['stab'], lead: { line: '4 . . . 5 . 4 . | 1 . . . 0 . . . | 3 . . . 5 . 3 . | 1 . 3 . 5 . . . | 7 . . . 8 . 7 . | 4 . . . 1 . 0 . | 5 . . . 7 . 9 . | 8 . 6 . 3 . . .', oct: 1, wave: 'square', vol: 0.016, cutoff: 1500, len: 3, send: 0.5 } },
+    { prog: [0, 1, 3, 1, 5, 6, 1, 1], fill: true, stab: { pat: 'x..x..x...x..x..' }, arp: { pat: '3210' }, drums: { k: 'x...x...x...x.x.', s: '....x.......x..x' }, lead: { line: '7 7 . 8 7 . 4 . | 8 8 . 7 5 . 3 . | 10 . 7 . 5 . 7 . | 8 . 5 . 3 . 1 . | 9 9 . 12 11 . 9 . | 10 . 8 . 6 . 8 . | 12 . 10 . 8 . 7 . | 8 . . . 5 . 1 .', oct: 1, wave: 'sawtooth', vol: 0.016, cutoff: 2000, len: 1.4, send: 0.35 } },
+  ],
+  quests: [
+    { prog: [5, 3, 0, 6, 5, 4], off: ['drums'], arp: { pat: '0...1...2...1...' }, lead: { line: '9 . . 7 5 . . . | 5 . . 7 5 . 3 . | 4 . . 2 4 . 7 . | 6 . . . 8 . . . | 9 . . 11 9 . 7 . | 8 . . . 6 . . .' } },
+    { prog: [0, 3, 6, 3, 0, 4], fill: true, arp: { pat: '0.2.1.3.2.1.3.2.' }, drums: { k: 'x.....x.x.......', h: '..x.x...x.x.x...' }, lead: { line: '7 . 9 . 11 . 9 . | 10 . 9 . 7 . . . | 8 . 10 . 13 . 10 . | 12 . . 10 9 . 7 . | 11 . 9 . 7 . 4 . | 6 . 4 . 1 . . .' } },
+  ],
+  shop: [
+    { prog: [3, 3, 0, 0, 3, 3, 1, 4], drums: { k: 'x.......x.......', s: _, h: '..x...x...x...x.' }, bass: { pat: 'x..x....x..x..o.' }, lead: { line: '7 . 9 . 10 . 9 7 | . . 5 . 7 . . . | 4 . 7 . 9 . 7 4 | . . 2 . 4 . . . | 5 . 7 . 10 . 12 . | . 10 . 9 . 7 . . | 8 . 10 . 8 . 5 . | 8 . 6 . 4 . . .', oct: 1, wave: 'triangle', vol: 0.03, decay: 0.4, send: 0.4 } },
+    { prog: [0, 6, 3, 0, 5, 1, 4, 4], fill: true, stab: { pat: '..x...x...x..x.x' }, arp: { pat: '0.2.1.3.0.2.1.3.' }, lead: { line: '7 . 9 11 . 9 7 . | 8 . 10 13 . 10 8 . | 10 . 9 7 . 5 3 . | 4 . 7 . . . 7 8 | 9 . 12 . 11 9 . . | 8 . 10 . 12 10 . . | 11 . 8 . 6 . 4 . | 8 . 6 . 4 . . .', oct: 1, wave: 'square', vol: 0.014, cutoff: 2600, len: 1.2, send: 0.35 } },
+  ],
+  locker: [
+    { prog: [5, 4, 1, 0, 5, 4], off: ['drums', 'stab'], arp: { pat: '0...2...1...3...', vol: 0.024 }, lead: { line: '9 . . 11 . . 9 . | 8 . . . 6 . . . | 8 . . 10 . . 8 . | 7 . . . . . 9 . | 12 . . 11 . . 9 . | 11 . . . 8 . . .', oct: 1, wave: 'sine', vol: 0.034, len: 4, send: 0.8, attack: 0.05 } },
+    { prog: [0, 1, 4, 5, 0, 1, 4], fill: true, stab: { pat: 'x..x..x...x..x..' }, lead: { line: '11 . 9 . 7 . 9 . | 10 . . 8 . . . . | 13 . 11 . 8 . 11 . | 12 . . 9 . . . . | 11 . 14 . 13 . 11 . | 10 . . 12 . 10 8 . | 8 . 6 . 4 . . .', oct: 1, wave: 'triangle', vol: 0.026, decay: 0.7, send: 0.6, octave: 0.3 } },
+  ],
+  archive: [
+    { prog: [2, 6, 5, 5], off: ['drone'], crackle: 0.4, lead: { line: '11 . . . . . 9 . | 8 . . . . . . . | 9 . . . 7 . . . | 5 . . . . . . .' } },
+    { prog: [3, 0, 5, 4, 4], lead: { line: '10 . . 12 . . 14 . | 11 . . . 9 . . . | 12 . . 11 . . 9 . | 8 . . . 6 . . . | 4 . . . . . . .' } },
+  ],
+  controls: [
+    { prog: [3, 3, 5, 5, 3, 3, 4, 4], drums: { k: 'x.......x.......', hv: 0.5 }, arp: { pat: '0..1..2..3..2.1.' }, lead: { line: '10 . . . 9 . 7 . | . . . . 5 . . . | 9 . . . 7 . 5 . | . . . . 7 . . . | 10 . . . 12 . 10 . | . . . . 9 . 7 . | 8 . . . 6 . 4 . | . . . . . . . .', oct: 1, wave: 'sine', vol: 0.03, len: 2, send: 0.5 } },
+    { prog: [0, 0, 2, 2, 5, 5, 6, 6, 0, 4], fill: true, arp: { pat: '0132013201320132' }, drums: { h: 'x.x.x.x.x.x.x.x.' }, lead: { line: '7 . 7 . 9 . 11 . | 9 . 7 . . . . . | 9 . 9 . 11 . 13 . | 11 . 9 . . . . . | 12 . 12 . 11 . 9 . | 7 . 9 . . . . . | 13 . 10 . 8 . 10 . | 13 . . . 10 . . . | 14 . 11 . 9 . 7 . | 8 . 6 . 4 . . .', oct: 1, wave: 'square', vol: 0.014, decay: 0.16, cutoff: 2400, send: 0.35 } },
+  ],
+  results: [
+    { prog: [5, 3, 0, 4, 1, 4], lead: { line: '9 . . 7 . . 5 . | 7 . . . 5 . . . | 4 . . 7 . . 9 . | 8 . . . . . . . | 8 . . 10 . . 12 . | 11 . . . 8 . . .', oct: 1, wave: 'sine', vol: 0.034, len: 4, send: 0.7, attack: 0.05 } },
+    { prog: [0, 2, 3, 4, 3, 4], arp: { pat: '0.1.2.3.2.1.2.1.' }, bass: { pat: 'x.......x.......', len: 6 }, lead: { line: '11 . . 9 11 . 14 . | 13 . . 11 9 . . . | 10 . . 12 14 . 12 . | 11 . . . 8 . . . | 12 . 10 . 7 . 10 . | 8 . . 6 4 . . .', oct: 1, wave: 'triangle', vol: 0.03, len: 3, send: 0.7, attack: 0.03 } },
+  ],
+  pause: [
+    { prog: [3, 0, 5, 4, 4], lead: { line: '10 . . . . . 7 . | 9 . . . . . . . | 9 . . . 7 . . . | 8 . . . 6 . . . | . . . . . . . .', oct: 1, wave: 'sine', vol: 0.026, len: 6, send: 0.9, attack: 0.08 } },
+    { prog: [0, 3, 1, 4, 4], arp: { pat: '0...1...2...1...' }, lead: { line: '7 . . . 9 . . . | 10 . . . 7 . . . | 8 . . . 5 . . . | 6 . . . 4 . . . | . . . . . . . .', oct: 1, wave: 'triangle', vol: 0.02, decay: 1.4, send: 0.9 } },
+  ],
+};
+// every track as a list of sections: the opening theme, then the ones above laid over it
+for (const [key, d] of Object.entries(TRACKS)) {
+  d.song = [{ d, bars: d.prog.length }];
+  for (const x of SONGS[key] ?? []) {
+    const m = { ...d, ...x };
+    for (const k of ['pad', 'bass', 'arp', 'stab', 'drums', 'lead']) if (x[k]) m[k] = { ...d[k], ...x[k] };
+    for (const k of x.off ?? []) m[k] = null;
+    if (x.lead) m.lead.notes = x.lead.line.replaceAll('|', ' ').trim().split(/\s+/).flatMap(n => [n === '.' ? null : Number(n), null]);
+    d.song.push({ d: m, bars: x.prog.length });
+  }
+  d.bars = d.song.reduce((n, x) => n + x.bars, 0);
+}
 const MUSIC = { ready: false, players: [], want: null, cur: null, out: null, verb: null, nbuf: null, hoverT: 0 };
 const midiHz = m => 440 * 2 ** ((m - 69) / 12);
 const noteOf = (d, deg) => d.root + SCALES[d.scale][((deg % 7) + 7) % 7] + 12 * Math.floor(deg / 7);
@@ -5688,20 +5744,24 @@ function kick(p, t, vol) {
   osc.connect(g).connect(p.dry); osc.start(t); osc.stop(t + 0.35);
 }
 function playStep(p, s, t) {
-  const d = p.def, sd = 60 / d.bpm / 4, i = s % 16, bar = Math.floor(s / 16);
+  let bar = Math.floor(s / 16) % p.def.bars, n = 0;
+  while (bar >= p.def.song[n].bars) bar -= p.def.song[n++].bars;         // which section, and the bar within it
+  const { d, bars } = p.def.song[n], sd = 60 / d.bpm / 4, i = s % 16;
   const deg = d.prog[bar % d.prog.length], chord = [0, 2, 4, 6].map(k => noteOf(d, deg + k));
   if (d.pad && i === 0) for (const n of chord.slice(0, d.pad.notes ?? 3)) voice(p, n + 12 * (d.pad.oct ?? 0), t, sd * 15, d.pad);
-  if (d.drone && s % 64 === 0) voice(p, noteOf(d, 0) + 12 * (d.drone.oct ?? -2), t, sd * 62, d.drone);
+  if (d.drone && i === 0 && bar % 4 === 0) voice(p, noteOf(d, 0) + 12 * (d.drone.oct ?? -2), t, sd * (Math.min(4, bars - bar) * 16 - 2), d.drone);
   if (d.stab && d.stab.pat[i] === 'x') for (const n of chord.slice(0, 3)) voice(p, n + 12 * (d.stab.oct ?? 0), t, sd, d.stab);
   if (d.bass) { const c = d.bass.pat[i]; if (c !== '.') voice(p, chord[0] + 12 * (d.bass.oct ?? -1) + (c === 'o' ? 12 : c === '5' ? 7 : 0), t, sd * (d.bass.len ?? 1.5), d.bass); }
   if (d.arp) { const c = d.arp.pat[i % d.arp.pat.length]; if (c !== '.') { const k = Number(c); voice(p, (k === 3 ? chord[0] + 12 : chord[k]) + 12 * (d.arp.oct ?? 1), t, sd, d.arp); } }
-  if (d.lead && Math.floor(bar / 2) % (d.lead.every ?? 2) === (d.lead.on ?? 1)) { const n = d.lead.notes[(bar % 2) * 16 + i]; if (n != null) voice(p, noteOf(d, n) + 12 * (d.lead.oct ?? 1), t, sd * (d.lead.len ?? 3), d.lead); }
+  if (d.lead?.line) { const n = d.lead.notes[bar * 16 + i]; if (n != null) voice(p, noteOf(d, n) + 12 * (d.lead.oct ?? 1), t, sd * (d.lead.len ?? 3), d.lead); }
+  else if (d.lead && Math.floor(bar / 2) % (d.lead.every ?? 2) === (d.lead.on ?? 1)) { const n = d.lead.notes[(bar % 2) * 16 + i]; if (n != null) voice(p, noteOf(d, n) + 12 * (d.lead.oct ?? 1), t, sd * (d.lead.len ?? 3), d.lead); }
   if (d.drums) {
     const dr = d.drums, v = dr.vol ?? 0.5;
     if (dr.k?.[i] === 'x') kick(p, t, v);
     if (dr.s?.[i] === 'x') { hit(p, t, { tone: 1800, type: 'bandpass', q: 0.6, vol: 0.12 * v, decay: 0.16 }); hit(p, t, { tone: 300, type: 'lowpass', vol: 0.08 * v, decay: 0.08 }); }
     if (dr.h?.[i] === 'x') hit(p, t, { tone: dr.hTone ?? 7000, vol: 0.05 * v * (dr.hv ?? 1) * (i % 4 === 2 ? 1 : 0.7), decay: 0.035 });
   }
+  if (d.fill && d.drums && bar === bars - 1 && i >= 10) hit(p, t, { tone: 1500 + i * 60, type: 'bandpass', q: 0.6, vol: (i - 8) * 0.014 * (d.drums.vol ?? 0.5), decay: 0.1 });
   if (d.crackle && Math.random() < d.crackle) hit(p, t + Math.random() * sd, { tone: 1000 + Math.random() * 3000, type: 'bandpass', q: 4, vol: 0.02, decay: 0.02 + Math.random() * 0.05 });
 }
 // crossfade to another track (or to silence with null)
