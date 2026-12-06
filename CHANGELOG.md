@@ -6,6 +6,10 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.8.2 · Slung diagonal (2026-12-06)
+
+- The Cyber Blade rests diagonally across your back, from the right shoulder to the left hip.
+
 ### v0.8.1 · Over the shoulder (2026-12-06)
 
 - The Cyber Blade now rides on your back by default, where everyone can see it, and every life starts that way.
@@ -191,7 +195,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 16:13 | 0.8.1 | this update | v0.8.1: Over the shoulder | index.html |
+| 2026-12-06 16:14 | 0.8.2 | this update | v0.8.2: Slung diagonal | index.html |
+| 2026-12-06 16:13 | 0.8.1 | `3ac70db` | v0.8.1: Over the shoulder | index.html |
 | 2026-12-06 11:16 | 0.8.0 | `f0686a7` | v0.8.0: New horizons | FRAMEWORK.md, index.html |
 | 2026-12-06 10:51 | 0.7.3 | `3b93f6e` | v0.7.3: Logo and name | FRAMEWORK.md, index.html |
 | 2026-12-06 10:49 | 0.7.2 | `c7b6ae3` | v0.7.2 follow-up: icon.svg | icon.svg |

@@ -2656,6 +2656,9 @@ const LOG_IDS = Object.keys(LORE.logs);
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.8.2', date: '2026-12-06', title: 'Slung diagonal', notes: [
+    'The Cyber Blade rests diagonally across your back, from the right shoulder to the left hip.',
+  ] },
   { v: '0.8.1', date: '2026-12-06', title: 'Over the shoulder', notes: [
     'The Cyber Blade now rides on your back by default, where everyone can see it, and every life starts that way.',
     'V draws it. In hand, left click swings and right click discharges. V again puts it back and returns your own LMB and RMB.',
@@ -2813,7 +2816,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = 'b5fefc680e';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = '2acddcfcb3';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -3749,7 +3752,7 @@ function makeAvatar() {
   const bladeKit = buildCyberBlade(blade);
   const edge = bladeKit.jewel;   // its material colours the jewel, the edge glint and the lightning by the blade's skin
   blade.position.set(0, -0.68, -0.08); blade.rotation.x = -1.2; arms[1].reach.add(blade);
-  const bladeClip = new THREE.Mesh(boxGeo(0.17, 0.09, 1), new THREE.MeshStandardMaterial({ color: '#141418', roughness: 0.75 })); bladeClip.rotation.z = -0.55; bladeClip.visible = false; body.add(bladeClip);
+  const bladeClip = new THREE.Mesh(boxGeo(0.17, 0.09, 1), new THREE.MeshStandardMaterial({ color: '#141418', roughness: 0.75 })); bladeClip.rotation.z = -0.82; bladeClip.visible = false; body.add(bladeClip);
   const necklace = new THREE.Group(); necklace.name = 'gear'; body.add(necklace);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 32), mats.team); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
   const shieldBubble = new THREE.Mesh(new THREE.SphereGeometry(1.1, 20, 14), new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.15, depthWrite: false })); shieldBubble.position.y = 0.95; g.add(shieldBubble);
@@ -4170,8 +4173,8 @@ function holdBlade(av, back) {
   av.bladeClip.visible = back && B.visible;
   if (!back) { av.arms[1].reach.add(B); B.position.set(0, -0.68, -0.08); B.rotation.set(-1.2, 0, 0); return; }
   const z = av.backZ ?? 0.2;   // clear of whatever is worn there
-  av.body.add(B); B.position.set(0.3, 1.56, z); B.rotation.set(0, 0, Math.PI - 0.55);
-  av.bladeClip.position.set(0.04, 1.14, (0.12 + z) / 2); av.bladeClip.scale.z = z - 0.12;
+  av.body.add(B); B.position.set(0.42, 1.55, z); B.rotation.set(0, 0, Math.PI - 0.82);   // a true diagonal, shoulder to opposite hip
+  av.bladeClip.position.set(0.054, 1.209, (0.12 + z) / 2); av.bladeClip.scale.z = z - 0.12;
 }
 // The power shows on the body: element orbs in the hands, or chrome and lights for implants.
 function powerAvatar(av, power, skin, weapon, wskin, back = false) {   // back: the Cyber Blade is on the back, not in the hand
