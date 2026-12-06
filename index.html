@@ -3706,9 +3706,9 @@ function onEvent([kind, ...a]) {
     case 'use': {
       const [id, code] = a, { power, ab } = decode(code), s = P3(id);
       if (!ab || !s) break;
-      if (ab.ult) startUlt(id, power, s, col);
       if (ab.limit) { addRing(s.x, s.y, s.z, 4, PALETTE.red, 0.5); sound(70, 0.8, 'sawtooth', 30, 0.09); if (id === me) banner('THE LIMIT', PALETTE.red, 1.4, 'every KO buys more time'); }
       const col = css(powerColor(power, V.roster.get(id)?.kit?.skins?.[power]));
+      if (ab.ult) startUlt(id, power, s, col);
       const f = SIM.aimDir(s.yaw, 0);
       const hx = s.x + f[0] * 0.6 + Math.cos(s.yaw) * 0.3, hz = s.z + f[2] * 0.6 - Math.sin(s.yaw) * 0.3;
       burst(hx, s.y + 1.3, hz, col, ab.kind === 'nova' ? 4 : 6, 1.5, 0.3, 0.3, 0);

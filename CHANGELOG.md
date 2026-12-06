@@ -120,7 +120,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 07:22 | 0.5.5 | this update | v0.5.5: Ultimates with style | index.html |
+| 2026-12-06 07:26 | 0.5.5 | this update | v0.5.5 follow-up: index.html | index.html |
+| 2026-12-06 07:22 | 0.5.5 | `ca55d27` | v0.5.5: Ultimates with style | index.html |
 | 2026-12-06 07:18 | 0.5.4 | `3ca8299` | v0.5.4: Dress for the end of the world | index.html |
 | 2026-12-06 07:17 | 0.5.3 | `6cdb53e` | v0.5.3 follow-up: FRAMEWORK.md, index.html, server.mjs | FRAMEWORK.md, index.html, server.mjs |
 | 2026-12-06 07:16 | 0.5.3 | `c7e04f8` | v0.5.3 follow-up: FRAMEWORK.md, index.html | FRAMEWORK.md, index.html |
