@@ -6,6 +6,12 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.6.0 · Catch up on everything (2026-12-06)
+
+- Coming back after a while? The update notice now lists every update you missed and UPDATE ALL brings you up to date in one go, not just the latest one.
+- A copy on your own device can update itself from the server with one press: it downloads the newest build (which holds every update) and keeps it until your files catch up.
+- update-client.sh now downloads every game file that changed, not just the page, and tells you how many updates it brought in.
+
 ### v0.5.9 · A logo and a home screen (2026-12-06)
 
 - The game has a logo: the Earth split down a crack, Elements on one half (a leaf and a flame), Technology on the other (circuits), in a broken ring. It sits in the corner of the lobby.
@@ -146,7 +152,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 08:22 | 0.5.9 | this update | v0.5.9 follow-up: index.html | index.html |
+| 2026-12-06 08:24 | 0.6.0 | this update | v0.6.0: Catch up on everything | FRAMEWORK.md, index.html, update-client.sh |
+| 2026-12-06 08:22 | 0.5.9 | `9c92742` | v0.5.9 follow-up: index.html | index.html |
 | 2026-12-06 08:21 | 0.5.9 | `eb173a8` | v0.5.9: A logo and a home screen | FRAMEWORK.md, index.html, server.mjs |
 | 2026-12-06 08:18 | 0.5.8 | `4f0074e` | v0.5.8: Detailed models, no more flicker | FRAMEWORK.md, index.html |
 | 2026-12-06 08:15 | 0.5.7 | `92ed48e` | v0.5.7 follow-up: index.html | index.html |

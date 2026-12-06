@@ -120,7 +120,13 @@ Mira Sol, Teodor Vance, Seren Adair, Rin Oda. Logs reveal the story map by map; 
 Every copy of the game knows its `BUILD` (stamped by `stamp-build.mjs`). The server reads the build of the index.html
 it was started with and serves it at `/build.json` (CORS open) and in every `lobby`/`welcome` message. Copies poll
 `/build.json` every 2 minutes; when the server's build differs (and its version isn't older), the lobby shows
-UPDATE READY. Played from the server's address, UPDATE just reloads. A copy kept on a device reloads once its files
-have the new build, which `update-client.sh` (or a `git pull`) puts there. An unstamped copy (`BUILD = ''`) never asks.
+UPDATE READY. `/build.json` carries every patch (`patches`) and a hash of each client file (`files`), so the toast
+lists everything the copy missed ("4 updates · v0.5.5 → v0.5.9", UPDATE ALL); the lobby message only carries the
+newest build and makes the copy fetch the full list. Played from the server's address, UPDATE just reloads.
+A copy kept on a device reloads if its files already have the new build; otherwise it downloads the server's page
+(the newest build holds every update) into localStorage (`omarchy-game:ashfall:catchup`) and reloads, and the
+CATCH-UP block at the top of the module hands over to it on every launch until the files catch up, then drops it.
+`update-client.sh` brings the files themselves up to date: every file whose hash differs from the server's list
+(index.html, icon.svg, three.min.js), not just the page. An unstamped copy (`BUILD = ''`) never asks.
 Flow: save here → auto-sync stamps, commits, pushes to GitHub, uploads to Bloom and restarts it → every running copy
 sees the new build within 2 minutes.
