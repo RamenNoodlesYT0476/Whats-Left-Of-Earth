@@ -6,6 +6,12 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.5.7 · Loading screens and bigger ultimates (2026-12-06)
+
+- A loading screen while the game starts, and one before every match: the map, the mode, the place's story and a tip. Duels show who is facing who.
+- Ultimates hit harder: a glyph spins open on the ground and a column of light rises in the power's colour, seen by everyone.
+- Casting your own ultimate flashes the screen in its colour and punches the camera out.
+
 ### v0.5.6 · Live updates (2026-12-06)
 
 - When a new version ships, every running copy of the game shows UPDATE READY within two minutes. One press loads it; LATER hides it until the next one.
@@ -125,7 +131,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 07:32 | 0.5.6 | this update | v0.5.6 follow-up: FRAMEWORK.md, index.html, update-client.sh | FRAMEWORK.md, index.html, update-client.sh |
+| 2026-12-06 07:34 | 0.5.7 | this update | v0.5.7: Loading screens and bigger ultimates | index.html |
+| 2026-12-06 07:32 | 0.5.6 | `c1a84d8` | v0.5.6 follow-up: FRAMEWORK.md, index.html, update-client.sh | FRAMEWORK.md, index.html, update-client.sh |
 | 2026-12-06 07:29 | 0.5.6 | `ca0dd2d` | v0.5.6: Live updates | auto-sync.sh, index.html, server.mjs, stamp-build.mjs, update-client.sh |
 | 2026-12-06 07:26 | 0.5.5 | `57e5ac5` | v0.5.5 follow-up: index.html | index.html |
 | 2026-12-06 07:22 | 0.5.5 | `ca55d27` | v0.5.5: Ultimates with style | index.html |

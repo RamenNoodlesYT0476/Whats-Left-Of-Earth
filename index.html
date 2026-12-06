@@ -171,6 +171,29 @@
   #ticker { grid-column: 1 / -1; overflow: hidden; white-space: nowrap; font-size: 11px; letter-spacing: 0.08em; padding: 7px 0; background: color-mix(in srgb, var(--background) 88%, transparent); border-top: 1px solid color-mix(in srgb, var(--foreground) 15%, transparent); }
   #ticker span { display: inline-block; padding-left: 100%; animation: tick 80s linear infinite; }
   @keyframes tick { to { transform: translateX(-100%); } }
+  /* loading screens: the boot one is plain HTML so it shows before any script runs */
+  #boot, #loading { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; text-align: center; background: var(--background, #1a1b26); color: var(--foreground, #c0caf5);
+    transition: opacity 0.45s ease; font-family: inherit; }
+  #boot.gone, #loading.gone { opacity: 0; pointer-events: none; }
+  #loading { display: none; overflow: hidden; }
+  #loading.on { display: grid; }
+  .ld-wrap { width: min(640px, 86vw); position: relative; }
+  .ld-title { font-size: clamp(26px, 5vw, 46px); letter-spacing: 0.22em; font-weight: 700; margin: 6px 0; }
+  .ld-sub { letter-spacing: 0.3em; font-size: 12px; opacity: 0.7; }
+  .ld-bar { height: 3px; margin: 22px auto 14px; width: 100%; background: color-mix(in srgb, var(--foreground, #c0caf5) 12%, transparent); overflow: hidden; }
+  .ld-bar i { display: block; height: 100%; width: 0; background: var(--accent, #7aa2f7); box-shadow: 0 0 12px var(--accent, #7aa2f7); transition: width 0.25s ease; }
+  .ld-tip { font-size: 13px; opacity: 0.75; min-height: 2.6em; }
+  .ld-blurb { font-size: 13.5px; line-height: 1.5; opacity: 0.85; margin: 10px auto 0; max-width: 560px; }
+  .ld-vs { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 18px 0 4px; }
+  .ld-vs .side { min-width: 170px; padding: 10px 14px; border: 1px solid currentColor; }
+  .ld-vs .side b { display: block; font-size: 18px; letter-spacing: 0.12em; }
+  .ld-vs .side small { letter-spacing: 0.16em; font-size: 11px; }
+  .ld-vs .x { font-size: 28px; font-weight: 700; letter-spacing: 0.1em; opacity: 0.8; }
+  .ld-embers i { position: absolute; bottom: -10px; width: 3px; height: 3px; background: var(--orange, #ff9e64); box-shadow: 0 0 6px var(--orange, #ff9e64); animation: ember linear infinite; opacity: 0; }
+  @keyframes ember { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: 0.9; } 100% { transform: translateY(-105vh) translateX(30px); opacity: 0; } }
+  .ld-spin { width: 34px; height: 34px; margin: 0 auto 10px; border: 2px solid color-mix(in srgb, var(--accent, #7aa2f7) 25%, transparent); border-top-color: var(--accent, #7aa2f7); border-radius: 50%; animation: ldspin 0.9s linear infinite; }
+  @keyframes ldspin { to { transform: rotate(360deg); } }
+  #ultflash { position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: 0; }
   #updatebar { position: fixed; left: 50%; top: 80px; transform: translateX(-50%); z-index: 10; display: none; align-items: center; gap: 12px; padding: 8px 10px 8px 16px;
     background: var(--background); border: 1px solid var(--green); box-shadow: 0 0 24px color-mix(in srgb, var(--green) 30%, transparent); font-size: 13px; max-width: 92vw; }
   #updatebar.show { display: flex; }
@@ -270,6 +293,10 @@
 <script src="../three.min.js"></script>
 </head>
 <body>
+<div id="boot"><div class="ld-wrap"><div class="ld-spin"></div><div class="ld-title">WHATS LEFT OF EARTH</div><div class="ld-sub">ELEMENTS VS TECHNOLOGY · 2100</div>
+  <div class="ld-bar"><i id="bootbar"></i></div><div class="ld-tip" id="boottip">Waking the last of the world up…</div></div></div>
+<div id="loading"><div class="ld-embers" id="ldembers"></div><div class="ld-wrap" id="ldwrap"></div></div>
+<div id="ultflash"></div>
 <div id="tags"></div>
 <div id="veil"></div>
 <div id="hurtveil"></div><div id="limitveil"></div>
@@ -2230,6 +2257,11 @@ const LOG_IDS = Object.keys(LORE.logs);
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.5.7', date: '2026-12-06', title: 'Loading screens and bigger ultimates', notes: [
+    'A loading screen while the game starts, and one before every match: the map, the mode, the place\'s story and a tip. Duels show who is facing who.',
+    'Ultimates hit harder: a glyph spins open on the ground and a column of light rises in the power\'s colour, seen by everyone.',
+    'Casting your own ultimate flashes the screen in its colour and punches the camera out.',
+  ] },
   { v: '0.5.6', date: '2026-12-06', title: 'Live updates', notes: [
     'When a new version ships, every running copy of the game shows UPDATE READY within two minutes. One press loads it; LATER hides it until the next one.',
     'Copies played from the server update instantly. Copies kept on a device update themselves with update-client.sh (it can install itself to run every few minutes and sends a desktop notification).',
@@ -2332,7 +2364,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = '1c3d51a745';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = '77cbbb4b2d';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -2980,6 +3012,45 @@ function startUlt(id, power, s, col) {
   if (!body || !style) return;
   body.av.ult = { pose: style[0], dur: style[1], t: 0, power, col };
   addRing(s.x, s.y, s.z, 2.5, col, 0.6);
+  if (!(s.invis && isEnemy(V.roster.get(id)))) spawnUltMarks(s, col, style[1]);
+  if (id === V.you) {                                   // the caster feels it: a flash in the power's colour and a camera punch
+    V.fovKick = 14; shake = Math.max(shake, 0.25);
+    const f = $('ultflash');
+    f.style.background = `radial-gradient(circle at center, transparent 30%, ${col} 140%)`;
+    f.style.transition = 'none'; f.style.opacity = 0.85;
+    requestAnimationFrame(() => { f.style.transition = `opacity ${style[1]}s ease-out`; f.style.opacity = 0; });
+  }
+}
+// a glyph that spins open on the ground and a column of light, both in the power's colour, gone with the pose
+const glyphGeo = (() => {
+  const pts = [], R1 = 1, R2 = 0.78, n = 6;
+  const circle = r => { for (let i = 0; i < 64; i++) { const a = i / 64 * P2, c = (i + 1) / 64 * P2; pts.push(Math.cos(a) * r, 0, Math.sin(a) * r, Math.cos(c) * r, 0, Math.sin(c) * r); } };
+  circle(R1); circle(R2);
+  for (let i = 0; i < n; i++) { const a = i / n * P2, b = (i + 2) / n * P2; pts.push(Math.cos(a) * R2, 0, Math.sin(a) * R2, Math.cos(b) * R2, 0, Math.sin(b) * R2); }
+  for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * P2; pts.push(Math.cos(a) * R2, 0, Math.sin(a) * R2, Math.cos(a) * R1 * 1.12, 0, Math.sin(a) * R1 * 1.12); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); return g;
+})();
+const columnGeo = new THREE.CylinderGeometry(0.9, 1.3, 1, 20, 1, true);
+function spawnUltMarks(s, col, dur) {
+  const gm = new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 1, depthWrite: false });
+  const glyph = new THREE.LineSegments(glyphGeo, gm); glyph.position.set(s.x, s.y + 0.06, s.z);
+  const cm = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+  const column = new THREE.Mesh(columnGeo, cm); column.position.set(s.x, s.y, s.z);
+  scene.add(glyph, column);
+  V.ultMarks.push({ glyph, column, gm, cm, t: 0, dur: dur + 0.3 });
+}
+function stepUltMarks(dt) {
+  V.ultMarks = V.ultMarks.filter(m => {
+    m.t += dt;
+    const k = m.t / m.dur;
+    if (k >= 1) { scene.remove(m.glyph, m.column); m.gm.dispose(); m.cm.dispose(); return false; }
+    const open = 1 - Math.pow(1 - Math.min(1, k * 3), 3);            // snaps open, then holds
+    m.glyph.scale.setScalar(0.3 + open * 2.4); m.glyph.rotation.y += dt * (2.5 - k * 2);
+    m.gm.opacity = k < 0.7 ? 1 : (1 - k) / 0.3;
+    const h = 2 + open * 9; m.column.scale.set(1 - k * 0.6, h, 1 - k * 0.6); m.column.position.y = m.glyph.position.y + h / 2;
+    m.cm.opacity = 0.35 * (1 - k);
+    return true;
+  });
 }
 // each pose: where arms (x forward swing, z out to the side), legs, body lift / dip / turn go at full strength
 const ULT_POSES = {
@@ -3086,7 +3157,7 @@ function fxMat(color) { const k = css(color); return fxMats[k] ??= glowMat(color
 ACTIONS.kit = ['KeyK'];
 let cfg = { online: false, mode: 'siege' };       // the match being played (or about to be)
 let local = null, meLocal = null;
-const V = { ghosts: [],
+const V = { ghosts: [], ultMarks: [], fovKick: 0,
   mode: 'siege', you: 0, roster: new Map(), snap: null, snaps: [], bodies: new Map(), proj: new Map(), walls: new Map(), zones: new Map(), turrets: new Map(), traps: new Map(),
   beams: [], rings: [], room: null, cat: { A: 'earth', B: 'tech' }, started: 0, spectate: 0, lastHit: 0, hurt: 0, ended: false, earned: [], kills: 0, rewardLog: [],
 };
@@ -3319,6 +3390,7 @@ function reset() {
 }
 const statOf = p => ({ id: p.id, name: p.name, team: p.team, kills: p.kills, deaths: p.deaths, score: p.score, dmg: Math.round(p.dmgDone ?? 0), power: p.power, bot: !!p.bot });
 function clearMatchView() {
+  for (const m of V.ultMarks) { scene.remove(m.glyph, m.column); m.gm.dispose(); m.cm.dispose(); } V.ultMarks = [];
   for (const h of V.ghosts) { scene.remove(h.g); h.mat.dispose(); } V.ghosts = [];
   V.limitFog = 0; V.fogShown = 0; $('limitveil').style.opacity = 0; renderer.domElement.style.filter = '';   // no Limit haze left in the lobby
   for (const [, b] of V.bodies) { removeAvatar(b.av); b.tag.remove(); }
@@ -3451,6 +3523,7 @@ function drawMatch(dt) {
   drawObjective(s, t);
   stepRings(dt);
   stepGhosts(dt);
+  stepUltMarks(dt);
 }
 // afterimages: a frozen copy of a fighter's pose in one glowing colour, fading out
 const GHOST_LIFE = 0.45;
@@ -3657,6 +3730,8 @@ function cameraFollow(dt) {
   if (tt < l) { cx = ox + dx / l * (tt - 0.15); cy = oy + dy / l * (tt - 0.15); cz = oz + dz / l * (tt - 0.15); }
   camera.position.set(cx, cy, cz);
   camera.rotation.set(look.pitch, look.yaw, 0, 'YXZ');
+  const fov = profile.fov + V.fovKick;
+  if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   // the sun's shadows follow the fight
   sun.position.set(target.x + 12, 30, target.z + 16);
   sun.target.position.set(target.x, 0, target.z);
@@ -4001,6 +4076,7 @@ function drawHud(dt) {
   hitmarkT -= dt;
   $('cross').classList.toggle('hit', hitmarkT > 0);
   V.hurt = Math.max(0, V.hurt - dt * 0.8);
+  V.fovKick = Math.max(0, V.fovKick - dt * 22);
   $('hurtveil').style.opacity = V.hurt;
   // The Limit: sight closes in and greys out the longer it runs; KOs win some back (the 'limit' event)
   V.limitFog = mySnapState()?.limit ? Math.min(0.92, (V.limitFog ?? 0) + dt * 0.09) : Math.max(0, (V.limitFog ?? 0) - dt * 0.7);
@@ -4827,6 +4903,9 @@ function build() {
   $('updatego').addEventListener('click', () => { sound(700, 0.05, 'square', 900, 0.03); applyUpdate(); });
   $('updatelater').addEventListener('click', () => { UPD.later = UPD.info?.build; $('updatebar').classList.remove('show'); });
   setTimeout(pollBuild, 4000); setInterval(pollBuild, 120000);
+  // the boot screen: done once the world has drawn a frame
+  $('bootbar').style.width = '100%'; $('boottip').textContent = 'TIP · ' + tip();
+  setTimeout(() => { $('boot').classList.add('gone'); setTimeout(() => $('boot').remove(), 600); }, 900);
   const room = launchParam('room');
   if (room) setTimeout(() => joinRoom(room), 300);
   const pr = launchParam('practice');                 // #practice=siege|duel|ffa jumps straight into a match (testing)
@@ -4916,8 +4995,50 @@ function show(next) {
   for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
 }
 
+// ---------------------------------------------------------------- loading screens
+const TIPS = [
+  'Every power has a counter. Check STRONG AGAINST in the Loadout before you pick.',
+  'Ultimates charge as you deal damage. Watch the R slot.',
+  'Siege: you fight with your element or your implant, whichever your side was given. K switches between rounds.',
+  'Holding the hill alone in the Arena earns Chrome every second.',
+  'Shift dodges. A dodge at the right moment beats any shield.',
+  'Lore logs are hidden on every map. Each one pays Chrome.',
+  'Mastery adds 3% damage and faster cooldowns per level, and unlocks skins.',
+  'The Cyber Blade overloads implants: Technology fighters take double from it.',
+  'Daily contracts reset at midnight. Three a day, the same for everyone.',
+  'Falling off the edge is a KO for whoever pushed you last.',
+  '"Three. Never four. Write it on every unit." Oyelaran, on Blitz.',
+  'The Lattice ran from 2050 to 2080. In 2100, this is what is left.',
+];
+const tip = () => TIPS[Math.floor(Math.random() * TIPS.length)];
+const MODE_LABEL = { siege: ['SIEGE', '5 V 5 · ATTACK / DEFEND'], duel: ['DUEL', '1 V 1 · FIRST TO THREE'], ffa: ['ARENA', 'FREE FOR ALL · HOLD THE HILL'] };
+const LOAD = { t: null };
+function showLoading() {
+  const map = MAPS[cfg.map ?? MODES[cfg.mode].map] ?? MAPS[MODES[cfg.mode].map], [mode, sub] = MODE_LABEL[cfg.mode] ?? [String(cfg.mode).toUpperCase(), ''];
+  let vs = '';
+  if (cfg.mode === 'duel') {
+    const players = cfg.online ? NET.matchMsg?.players ?? [] : local?.players ?? [];
+    const meId = cfg.online ? NET.matchMsg?.you : 1, me = players.find(p => p.id === meId), them = players.find(p => p.id !== meId);
+    const side = (p, fallback) => `<div class="side" style="color:${PCSS[p?.kit?.main ?? p?.power] ?? PALETTE.foreground}"><b>${esc(p?.name ?? fallback)}</b><small>${esc(p?.kit?.main ?? p?.power ?? '')}</small></div>`;
+    vs = `<div class="ld-vs">${side(me, profile.name)}<span class="x">VS</span>${side(them, 'OPPONENT')}</div>`;
+  }
+  $('ldwrap').innerHTML = `<div class="ld-sub">${mode}${cfg.online ? ' · ONLINE' : ' · PRACTICE'}</div><div class="ld-title">${esc(map?.name ?? '')}</div><div class="ld-sub">${sub}</div>
+    ${vs}<div class="ld-blurb">${esc(map?.blurb ?? '')}</div><div class="ld-bar"><i id="ldbar"></i></div><div class="ld-tip">TIP · ${esc(tip())}</div>`;
+  $('ldembers').innerHTML = Array.from({ length: 26 }, () => `<i style="left:${Math.random() * 100}%;animation-duration:${3 + Math.random() * 4}s;animation-delay:${-Math.random() * 6}s;background:${[PALETTE.orange, PALETTE.red, PALETTE.yellow][Math.floor(Math.random() * 3)]}"></i>`).join('');
+  const el = $('loading');
+  el.classList.remove('gone'); el.classList.add('on');
+  clearTimeout(LOAD.t);
+  requestAnimationFrame(() => { $('ldbar').style.width = '35%'; });
+}
+function hideLoading(min = 1500) {
+  setTimeout(() => { const b = $('ldbar'); if (b) b.style.width = '100%'; }, min * 0.5);
+  LOAD.t = setTimeout(() => { $('loading').classList.add('gone'); LOAD.t = setTimeout(() => $('loading').classList.remove('on'), 500); }, min);
+}
 function startRound() {
+  showLoading();
   reset();
+  if (cfg.mode === 'duel') showLoading();        // now the roster is known: fill in the VS card
+  hideLoading(cfg.mode === 'duel' ? 2200 : 1500);
   _stepPressed.clear();               // the key that started the round is not its first move
   _stepClicks.clear();
   show('playing');
