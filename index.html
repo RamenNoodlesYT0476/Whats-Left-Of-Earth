@@ -9,7 +9,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whats Left of Earth</title>
-<meta name="description" content="3D elemental vs implant battles in the ruins · 5v5 siege, duels, arena, online">
+<meta name="description" content="The Post Apocalypse Combat Game">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); font-family: ui-monospace, "JetBrainsMono Nerd Font", monospace; }
   canvas { display: block; touch-action: none; }
@@ -57,8 +57,6 @@
   #home .logo { width: min(150px, 22vh); height: min(150px, 22vh); margin: 0 auto 14px; filter: drop-shadow(0 0 26px color-mix(in srgb, var(--orange) 45%, transparent)); animation: hfloat 6s ease-in-out infinite; }
   @keyframes hfloat { 50% { transform: translateY(-8px) rotate(2deg); } }
   #home h1 { margin: 0; font-size: clamp(34px, 7.4vw, 96px); font-weight: 900; letter-spacing: 0.14em; line-height: 0.95; text-shadow: none; filter: drop-shadow(0 4px 18px color-mix(in srgb, var(--background) 90%, transparent)); }
-  #home .hsub { margin-top: 12px; letter-spacing: 0.55em; font-size: clamp(11px, 1.3vw, 15px); }
-  #home .hsub b { color: var(--green); font-weight: bold; } #home .hsub u { color: var(--cyan); text-decoration: none; font-weight: bold; }
   #home .press { margin-top: 7vh; letter-spacing: 0.4em; font-size: 14px; animation: hblink 1.6s ease-in-out infinite; }
   @keyframes hblink { 50% { opacity: 0.25; } }
   #home .hfoot { position: absolute; left: 22px; right: 22px; bottom: 16px; z-index: 2; display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 0.18em; opacity: 0.7; }
@@ -321,7 +319,7 @@
 <script src="../three.min.js"></script>
 </head>
 <body>
-<div id="boot"><div class="ld-wrap"><div class="ld-spin"></div><div class="ld-title">WHATS LEFT OF EARTH</div><div class="ld-sub">ELEMENTS VS TECHNOLOGY · 2100</div>
+<div id="boot"><div class="ld-wrap"><div class="ld-spin"></div><div class="ld-title">WHATS LEFT OF EARTH</div>
   <div class="ld-bar"><i id="bootbar"></i></div><div class="ld-tip" id="boottip">Waking the last of the world up…</div></div></div>
 <div id="loading"><div class="ld-embers" id="ldembers"></div><div class="ld-wrap" id="ldwrap"></div></div>
 <div id="ultflash"></div>
@@ -370,11 +368,11 @@
 <div id="home"><div class="sun"></div><div class="pano" id="pano0" style="height:62vh;opacity:0.45"></div><div class="pano" id="pano1" style="height:48vh;opacity:0.8"></div><div class="pano" id="pano2" style="height:24vh"></div>
   <div class="ld-embers" id="homeembers"></div><div class="haze"></div>
   <div class="hwrap"><div class="logo" id="homelogo"></div><h1 class="chrome-text">WHATS LEFT<br>OF EARTH</h1>
-    <div class="hsub"><b>ELEMENTS</b> VS <u>TECHNOLOGY</u> · 2100</div><div class="press">PRESS ANY KEY</div></div>
+    <div class="press">PRESS ANY KEY</div></div>
   <div class="hfoot"><span id="homever"></span><span class="leave">ESC · BACK TO GAME VIBES</span></div></div>
 <div id="title" class="screen show">
   <div id="topbar">
-    <div id="brand" class="logo" title="Whats Left of Earth · Elements vs Technology · back to the home screen"></div>
+    <div id="brand" class="logo" title="Whats Left of Earth · back to the home screen"></div>
     <div id="netdot"><b></b><span>OFFLINE</span></div>
     <div id="profile"><div id="avatarbadge"></div><div><div id="pname"></div><div id="ptitle"></div></div></div>
     <div id="chromebal"><span class="diamond"></span><span id="chromeamt">0</span></div>
@@ -2501,6 +2499,9 @@ const LOG_IDS = Object.keys(LORE.logs);
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.7.1', date: '2026-12-06', title: 'A cleaner front door', notes: [
+    'The home and loading screens no longer carry the "Elements vs Technology" line or the year. The story is in the ARCHIVE.',
+  ] },
   { v: '0.7.0', date: '2026-12-06', title: 'Maximum discharge', notes: [
     'The Cyber Blade now uses the mouse while it is drawn: left click slashes, right click discharges. V sheathes it to get your own LMB and RMB abilities back.',
     'The blade has a charge bar. Slashes fill it, hits on implants fill it fastest. From 25% you can discharge it around you, stunning implant users; this replaces the old third-slash overload.',
@@ -2636,7 +2637,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = '3248d59248';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = '1e74d464c8';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -5998,7 +5999,6 @@ const TIPS = [
   'Daily contracts reset at midnight. Three a day, the same for everyone.',
   'Falling off the edge is a KO for whoever pushed you last.',
   '"Three. Never four. Write it on every unit." Oyelaran, on Blitz.',
-  'The Lattice ran from 2050 to 2080. In 2100, this is what is left.',
 ];
 const tip = () => TIPS[Math.floor(Math.random() * TIPS.length)];
 const MODE_LABEL = { siege: ['SIEGE', '5 V 5 · ATTACK / DEFEND'], duel: ['DUEL', '1 V 1 · FIRST TO THREE'], ffa: ['ARENA', 'FREE FOR ALL · HOLD THE HILL'] };
