@@ -217,6 +217,9 @@
   #updatebar.show { display: flex; }
   #updatebar .btn { flex-shrink: 0; }
   #updatebar b { color: var(--green); letter-spacing: 0.12em; }
+  #updatelist { margin: 0; padding: 0 0 0 12px; list-style: none; font-size: 11.5px; opacity: 0.85; max-height: 7.5em; overflow: auto; border-left: 1px solid color-mix(in srgb, var(--green) 40%, transparent); }
+  #updatelist:empty { display: none; }
+  #updatelist b { font-weight: normal; margin-right: 4px; }
   #toast { position: fixed; left: 50%; top: 80px; transform: translateX(-50%); padding: 10px 18px; z-index: 9; background: var(--background); border: 1px solid var(--accent); display: none; }
   #search { position: fixed; left: 50%; bottom: 60px; transform: translateX(-50%); z-index: 6; padding: 12px 20px; background: color-mix(in srgb, var(--background) 92%, transparent); border: 1px solid var(--accent); }
 
@@ -395,7 +398,7 @@
 </div>
 <div id="search" hidden></div>
 <div id="toast"></div>
-<div id="updatebar"><span><b>UPDATE READY</b> <span id="updatetext"></span></span><button class="btn small primary" id="updatego">UPDATE</button><button class="btn small" id="updatelater">LATER</button></div>
+<div id="updatebar"><span><b>UPDATE READY</b> <span id="updatetext"></span></span><ul id="updatelist"></ul><button class="btn small primary" id="updatego">UPDATE</button><button class="btn small" id="updatelater">LATER</button></div>
 
 <div id="paused" class="screen"><div class="card">
   <h1 class="chrome-text">PAUSED</h1>
@@ -424,6 +427,23 @@
 <span id="score" hidden></span><span id="best" hidden></span>
 
 <script type="module">
+// CATCH-UP. A copy whose files are older than the server's still plays the newest build: UPDATE downloads the
+// server's page (which holds every update since, not just the last) and keeps it; from then on this older file hands
+// over to it straight away, until the files themselves are updated (update-client.sh or git pull).
+{
+  const KEY = 'omarchy-game:ashfall:catchup', vn = v => String(v ?? '').split('.').reduce((n, x) => n * 1000 + (Number(x) || 0), 0);
+  let cu = null; try { cu = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
+  const me = document.querySelector('script[type=module]')?.textContent ?? '';
+  const myBuild = me.match(/const BUILD = '([\w-]*)';/)?.[1] ?? '', myV = me.match(/const PATCHES = \[\s*\{ v: '([\d.]+)'/)?.[1] ?? '';
+  if (cu?.html && !window.__catchup) {
+    if (cu.build !== myBuild && (cu.from === myBuild || vn(cu.v) > vn(myV))) {
+      window.__catchup = { fileBuild: myBuild, build: cu.build };
+      document.open(); document.write(cu.html); document.close();
+      await new Promise(() => {});                    // this older copy stops here; the newest one runs instead
+    }
+    try { localStorage.removeItem(KEY); } catch {}   // the files caught up on their own
+  }
+}
 // =============================================================================
 // SETTINGS — change these.
 // NAME namespaces saved data. PALETTE is the desktop's theme, which Game Vibes hands the game
@@ -2504,7 +2524,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = '7db6f50b1e';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = 'c8259a4bf5';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -5037,9 +5057,14 @@ const verNum = v => String(v ?? '').split('.').reduce((n, x) => n * 1000 + (Numb
 function checkBuild(info) {
   if (!info?.build || !BUILD || info.build === BUILD) return;                 // an unstamped copy is someone's work in progress
   if (verNum(info.v) < verNum(VERSION)) return;                               // the server is behind this copy, not ahead
+  if (!info.patches) { if (UPD.info?.build !== info.build) pollBuild(); return; }   // the lobby only says "new build": get the whole list
   UPD.info = info;
   if (UPD.later === info.build) return;
-  $('updatetext').textContent = `v${info.v} · ${info.title}` + (state === 'title' ? '' : ' · finish this match first');
+  // everything this copy is missing, not just the newest: a player back after a while gets all of it in one go
+  const missed = info.patches.filter(p => verNum(p.v) > verNum(VERSION));
+  $('updatetext').textContent = (missed.length > 1 ? `${missed.length} updates · v${VERSION} → v${info.v}` : `v${info.v} · ${info.title}`) + (state === 'title' ? '' : ' · finish this match first');
+  $('updatelist').innerHTML = missed.length > 1 ? missed.slice(0, 6).map(p => `<li><b>v${esc(p.v)}</b> ${esc(p.title)}</li>`).join('') + (missed.length > 6 ? `<li>and ${missed.length - 6} more</li>` : '') : '';
+  $('updatego').textContent = missed.length > 1 ? 'UPDATE ALL' : 'UPDATE';
   $('updatebar').classList.add('show');
   if (!UPD.shown) { UPD.shown = true; sound(660, 0.2, 'triangle', 990, 0.08); }
 }
@@ -5052,13 +5077,25 @@ async function pollBuild() {
 async function applyUpdate() {
   const want = UPD.info?.build;
   if (servedHere()) { location.reload(); return; }                            // played from the server: it already has it
-  // a copy on this device: reload once its files have the new build (the updater or a git pull puts them there)
-  try {
+  // a copy on this device: if its files already have the new build (update-client.sh or a git pull), just reload
+  if (!window.__catchup) try {
     const html = await (await fetch(location.href, { cache: 'no-store' })).text();
-    const have = html.match(/const BUILD = '([\w-]*)';/)?.[1];
-    if (!want || have === want || verNum(html.match(/v: '([\d.]+)'/)?.[1]) > verNum(VERSION)) { location.reload(); return; }
-  } catch { location.reload(); return; }
-  $('updatetext').textContent = `v${UPD.info.v} is on the server, but this copy's files are older. Run ./update-client.sh in the game folder (or git pull), then press UPDATE again.`;
+    if (!want || html.match(/const BUILD = '([\w-]*)';/)?.[1] === want) { location.reload(); return; }
+  } catch {}
+  // otherwise download every update at once: the server's page is the newest build and holds all of them
+  $('updatetext').textContent = 'Downloading every update…'; $('updatego').disabled = true;
+  try {
+    const r = await fetch(`http://${serverHost()}/index.html`, { cache: 'no-store' });
+    const html = r.ok ? await r.text() : '';
+    const build = html.match(/const BUILD = '([\w-]*)';/)?.[1], v = html.match(/const PATCHES = \[\s*\{ v: '([\d.]+)'/)?.[1];
+    if (!build || (want && build !== want)) throw new Error('mismatch');
+    localStorage.setItem('omarchy-game:ashfall:catchup', JSON.stringify({ build, v, from: window.__catchup?.fileBuild ?? BUILD, html }));
+    saveProfile();
+    location.reload();
+  } catch {
+    $('updatego').disabled = false;
+    $('updatetext').textContent = `Couldn't download v${UPD.info?.v} from the server. Run ./update-client.sh in the game folder (or git pull), then press UPDATE again.`;
+  }
 }
 function netSend(m) { if (NET.ws?.readyState === 1) NET.ws.send(JSON.stringify(m)); }
 function setNetDot(text, on) { $('netdot').classList.toggle('on', on); $('netdot').querySelector('span').textContent = text; }
