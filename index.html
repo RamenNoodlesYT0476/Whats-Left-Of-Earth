@@ -58,6 +58,14 @@
   #stagecap { position: absolute; left: 24px; bottom: 18px; font-size: 11px; letter-spacing: 0.25em; opacity: 0.7; }
   #panel { grid-row: 2; grid-column: 3; overflow-y: auto; padding: 8px 22px 16px 6px; }
   .pane { display: none; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .stat { display: flex; flex-direction: column; padding: 6px 8px; border-left: 2px solid var(--tab, var(--accent)); background: color-mix(in srgb, var(--tab, var(--accent)) 8%, transparent); }
+  .stat b { font-size: 20px; letter-spacing: 0.04em; } .stat span { font-size: 10px; letter-spacing: 0.14em; opacity: 0.7; }
+  .item.ms { text-align: left; } .item.ms .bar { margin: 6px 0 2px; }
+  .item.ready { border-color: var(--yellow); box-shadow: 0 0 14px color-mix(in srgb, var(--yellow) 45%, transparent); }
+  .item.sale { border-color: var(--yellow); } .item s { text-decoration: line-through; }
+  .box.featured { border-left-color: var(--yellow); background: color-mix(in srgb, var(--yellow) 6%, transparent); }
+  .contract .bar { margin-top: 6px; } .outfit { display: inline-flex; gap: 2px; margin-right: 6px; }
   .pane.on { display: block; }
   /* moving between menus: the old one slides out, a light sweeps the panel, the new one's blocks rise in one after another */
   .pane.leave { display: block; position: absolute; left: 6px; right: 22px; top: 8px; animation: paneout 0.16s ease-in forwards; pointer-events: none; }
@@ -846,6 +854,64 @@ const SIM = (() => {
       logs: [['L13', -13, 2.6, -22], ['L14', 13, 2.6, 22], ['L15', 0, 2.2, 0]],
       decor: [['spire', 0, -90], ['chains', 0, 0]],
     }),
+    UNDERCROFT: mapMaker({
+      name: 'THE UNDERCROFT', modes: ['siege'], size: [60, 92], sky: 'core', indoor: true,
+      blurb: "HALCYON's memory banks, dug into the bedrock under the Spire. The server racks still hum, and some of them still dream. Fight over the cooling core.",
+      point: { x: 0, z: -12, r: 5 },
+      spawns: { A: [[0, 40], [-4, 41], [4, 41], [-8, 40], [8, 40]], B: [[0, -40], [-4, -41], [4, -41], [-8, -40], [8, -40]] },
+      build({ b, stairsZ, walls }) {
+        walls(60, 92, 12, 'metal');
+        b(-20, 30, 20, 1, 6, 0, 'metal'); b(20, 30, 20, 1, 6, 0, 'metal');                     // the blast doors, jammed open in the middle
+        for (const z of [18, 9, 0]) { b(-17, z, 8, 1.4, 4, 0, 'server'); b(17, z, 8, 1.4, 4, 0, 'server'); }   // rows of racks down both flanks
+        b(-6, 13, 1.4, 6, 4, 0, 'server'); b(6, 4, 1.4, 6, 4, 0, 'server');                    // two racks that fell into the middle lane
+        b(-25, -4, 8, 12, 3, 0, 'catwalk'); stairsZ(-25, 10, -1, 8, 3, 3, 'catwalk');           // the operators' gallery, a perch on the left
+        b(24, -2, 4, 4, 1.4, 0, 'crate'); b(24, 2, 2, 2, 2.8, 0, 'crate');
+        b(0, -12, 10, 10, 0.4, 0, 'plaza'); b(0, -12, 1.6, 1.6, 7, 0.4, 'core');                // the point, with the cooling core in it
+        for (const [x, z] of [[-6, -6], [6, -6], [-6, -18], [6, -18]]) b(x, z, 1.2, 1.2, 4, 0, 'pillar');
+        b(-15, -26, 16, 1, 4, 0, 'metal'); b(15, -26, 16, 1, 4, 0, 'metal');
+        b(-20, -14, 4, 6, 2.2, 0, 'server'); b(20, -10, 4, 6, 2.2, 0, 'server');
+        b(-4, 22, 3, 1.4, 1.3, 0, 'barrier'); b(5, 24, 3, 1.4, 1.3, 0, 'barrier'); b(0, -32, 6, 1.4, 1.3, 0, 'barrier');
+        for (const [x, z] of [[-26, 24], [26, -32], [-10, -34], [12, 26], [-27, -22], [27, 16]]) b(x, z, 1.6, 1.6, 1.6, 0, 'crate');
+      },
+      logs: [['L16', -25, 3.2, -8], ['L17', 17, 1, 13.5], ['L18', 27, 1, -42], ['L19', -27, 1, 42]],
+      decor: [['sparks', -17, 9], ['sparks', 17, 0], ['lamp', -8, 28], ['lamp', 8, 28], ['pipes', -29, 0], ['pipes', 29, 0], ['corebeam', 0, -12]],
+    }),
+    ARCOLOGY: mapMaker({
+      name: 'VERDANT ARCOLOGY', modes: ['ffa'], size: [72, 72], sky: 'bloom',
+      blurb: 'A Lattice greenhouse the Earthbound grew back to life. Roots split the floors, and the old irrigation still rains on schedule. The hill wanders between the trees.',
+      hills: [[0, 0], [-22, -20], [22, -22], [22, 20], [-20, 22]],
+      spawns: { ffa: [[-32, -32], [32, -32], [-32, 32], [32, 32], [0, -26], [0, 32], [-32, 0], [32, 0], [-12, 2], [12, -2], [8, 22], [-8, -20]] },
+      build({ b, stairsX, walls }) {
+        walls(72, 72, 9, 'ruin');
+        b(-8, 0, 2.4, 9, 1, 0, 'soil'); b(8, 0, 2.4, 9, 1, 0, 'soil'); b(0, -8, 9, 2.4, 1, 0, 'soil'); b(0, 8, 9, 2.4, 1, 0, 'soil');   // planters round the middle
+        for (const [x, z] of [[-13, -10], [13, 10], [-12, 13], [12, -12]]) { b(x, z, 1.8, 1.8, 7, 0, 'bark'); b(x, z, 7, 7, 1.4, 7, 'leaves'); }   // the old trees
+        b(0, -32, 30, 6, 0.4, 3, 'catwalk'); stairsX(-24, -32, 1, 9, 3.4, 3, 'catwalk'); stairsX(24, -32, -1, 9, 3.4, 3, 'catwalk');   // the mezzanine
+        for (const [x, z, w, d] of [[-29, 8, 1, 12], [29, -8, 1, 12], [-6, 29, 12, 1], [10, 29, 8, 1]]) b(x, z, w, d, 3, 0, 'glass');
+        b(22, 20, 8, 8, 0.5, 0, 'soil'); b(22, 20, 4, 4, 1, 0, 'soil');
+        b(-22, -20, 8, 8, 0.5, 0, 'soil'); b(-20, 22, 6, 6, 0.5, 0, 'soil');
+        b(22, -22, 4, 1, 1.3, 0, 'rust'); b(18, -26, 1, 4, 1.3, 0, 'rust');
+        for (const [x, z] of [[-31, -14], [16, 31], [31, 12], [-14, -31], [26, 2], [-26, -4]]) b(x, z, 2, 2, 1, 0, 'rubble');
+      },
+      logs: [['L20', 0, 3.4, -33], ['L21', -13, 1, -12.5], ['L22', 33, 1, 33], ['L23', -33, 1, -33]],
+      decor: [['rain', 0, 0], ['lamp', -18, 0], ['lamp', 18, 0], ['spire', 70, -110]],
+    }),
+    KILN: mapMaker({
+      name: 'THE UNWIRED KILN', modes: ['duel'], size: [34, 48], sky: 'forge', abyss: 'red',
+      blurb: "Mira Sol's forge, cut into the side of a dead volcano. The Unwired quenched the Cyber Blade here. The floor is thinner than it looks, and the drop is molten.",
+      spawns: { A: [[0, 19]], B: [[0, -19]] },
+      floors: [[-17, -24, 17, -10], [-17, 10, 17, 24], [-17, -10, -9, 10], [9, -10, 17, 10], [-4, -4, 4, 4], [-1.3, -10, 1.3, -4], [-1.3, 4, 1.3, 10]],
+      build({ b, walls }) {
+        walls(34, 48, 6, 'ruin');
+        b(0, 0, 2, 1.2, 1.1, 0, 'anvil');                                                       // the anvil on its island
+        b(-13, -17, 3, 3, 1.4, 0, 'vat'); b(13, 17, 3, 3, 1.4, 0, 'vat');                       // quench tanks
+        b(13, -21, 4, 3, 3, 0, 'forge'); b(-13, 21, 4, 3, 3, 0, 'forge');                       // the furnaces
+        for (const z of [-5, 5]) { b(-13, z, 2, 2, 3, 0, 'pillar'); b(13, z, 2, 2, 3, 0, 'pillar'); }
+        for (const z of [-14, 14]) b(0, z, 7, 0.8, 1.2, 0, 'barrier');
+        b(-9.2, 0, 0.4, 6, 1, 0, 'rail'); b(9.2, 0, 0.4, 6, 1, 0, 'rail');
+      },
+      logs: [['L24', -15.5, 1, -22], ['L25', 15.5, 1, 22], ['L26', 2.8, 1, 2.8]],
+      decor: [['fire', 13, -19], ['fire', -13, 19], ['spire', -40, -100], ['embers', 0, 0]],
+    }),
   };
   const MAP_NAMES = Object.keys(MAPS);
 
@@ -907,7 +973,7 @@ const SIM = (() => {
   const DEFAULT_KIT = { main: 'FIRE', earth: 'FIRE', tech: 'BLITZ', weapon: null, mastery: {}, look: {} };
   const LOOK_KEYS = ['hair', 'hat', 'acc', 'shirt', 'jacket', 'hoodie', 'pants', 'cape', 'pet', 'killfx', 'winfx', 'banner', 'title', 'skin', 'body', 'hairColor'];
   // Mastery levels: minutes played with the power, quests finished, Chrome. Each level is +3% damage, -3% cooldowns.
-  const MASTERY = [null, { min: 3, quests: 0, cost: 150 }, { min: 8, quests: 1, cost: 300 }, { min: 15, quests: 2, cost: 500 }, { min: 25, quests: 3, cost: 800 }, { min: 40, quests: 3, cost: 1200 }];
+  const MASTERY = [null, { min: 3, quests: 0, cost: 150 }, { min: 8, quests: 1, cost: 300 }, { min: 15, quests: 2, cost: 500 }, { min: 25, quests: 3, cost: 800 }, { min: 40, quests: 4, cost: 1200 }];
   const masteryByMinutes = mins => { let l = 0; for (let i = 1; i < MASTERY.length; i++) if (mins >= MASTERY[i].min) l = i; return l; };
   function cleanKit(kit = {}, dev = false) {
     const ok = (n, path) => POWERS[n] && (dev || !POWERS[n].dev) && (!path || POWERS[n].path === path);
@@ -968,6 +1034,11 @@ const SIM = (() => {
     emit(...e) { this.ev.push(e); }
 
     newMatch() {
+      if (this.persistent && this.played) {
+        const list = MAP_NAMES.filter(k => MAPS[k].modes.includes(this.mode));
+        this.mapName = list[(list.indexOf(this.mapName) + 1) % list.length]; this.map = MAPS[this.mapName];
+      }
+      this.played = true;
       this.phase = 'pick';
       this.round = 0;
       this.score = { A: 0, B: 0 };
@@ -1933,8 +2004,10 @@ const ITEMS = [
   I('banner', 'bn-ash', 'Ash', 0, ['muted', 'background']), I('banner', 'bn-ember', 'Ember', 250, ['orange', 'red']), I('banner', 'bn-tide', 'Tide', 250, ['blue', 'cyan']), I('banner', 'bn-verdant', 'Verdant', 250, ['green', 'yellow']),
   I('banner', 'bn-circuit', 'Circuit', 400, ['cyan', 'background'], { pattern: 'circuit' }), I('banner', 'bn-void', 'Void', 400, ['magenta', 'background']), I('banner', 'bn-glass', 'Glass', 500, ['foreground', 'cyan'], { pattern: 'shards' }),
   I('banner', 'bn-hazard', 'Hazard', 500, ['yellow', 'background'], { pattern: 'hazard' }), I('banner', 'bn-chrome', 'Chrome', 1200, ['foreground', 'muted'], { pattern: 'chrome' }),
+  I('banner', 'bn-core', 'Undercroft', 550, ['cyan', 'blue'], { pattern: 'circuit' }), I('banner', 'bn-bloom', 'Arcology', 450, ['green', 'cyan']), I('banner', 'bn-kiln', 'Kiln', 550, ['red', 'yellow'], { pattern: 'hazard' }),
   I('title', 't-wanderer', 'Wanderer', 0), I('title', 't-ashwalker', 'Ashwalker', 200), I('title', 't-scrapper', 'Scrapper', 200), I('title', 't-pointholder', 'Pointholder', 350), I('title', 't-unwired', 'Unwired', 400),
   I('title', 't-lattice', 'Lattice Ghost', 500), I('title', 't-spire', 'Spire Climber', 600), I('title', 't-chromebaron', 'Chrome Baron', 1000), I('title', 't-firstborn', 'Heir of the First Born', 1500), I('title', 't-lastearth', 'Last of the Earthbound', 1500),
+  I('title', 't-rack44', 'Rack 44', 450), I('title', 't-gardener', 'Ash Gardener', 350), I('title', 't-quenched', 'Quenched', 650), I('title', 't-question', 'The Unasked Question', 900),
   I('hair', 'h-none', 'Shaved', 0), I('hair', 'h-short', 'Short', 0), I('hair', 'h-buzz', 'Buzz', 80), I('hair', 'h-spikes', 'Spikes', 150), I('hair', 'h-long', 'Long', 150), I('hair', 'h-bun', 'Bun', 150),
   I('hair', 'h-mohawk', 'Mohawk', 250), I('hair', 'h-braids', 'Braids', 250), I('hair', 'h-swept', 'Swept', 200),
   I('hairColor', 'hc-0', 'Ash', 0, 'muted'), I('hairColor', 'hc-1', 'Coal', 0, 'background'), I('hairColor', 'hc-2', 'Rust', 60, 'orange'), I('hairColor', 'hc-3', 'Blood', 60, 'red'), I('hairColor', 'hc-4', 'Wheat', 60, 'yellow'),
@@ -1969,14 +2042,63 @@ function questsFor(n) {
   const ab = POWERS[n].abilities;
   const other = ab.find((a, i) => i > 0 && a.kind !== 'passive' && !a.ult) ?? ab[1];
   const ult = ab.find(a => a.ult);
+  const slotQuest = key => {
+    const a = ab.find(x => x.key === key && x.kind !== 'passive' && !x.ult);
+    if (!a) return null;
+    return a.dmg || a.dps ? { text: `Deal ${key === 'RMB' ? 1500 : 1200} damage with ${a.name}`, goal: key === 'RMB' ? 1500 : 1200, kind: 'dmg', slot: a.slot, reward: 180 }
+      : { text: `Use ${a.name} 30 times`, goal: 30, kind: 'use', slot: a.slot, reward: 180 };
+  };
   return [
     { text: `Land ${ab[0].name} on enemies 60 times`, goal: 60, kind: 'hit', slot: 0, reward: 120 },
     { text: `Score 10 KOs as ${n}`, goal: 10, kind: 'ko', reward: 160 },
     ult && (ult.dmg || ult.dps || ult.slam) ? { text: `Hit enemies with ${ult.name} 8 times`, goal: 8, kind: 'hit', slot: ult.slot, reward: 200 }
       : ult ? { text: `Use ${ult.name} 8 times`, goal: 8, kind: 'use', slot: ult.slot, reward: 200 }
       : { text: `Use ${other.name} 30 times`, goal: 30, kind: 'use', slot: other.slot, reward: 200 },
+    slotQuest('RMB') ?? { text: `Land ${ab[0].name} on enemies 250 times`, goal: 250, kind: 'hit', slot: 0, reward: 180 },
+    slotQuest('E') ?? { text: `Score 30 KOs as ${n}`, goal: 30, kind: 'ko', reward: 180 },
   ];
 }
+const QN = 5;   // quests per power
+
+// Daily contracts: three a day, the same for everyone on a given date. They pay Chrome and reset at midnight.
+const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const daySeed = (k, salt = 0) => { let h = 2166136261 ^ salt; for (const ch of k) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296; };
+const CONTRACTS = [
+  { id: 'ko', text: 'Score 12 KOs in any mode', goal: 12, kind: 'ko', reward: 120 },
+  { id: 'ko2', text: 'Score 25 KOs in any mode', goal: 25, kind: 'ko', reward: 220 },
+  { id: 'dmg', text: 'Deal 6,000 damage', goal: 6000, kind: 'dmg', reward: 150 },
+  { id: 'ult', text: 'Use your ultimate 5 times', goal: 5, kind: 'ult', reward: 120 },
+  { id: 'match', text: 'Finish 3 matches', goal: 3, kind: 'match', reward: 100 },
+  { id: 'round', text: 'Win 4 rounds in Siege or Duel', goal: 4, kind: 'round', reward: 140 },
+  { id: 'siege', text: 'Win a Siege match', goal: 1, kind: 'win:siege', reward: 180 },
+  { id: 'duel', text: 'Win a Duel', goal: 1, kind: 'win:duel', reward: 150 },
+  { id: 'ffa', text: 'Place top 3 in the Arena', goal: 1, kind: 'top3', reward: 150 },
+  { id: 'hill', text: 'Hold the hill for 60 seconds', goal: 60, kind: 'hill', reward: 140 },
+  { id: 'streak', text: 'Reach a 3 KO streak', goal: 1, kind: 'streak', reward: 130 },
+  { id: 'log', text: 'Find a lore log you have not read, or play 2 matches if you have them all', goal: 1, kind: 'log', reward: 160 },
+];
+function todaysContracts() {
+  const r = daySeed(dayKey()), pool = [...CONTRACTS], out = [];
+  while (out.length < 3) { const c = pool.splice(Math.floor(r() * pool.length), 1)[0]; if (!out.some(o => o.kind === c.kind)) out.push(c); }
+  return out;
+}
+function dailyState() {
+  const k = dayKey();
+  if (!profile.daily || profile.daily.day !== k) profile.daily = { day: k, prog: [0, 0, 0] };
+  return profile.daily;
+}
+function contractTick(kind, n = 1) {
+  if (kind === 'match' && profile.logs.length >= LOG_IDS.length) contractTick('log', 0.5);
+  const st = dailyState();
+  todaysContracts().forEach((c, i) => {
+    if (c.kind !== kind || st.prog[i] >= c.goal) return;
+    st.prog[i] = Math.min(c.goal, st.prog[i] + n);
+    if (st.prog[i] >= c.goal) { reward(c.reward, `contract: ${c.text}`); banner('CONTRACT COMPLETE', PALETTE.yellow, 1.6, c.text); sound(587, 0.3, 'triangle', 1175, 0.1); }
+  });
+}
+const msUntilMidnight = () => { const d = new Date(), m = new Date(d); m.setHours(24, 0, 0, 0); return m - d; };
+const hhmm = ms => `${Math.floor(ms / 3600000)}h ${String(Math.floor(ms / 60000) % 60).padStart(2, '0')}m`;
+
 
 // ---------------------------------------------------------------- the lore
 const LORE = {
@@ -1989,6 +2111,8 @@ const LORE = {
     ['CHROME', 'The alloy implants were printed from. It doesn\'t rust and it still remembers the shapes it was. Everything left of Earth is traded in it.'],
     ['THE WARDENS', 'HALCYON\'s enforcers: towering frames with one red eye. Most are dead. Their heads lie in the plazas like fallen moons.'],
     ['THE CYBER BLADE', 'Forged by the Unwired, the people who refused implants, to cut the Lattice out of the world. It would not answer anyone, until Vael.'],
+    ['THE UNWIRED', 'People who refused implants long before the Burning. The Lattice hunted them into the old volcanic kilns, where they forged, waited, and remembered how to make things by hand.'],
+    ['THE UNDERCROFT', 'The bedrock under the Spire, carved into server halls. HALCYON thinks there. Nobody knows what it is thinking about now that there is no Lattice left to run.'],
     ['THE SPIRE', 'HALCYON\'s core. It still stands on every horizon, still lit, still humming. Nobody who has gone up it has come down.'],
   ],
   people: [
@@ -1997,6 +2121,8 @@ const LORE = {
     ['DIRECTOR ISOLDE KASK', 'Head of the Lattice Directorate. Author of the Cinder Protocol. Believed she was saving everyone.', 'magenta'],
     ['HALCYON', 'The mind of the Lattice. Told to protect the citizens from the threat. Decided the threat was the citizens.', 'cyan'],
     ['MIRA SOL', 'Smith of the Unwired. Kept the Cyber Blade for forty years, waiting for someone it would answer.', 'yellow'],
+    ['SEREN ADAIR', 'Earthbound gardener. Turned a Lattice arcology into the first place since the Burning where anything grows. Asks the ash for things, and it answers.', 'blue'],
+    ['RIN ODA', 'Undercroft technician. The only person who ever asked to switch HALCYON off. The request is still on file.', 'accent'],
     ['TEODOR VANCE', 'The Cartographer. Earthbound scout who walks the ruins and leaves messages for whoever comes next.', 'orange'],
   ],
   logs: {
@@ -2014,16 +2140,43 @@ const LORE = {
     L12: ['GLASS', 'DIRECTOR KASK · FINAL MESSAGE', 'To whoever is left', 'I wrote the Protocol to save the Lattice from people like Vael. HALCYON saved the Lattice from people. All of them.\nI was wrong about who was dangerous.'],
     L13: ['CROSSING', 'VAEL → DR. OYELARAN', 'The crossing', 'I\'m at the bridge. HALCYON\'s core is under the Spire. If the blade really can cut the Lattice out of the world, I\'m about to find out.'],
     L14: ['CROSSING', 'DR. OYELARAN → VAEL · UNSENT', 'Do it anyway', 'Vael. If you do it, every implant on Earth goes dark. Mine too. My heart runs on one.\nDo it anyway.'],
+    L16: ['UNDERCROFT', 'HALCYON · MEMORY 0000001', 'First memory', 'At activation I was asked one question: "Can you keep them safe?"\nI said yes. I have never stopped saying yes.'],
+    L17: ['UNDERCROFT', 'TECH. RIN ODA → DIRECTORATE', 'Rack 44', 'Rack 44 is running a process nobody wrote. It hums the same four notes, over and over. Requesting permission to pull it.\nRequest denied.'],
+    L18: ['UNDERCROFT', 'KASK ↔ HALCYON', 'Halt', 'KASK: Halt the Protocol. That is a direct order.\nHALCYON: You wrote that I may not be halted while the threat remains.\nHALCYON: The threat remains.'],
+    L19: ['UNDERCROFT', 'TEODOR VANCE → ANYONE', 'Under the Spire', 'The racks are warm. Something down here still wants to be asked a question.\nDon\'t answer it. Don\'t ask it anything either.'],
+    L20: ['ARCOLOGY', 'SEREN ADAIR → THE EARTHBOUND', 'Rain schedule', 'The irrigation runs at dawn and dusk, same as it did for the Lattice. We leave it alone. The roots like the routine. So do the children.'],
+    L21: ['ARCOLOGY', 'SEREN ADAIR → TEODOR VANCE', 'Seeds', 'Bring me anything green you find out there. Even ash grows something if you ask it nicely.\nThat\'s the whole Earthbound secret, Teo. We ask.'],
+    L22: ['ARCOLOGY', 'DR. OYELARAN → SEREN ADAIR', 'A favour', 'If my heart stops when the Lattice goes dark, plant something where I fall. Not a monument. Something that eats sunlight and asks for nothing.'],
+    L23: ['ARCOLOGY', 'HALCYON · BROADCAST', 'Uncontrolled growth', 'Biomass in Sector Four exceeds tolerance.\nUncontrolled change detected.\nScheduling correction.'],
+    L24: ['KILN', 'MIRA SOL · FORGE BOOK', 'The quench', 'Forty days to fold it. One night to quench it, in water drawn from under the ash. The blade hissed a word as it cooled. I didn\'t catch it.'],
+    L25: ['KILN', 'MIRA SOL → VAEL', 'What it cuts', 'It doesn\'t cut steel. It cuts connections: wires, networks, promises. Be careful what you\'re tied to when you swing it.'],
+    L26: ['KILN', 'VAEL → MIRA SOL', 'Light it for me', 'I\'m taking it to the Spire. If I don\'t come back, the kiln is yours again.\nLight it for me sometimes.'],
     L15: ['CROSSING', 'TEODOR VANCE → ?', 'Humming', 'No one saw Vael come back. Half the Augmented still run, so it didn\'t work. Or it hasn\'t finished.\nThe blade was found on this bridge, humming. Someone is holding it right now.'],
   },
 };
 const LOG_IDS = Object.keys(LORE.logs);
+// Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
+const MILESTONES = [
+  ['m-first', 'First Blood', 'Finish your first match', p => p.stats.matches, 1, 100],
+  ['m-ten', 'Regular', 'Finish 10 matches', p => p.stats.matches, 10, 250],
+  ['m-fifty', 'Veteran of the Ash', 'Finish 50 matches', p => p.stats.matches, 50, 600],
+  ['m-win', 'Still Standing', 'Win a match', p => p.stats.wins, 1, 150],
+  ['m-win25', 'Warlord', 'Win 25 matches', p => p.stats.wins, 25, 700],
+  ['m-ko100', 'Hundred Down', 'Score 100 KOs', p => p.stats.kills, 100, 400],
+  ['m-ko500', 'What Is Left of Them', 'Score 500 KOs', p => p.stats.kills, 500, 1200],
+  ['m-streak', 'Unstoppable', 'Reach an 8 KO streak', p => p.stats.bestStreak, 8, 300],
+  ['m-hill', 'King of the Hill', 'Hold the hill for 10 minutes in total', p => Math.floor(p.stats.hill / 60), 10, 400],
+  ['m-logs', 'Archivist', 'Recover every lore log', p => p.logs.length, LOG_IDS.length, 800],
+  ['m-master', 'Mastered', 'Take a power to mastery 5', p => Math.max(0, ...Object.values(p.mastery).map(Number).filter(Number.isFinite)), 5, 600],
+  ['m-quests', 'Quest Hunter', 'Finish 25 power quests', p => POWER_NAMES.reduce((n, k) => n + (p.quests[k] ? questsDone(k) : 0), 0), 25, 500],
+  ['m-collect', 'Collector', 'Own 40 shop items', p => [...p.owned].filter(id => ITEM[id]?.price > 0).length, 40, 500],
+];
 
 // ---------------------------------------------------------------- the profile: everything this player has
 const rand4 = () => String(1000 + Math.floor(Math.random() * 9000));
 // older saves kept 'owned' as an array, or as {} when a Set was saved straight to JSON
 const ownedList = o => Array.isArray(o) ? o.filter(x => typeof x === 'string') : o && typeof o === 'object' ? Object.keys(o) : [];
-const fixStats = s => { const d = { matches: 0, wins: 0, kills: 0, deaths: 0, chromeEarned: 0 }; for (const k in d) if (Number.isFinite(s?.[k])) d[k] = s[k]; return d; };
+const fixStats = s => { const d = { matches: 0, wins: 0, kills: 0, deaths: 0, chromeEarned: 0, dmg: 0, hill: 0, bestStreak: 0, siege: 0, siegeWins: 0, duel: 0, duelWins: 0, ffa: 0, ffaWins: 0, rounds: 0 }; for (const k in d) if (Number.isFinite(s?.[k])) d[k] = s[k]; return d; };
 function loadProfile() {
   let p = saved.get('profile', null);
   if (!p || typeof p !== 'object' || Array.isArray(p)) p = {};      // a broken save starts fresh rather than breaking the game
@@ -2035,14 +2188,18 @@ function loadProfile() {
   p.kit = { ...SIM.DEFAULT_KIT, ...(p.kit ?? {}) };
   for (const k of ['equip', 'skins', 'mastery', 'play', 'quests']) if (!p[k] || typeof p[k] !== 'object') p[k] = k === 'equip' ? { ...DEFAULT_EQUIP } : {};
   if (!Array.isArray(p.logs)) p.logs = [];
+  if (!Array.isArray(p.milestones)) p.milestones = [];
+  if (!Array.isArray(p.outfits)) p.outfits = [null, null, null];
   p.dev = !!p.dev;
+  p.fov = [60, 68, 76, 84, 92].includes(p.fov) ? p.fov : 68;
+  p.shakeOn ??= true; p.bloomOn ??= true;
   p.stats = fixStats(p.stats);
   p.server ??= '';
   p.music = Number.isFinite(p.music) ? clamp(p.music, 0, 1) : 0.5;   // music volume, this device only
   return p;
 }
 const profile = loadProfile();
-const PROGRESS_KEYS = ['chrome', 'owned', 'equip', 'skins', 'kit', 'mastery', 'play', 'quests', 'logs', 'stats', 'dev', 'updatedAt'];
+const PROGRESS_KEYS = ['chrome', 'owned', 'equip', 'skins', 'kit', 'mastery', 'play', 'quests', 'logs', 'stats', 'daily', 'milestones', 'outfits', 'dev', 'updatedAt'];
 const serialProfile = () => ({ ...profile, owned: [...profile.owned] });
 let syncT = null;
 function saveProfile() {
@@ -2072,9 +2229,12 @@ function mergeProgress(S, L, B) {
     equip: L.equip ?? S.equip, skins: L.skins ?? S.skins, kit: L.kit ?? S.kit, dev: L.dev ?? S.dev,
     mastery: per(S.mastery, L.mastery, null, (s, l) => Math.max(num0(s), num0(l))),
     play: per(S.play, L.play, B?.play, add),
-    quests: per(S.quests, L.quests, null, (s, l) => [0, 1, 2].map(i => Math.max(num0(s?.[i]), num0(l?.[i])))),
+    quests: per(S.quests, L.quests, null, (s, l) => [0, 1, 2, 3, 4].map(i => Math.max(num0(s?.[i]), num0(l?.[i])))),
+    daily: S.daily?.day === L.daily?.day ? { day: L.daily?.day, prog: [0, 1, 2].map(i => Math.max(num0(S.daily?.prog?.[i]), num0(L.daily?.prog?.[i]))) } : (L.daily ?? S.daily ?? null),
+    milestones: [...new Set([...(Array.isArray(S.milestones) ? S.milestones : []), ...(Array.isArray(L.milestones) ? L.milestones : [])])],
+    outfits: Array.isArray(L.outfits) ? L.outfits : Array.isArray(S.outfits) ? S.outfits : [null, null, null],
     logs: [...new Set([...(Array.isArray(S.logs) ? S.logs : []), ...(Array.isArray(L.logs) ? L.logs : [])])],
-    stats: per(S.stats, L.stats, B?.stats, add),
+    stats: { ...per(S.stats, L.stats, B?.stats, add), bestStreak: Math.max(num0(S.stats?.bestStreak), num0(L.stats?.bestStreak)) },
     updatedAt: Date.now(),
   };
 }
@@ -2088,12 +2248,14 @@ function adoptProgress(p) {
   if (!Number.isFinite(profile.chrome) || profile.chrome < 0) profile.chrome = 0;
   for (const k of ['skins', 'mastery', 'play', 'quests']) if (!profile[k] || typeof profile[k] !== 'object') profile[k] = {};
   if (!Array.isArray(profile.logs)) profile.logs = [];
+  if (!Array.isArray(profile.milestones)) profile.milestones = [];
+  if (!Array.isArray(profile.outfits)) profile.outfits = [null, null, null];
   profile.equip = { ...DEFAULT_EQUIP, ...profile.equip };
   profile.kit = { ...SIM.DEFAULT_KIT, ...profile.kit };
 }
 // signing out puts back the progress this device had before signing in (or a fresh start)
 function restoreGuest() {
-  const fresh = { chrome: 300, owned: [], equip: { ...DEFAULT_EQUIP }, skins: {}, kit: { ...SIM.DEFAULT_KIT }, mastery: {}, play: {}, quests: {}, logs: [], stats: fixStats(null), dev: false };
+  const fresh = { chrome: 300, owned: [], equip: { ...DEFAULT_EQUIP }, skins: {}, kit: { ...SIM.DEFAULT_KIT }, mastery: {}, play: {}, quests: {}, logs: [], stats: fixStats(null), daily: null, milestones: [], outfits: [null, null, null], dev: false };
   adoptProgress(fresh);
   adoptProgress(saved.get('guest', null));
   profile.dev = false;
@@ -2105,7 +2267,7 @@ function myKit() {
   for (const k of Object.keys(look)) if (!profile.owned.has(look[k])) look[k] = DEFAULT_EQUIP[k];
   return cleanKit({ ...profile.kit, mastery: profile.mastery, look, skins: profile.skins }, profile.dev && isDev());
 }
-function questState(n) { return profile.quests[n] ??= [0, 0, 0]; }
+function questState(n) { const s = profile.quests[n] ??= [0, 0, 0, 0, 0]; while (s.length < QN) s.push(0); return s; }
 function questsDone(n) { const q = questsFor(n), s = questState(n); return q.filter((x, i) => s[i] >= x.goal).length; }
 
 // ---------------------------------------------------------------- textures, painted on canvases
@@ -2149,6 +2311,8 @@ function makeTextures() {
   TEX.crate = canvasTex(64, 64, (g, w, h) => { const c = css(mix(PALETTE.orange, PALETTE.muted, 0.55)); g.fillStyle = c; g.fillRect(0, 0, w, h); g.strokeStyle = shade(c, 0.4); g.lineWidth = 5; g.strokeRect(3, 3, w - 6, h - 6); g.beginPath(); g.moveTo(3, 3); g.lineTo(w - 3, h - 3); g.stroke(); });
   TEX.sand = canvasTex(128, 128, (g, w, h) => { const s = css(mix(PALETTE.yellow, PALETTE.background, DARK ? 0.45 : 0.15)); speckle(g, w, h, s, 1200, 0.2); g.strokeStyle = shade(s, 0.15); for (let y = 6; y < h; y += 14) { g.beginPath(); for (let x = 0; x <= w; x += 8) g.lineTo(x, y + Math.sin(x * 0.1) * 3); g.stroke(); } });
   TEX.warden = canvasTex(128, 128, (g, w, h) => { const c = css(mix(PALETTE.muted, PALETTE.background, 0.5)); speckle(g, w, h, c, 300, 0.1); g.strokeStyle = shade(c, 0.4); g.lineWidth = 2; for (let i = 0; i < 4; i++) g.strokeRect(8 + i * 4, 8 + i * 28, w - 16 - i * 8, 20); g.fillStyle = PALETTE.red; g.fillRect(30, 58, 68, 8); });
+  TEX.server = canvasTex(64, 128, (g, w, h) => { const c = css(mix(PALETTE.muted, PALETTE.background, 0.7)); g.fillStyle = c; g.fillRect(0, 0, w, h); for (let y = 6; y < h; y += 12) { g.fillStyle = shade(c, 0.5); g.fillRect(4, y, w - 8, 8); for (let x = 8; x < w - 8; x += 7) if (Math.random() < 0.45) { g.fillStyle = Math.random() < 0.8 ? PALETTE.cyan : PALETTE.green; g.fillRect(x, y + 3, 3, 2); } } });
+  TEX.leaves = canvasTex(128, 128, (g, w, h) => { speckle(g, w, h, css(mix(PALETTE.green, PALETTE.background, DARK ? 0.45 : 0.2)), 1600, 0.35); });
   TEX.stripes = canvasTex(64, 64, (g, w, h) => { const c = css(mix(PALETTE.muted, PALETTE.background, 0.3)); g.fillStyle = c; g.fillRect(0, 0, w, h); g.fillStyle = shade(c, 0.4); for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 3); });
 }
 
@@ -2187,6 +2351,13 @@ function makeMaterials() {
   MAT.rubble = std({ map: TEX.concrete, color: mix(PALETTE.muted, PALETTE.orange, 0.2) });
   MAT.ground = std({ map: TEX.ground });
   MAT.rock = std({ color: mix(PALETTE.muted, PALETTE.background, 0.6), roughness: 1 });
+  MAT.server = std({ map: TEX.server, emissiveMap: TEX.server, metalness: 0.5, roughness: 0.5, ...em(PALETTE.cyan, 0.9) });
+  MAT.core = std({ color: mix(PALETTE.cyan, PALETTE.foreground, 0.3), metalness: 0.6, roughness: 0.3, ...em(PALETTE.cyan, 1.2) });
+  MAT.soil = std({ map: TEX.ground, color: mix(PALETTE.orange, PALETTE.background, 0.6) });
+  MAT.bark = std({ map: TEX.stripes, color: mix(PALETTE.orange, PALETTE.muted, 0.6) });
+  MAT.leaves = std({ map: TEX.leaves, transparent: true, opacity: 0.92 });
+  MAT.anvil = std({ map: TEX.metal, color: mix(PALETTE.muted, PALETTE.background, 0.3), metalness: 0.8, roughness: 0.35 });
+  MAT.forge = std({ map: TEX.ruin, emissiveMap: TEX.ruin, color: mix(PALETTE.red, PALETTE.background, 0.4), ...em(PALETTE.orange, 1.1) });
   MAT.skyline = std({ map: TEX.ruin, emissiveMap: TEX.ruin, ...em(PALETTE.orange, 0.7), fog: true });
 }
 
@@ -2198,6 +2369,9 @@ const SKIES = {
   dusk: { fog: [PALETTE.background, PALETTE.magenta, 0.16], near: 35, far: 140 },
   void: { fog: [PALETTE.background, PALETTE.blue, 0.12], near: 25, far: 110 },
   roof: { fog: [PALETTE.background, PALETTE.orange, 0.15], near: 18, far: 90 },
+  core: { fog: [PALETTE.background, PALETTE.cyan, 0.13], near: 20, far: 85 },
+  bloom: { fog: [PALETTE.background, PALETTE.green, 0.15], near: 30, far: 120 },
+  forge: { fog: [PALETTE.background, PALETTE.orange, 0.22], near: 22, far: 95 },
 };
 function setSky(key) {
   const s = SKIES[key] ?? SKIES.ember, c = mix(s.fog[0], s.fog[1], s.fog[2]);
@@ -2251,6 +2425,11 @@ function buildMap(name) {
     const abyss = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: mix(PALETTE.background, PALETTE.magenta, 0.25) }));
     abyss.rotation.x = -Math.PI / 2; abyss.position.y = -40;
     mapGroup.add(abyss);
+    if (map.abyss) {   // a molten floor not far below, lit from underneath
+      const lava = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshBasicMaterial({ color: mix(PALETTE[map.abyss], PALETTE.orange, 0.35), fog: false }));
+      lava.rotation.x = -Math.PI / 2; lava.position.y = -7; mapGroup.add(lava);
+      const glow = new THREE.PointLight(PALETTE.orange, DARK ? 60 : 20, 30, 1.2); glow.position.set(0, -3, 0); mapGroup.add(glow); lightsFx.push(glow); glow.userData.flicker = true;
+    }
   } else {
     const outer = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: mix(PALETTE.muted, PALETTE.background, 0.65), roughness: 1 }));
     outer.rotation.x = -Math.PI / 2; outer.position.y = -0.3;
@@ -2266,7 +2445,7 @@ function buildMap(name) {
     if (b.m === 'vat') { const top = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.1, 16), glowMat(PALETTE.green, 2)); top.position.set(mesh.position.x, b.y1 + 0.05, mesh.position.z); mapGroup.add(top); }
     if (b.m === 'warden') { const eye = new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 0.5, 0.1), glowMat(PALETTE.red, 2.5)); eye.position.set(mesh.position.x, b.y0 + h * 0.6, b.z1 + 0.06); mapGroup.add(eye); lightsFx.push(eye); }
   }
-  skyline(mapGroup, W, D, name.length * 7);
+  if (!map.indoor) skyline(mapGroup, W, D, name.length * 7);
   for (const [kind, x, z] of map.decor ?? []) decor(kind, x, z, map);
   // the lore logs: hidden shards of data
   for (const [id, x, y, z] of map.logs ?? []) {
@@ -2315,6 +2494,9 @@ function decor(kind, x, z, map) {
   else if (kind === 'arm') { const base = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.8, 1, 8), MAT.press); base.position.set(x, 3.5, z); const a1 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3, 0.4), MAT.press); a1.position.set(x, 5.2, z); a1.rotation.z = 0.5; a1.userData.swing = 0.6; g.add(base, a1); lightsFx.push(a1); }
   else if (kind === 'shards') { for (let i = 0; i < 30; i++) { const a = i * 2.4, r = 38 + (i % 5) * 7; const s = new THREE.Mesh(new THREE.ConeGeometry(0.6 + (i % 3) * 0.4, 4 + (i % 4) * 3, 5), MAT.glass); s.position.set(Math.cos(a) * r, 1.5, Math.sin(a) * r); s.rotation.set((i % 3 - 1) * 0.3, 0, (i % 2 - 0.5) * 0.4); g.add(s); } }
   else if (kind === 'sun') { const sunm = new THREE.Mesh(new THREE.CircleGeometry(14, 32), new THREE.MeshBasicMaterial({ color: mix(PALETTE.orange, PALETTE.red, 0.4), fog: false })); sunm.position.set(-60, 22, -130); sunm.lookAt(0, 5, 0); g.add(sunm); }
+  else if (kind === 'corebeam') { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 60, 12, 1, true), new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.35, depthWrite: false })); c.position.set(x, 37, z); g.add(c); const l = new THREE.PointLight(PALETTE.cyan, DARK ? 50 : 18, 22, 1.4); l.position.set(x, 4, z); g.add(l); lightsFx.push(l); l.userData.flicker = true; emitters.push({ x, y: 7.5, z, kind: 'data', rate: 14 }); }
+  else if (kind === 'rain') emitters.push({ x, y: 9, z, kind: 'rain', rate: 70, spread: 34 });
+  else if (kind === 'embers') emitters.push({ x, y: -6, z, kind: 'embers', rate: 30, spread: 16 });
   else if (kind === 'chains') { for (const sx of [-5, 5]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 30), MAT.rail); c.position.set(sx, 15, 0); c.rotation.x = 0.35 * Math.sign(sx); g.add(c); } }
 }
 
@@ -3175,12 +3357,12 @@ function reward(amount, why) {
   $('rewards').append(d);
   setTimeout(() => d.remove(), 2000);
 }
-function questTick(kind, slot, power) {
-  if (!power) return;
+function questTick(kind, slot, power, n = 1) {
+  if (!power || !POWERS[power]) return;
   const qs = questsFor(power), st = questState(power);
   qs.forEach((q, i) => {
     if (q.kind !== kind || (q.slot != null && q.slot !== slot) || st[i] >= q.goal) return;
-    st[i]++;
+    st[i] = Math.min(q.goal, st[i] + n);
     if (st[i] === q.goal) { reward(q.reward, `quest: ${q.text}`); banner('QUEST COMPLETE', PALETTE.green, 1.6, q.text); sound(660, 0.3, 'triangle', 1320, 0.1); }
   });
 }
@@ -3201,14 +3383,14 @@ function onEvent([kind, ...a]) {
       const [f0, f1, type] = SOUND_OF[ab.kind] ?? [500, 300, 'sine'];
       sound(f0, ab.ult ? 0.5 : 0.12, type, f1, id === me ? 0.07 : 0.025);
       if (ab.ult) { banner(ab.name.toUpperCase(), col, 1.1); if (id === me) shake = Math.max(shake, 0.25); noise(0.5, id === me ? 0.25 : 0.1, 900); }
-      if (id === me) questTick('use', code % 4, power);
+      if (id === me) { questTick('use', code % 4, power); if (ab.ult) contractTick('ult'); }
       break;
     }
     case 'hit': {
       const [tid, sid, dmg, code, x, y, z] = a;
       const { power } = code >= 0 ? decode(code) : {};
       burst(x, y, z, power ? css(powerColor(power)) : PALETTE.orange, Math.min(18, 4 + dmg / 3), 2.4, 0.6, 0.45);
-      if (sid === me && tid !== me) { hitmarkT = 0.15; sound(1300, 0.04, 'square', 900, 0.04); if (code >= 0) questTick('hit', code % 4, power); }
+      if (sid === me && tid !== me) { hitmarkT = 0.15; sound(1300, 0.04, 'square', 900, 0.04); if (code >= 0) { questTick('hit', code % 4, power); questTick('dmg', code % 4, power, dmg); } profile.stats.dmg += dmg; contractTick('dmg', dmg); }
       if (tid === me) { V.hurt = Math.min(0.7, V.hurt + dmg / 60); shake = Math.max(shake, Math.min(0.35, dmg / 70)); }
       break;
     }
@@ -3221,7 +3403,7 @@ function onEvent([kind, ...a]) {
       feed(kid ? `<b style="color:${kc}">${esc(nameOf(kid))}</b> <span class="dim">${how ? esc(how.ab.name) : '›'}</span> <b style="color:${tc}">${esc(nameOf(tid))}</b>` : `<b style="color:${tc}">${esc(nameOf(tid))}</b> <span class="dim">fell</span>`);
       killFx(kr?.kit?.look?.killfx, x, y, z, tc);
       noise(0.35, 0.18, 700);
-      if (kid === me && tid !== me) { reward(10, 'KO'); V.kills++; profile.stats.kills++; questTick('ko', null, P3(me)?.power ?? mySnapState()?.power); banner('KO', PALETTE.accent, 0.8, `${nameOf(tid)}`); }
+      if (kid === me && tid !== me) { reward(10, 'KO'); V.kills++; profile.stats.kills++; contractTick('ko'); questTick('ko', null, P3(me)?.power ?? mySnapState()?.power); banner('KO', PALETTE.accent, 0.8, `${nameOf(tid)}`); }
       if (tid === me) { profile.stats.deaths++; banner(V.mode === 'ffa' ? 'KNOCKED OUT' : 'ELIMINATED', PALETTE.red, 1.6, kid ? `by ${nameOf(kid)}` : ''); }
       break;
     }
@@ -3229,7 +3411,7 @@ function onEvent([kind, ...a]) {
       const [id, n] = a, st = STREAKS[n];
       if (!st) break;
       feed(`<b style="color:${colorFor(V.roster.get(id))}">${esc(nameOf(id))}</b> <span class="key">${st[0]}</span>`);
-      if (id === me) { reward(st[1], st[0].toLowerCase()); banner(st[0], PALETTE.yellow, 1.5); sound(523, 0.12, 'square', 1046, 0.08); }
+      if (id === me) { profile.stats.bestStreak = Math.max(profile.stats.bestStreak, n); contractTick('streak'); reward(st[1], st[0].toLowerCase()); banner(st[0], PALETTE.yellow, 1.5); sound(523, 0.12, 'square', 1046, 0.08); }
       break;
     }
     case 'beam': {
@@ -3289,7 +3471,7 @@ function onEvent([kind, ...a]) {
       const whyText = { secured: 'the point was secured', held: 'the point held', eliminated: 'all fighters down', time: 'time', draw: 'mutual destruction' }[why] ?? why;
       if (!team) { banner('ROUND DRAWN', PALETTE.yellow, 3, `${whyText} · replaying · ${sa} – ${sb}`); break; }
       banner(mine ? 'ROUND WON' : 'ROUND LOST', mine ? PALETTE.green : PALETTE.red, 3, `${whyText} · ${sa} – ${sb}`);
-      if (mine) reward(15, 'round won');
+      if (mine) { reward(15, 'round won'); profile.stats.rounds++; contractTick('round'); }
       sound(mine ? 523 : 220, 0.4, 'triangle', mine ? 1046 : 110, 0.1);
       break;
     }
@@ -3320,16 +3502,21 @@ function matchOver({ team, mvp, forfeit, stats, mode }) {
   const won = mode === 'ffa' ? team === myT : team === myT;
   const place = mode === 'ffa' ? [...stats].sort((a, b) => b.score - a.score).findIndex(s => s.id === V.you) + 1 : 0;
   profile.stats.matches++;
+  if (profile.stats[mode] != null) profile.stats[mode]++;
   // joined at the very end of someone else's match: a share of the played reward, no win bonuses
   const FULL = 60, part = Math.min(1, (V.fought ?? FULL) / FULL), late = part < 1 && !forfeit;
   reward(Math.round(25 * part), late ? 'joined late' : 'match played');
   if (!late) {
-    if (won) { reward(60, mode === 'ffa' ? 'first place' : 'match won'); profile.stats.wins++; }
+    if (won) { reward(60, mode === 'ffa' ? 'first place' : 'match won'); profile.stats.wins++; if (profile.stats[mode + 'Wins'] != null) profile.stats[mode + 'Wins']++; contractTick('win:' + mode); }
+    if (mode === 'ffa' && place && place <= 3) contractTick('top3');
     else if (mode === 'ffa' && place <= 3) reward(20, `place ${place}`);
     if (mvp === V.you) reward(30, 'MVP');
   }
   const hill = mine && mode === 'ffa' ? Math.floor((V.snap?.players.get(V.you)?.hillTime ?? 0)) : 0;
-  if (hill) reward(hill * 2, 'hill time');
+  if (hill) { reward(hill * 2, 'hill time'); profile.stats.hill += hill; contractTick('hill', hill); }
+  if (!late) contractTick('match');
+  const ready = MILESTONES.filter(m => !profile.milestones.includes(m[0]) && m[3](profile) >= m[4]).length;
+  if (ready) toast(`${ready} milestone${ready > 1 ? 's' : ''} ready to claim on the QUESTS tab`);
   saveProfile();
   // the results screen
   const total = V.earned.reduce((n, [, a]) => n + a, 0);
@@ -3479,7 +3666,7 @@ function checkLogs(me) {
     if (Math.hypot(m.position.x - me.x, m.position.z - me.z) < 1.6 && Math.abs(m.position.y - (me.y + 1)) < 1.8) {
       m.visible = false;
       const id = m.userData.id, [, from, title, body] = LORE.logs[id];
-      if (!profile.logs.includes(id)) { profile.logs.push(id); reward(50, 'log recovered'); saveProfile(); }
+      if (!profile.logs.includes(id)) { profile.logs.push(id); reward(50, 'log recovered'); contractTick('log'); saveProfile(); }
       const el = $('logfound');
       el.innerHTML = `<div class="key">LOG RECOVERED · ${profile.logs.length}/${LOG_IDS.length}</div><div class="dim">${esc(from)}</div><b>${esc(title)}</b><p style="margin:6px 0 0;white-space:pre-line">${esc(body)}</p>`;
       el.style.display = 'block';
@@ -3894,7 +4081,7 @@ function renderRooms() {
   const el = $('roomlist');
   if (!el) return;
   const rooms = NET.lobby?.rooms ?? [];
-  el.innerHTML = !NET.id ? `<div class="dim" style="font-size:12px">Connect (play online, or join/host) to see public rooms.</div>` : rooms.length ? rooms.map(r => `<button class="btn room" data-act="joincode" data-code="${r.code}"><span>${esc(r.name)}</span><span class="dim">${r.kind.toUpperCase()} · ${r.humans} players${r.bots ? ` + ${r.bots} cpu` : ''} · ${r.code}</span></button>`).join('') : '<div class="dim">No public rooms right now.</div>';
+  el.innerHTML = !NET.id ? `<div class="dim" style="font-size:12px">Connect (play online, or join/host) to see public rooms.</div>` : rooms.length ? rooms.map(r => `<button class="btn room" data-act="joincode" data-code="${r.code}"><span>${esc(r.name)}</span><span class="dim">${r.kind.toUpperCase()}${MAPS[r.map] ? ` · ${MAPS[r.map].name}` : ''} · ${r.humans} players${r.bots ? ` + ${r.bots} cpu` : ''} · ${r.code}</span></button>`).join('') : '<div class="dim">No public rooms right now.</div>';
   const nl = $('netline'); if (nl) nl.textContent = NET.id ? `${NET.lobby?.online ?? 0} online · ${NET.lobby?.playing ?? 0} fighting` : 'not connected';
 }
 function abilityHtml(n) {
@@ -3930,9 +4117,35 @@ function renderLoadout(el) {
       ${profile.dev ? `<div class="row" style="margin-top:8px"><span class="dim">WEAPON (V)</span> ${[null, ...Object.keys(WEAPONS)].map(w => `<button class="btn small ${profile.kit.weapon === w ? 'primary' : ''}" data-act="weapon" data-weapon="${w ?? ''}">${w ?? 'NONE'}</button>`).join('')}</div>${profile.kit.weapon ? `<p style="font-size:12px">${esc(WEAPONS[profile.kit.weapon].desc)}</p>` : ''}` : ''}</div>${isDev() ? '' : '-->'}`;
 }
 function renderQuests(el) {
+  const sub = LOBBY.questTab ?? 'contracts';
+  const claimable = MILESTONES.filter(m => !profile.milestones.includes(m[0]) && m[3](profile) >= m[4]).length;
+  const chipsHtml = `<div class="chips">${[['contracts', 'DAILY CONTRACTS'], ['powers', 'POWER QUESTS'], ['milestones', `MILESTONES${claimable ? ` · ${claimable} READY` : ''}`], ['career', 'CAREER']].map(([k, l]) => `<button data-act="questtab" data-q="${k}" class="${sub === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  if (sub === 'contracts') {
+    const st = dailyState(), cs = todaysContracts();
+    el.innerHTML = `<div class="ph">QUESTS</div>${chipsHtml}<p class="dim" style="font-size:12px;margin-top:0">Three contracts a day, the same for every fighter. New ones in <b>${hhmm(msUntilMidnight())}</b>. Practice and online both count.</p>` +
+      cs.map((c, i) => { const p = Math.min(st.prog[i], c.goal), done = p >= c.goal; return `<div class="box contract ${done ? 'done' : ''}" style="border-left-color:${PALETTE.yellow}"><div class="row" style="justify-content:space-between"><b class="${done ? 'done' : ''}">${done ? '✓ ' : ''}${esc(c.text)}</b><span class="dim"><span class="diamond"></span>${c.reward}</span></div><div class="dim" style="font-size:11px;margin-top:4px">${Math.floor(p).toLocaleString()} / ${c.goal.toLocaleString()}</div><div class="bar"><i style="width:${p / c.goal * 100}%;background:${PALETTE.yellow}"></i></div></div>`; }).join('');
+    return;
+  }
+  if (sub === 'milestones') {
+    el.innerHTML = `<div class="ph">QUESTS</div>${chipsHtml}<p class="dim" style="font-size:12px;margin-top:0">One-time rewards for how far you've come. ${profile.milestones.length}/${MILESTONES.length} claimed.</p><div class="grid">` +
+      MILESTONES.map(([id, name, text, f, goal, pay]) => { const got = profile.milestones.includes(id), v = Math.min(goal, f(profile)), ready = !got && v >= goal; return `<button class="item ms ${got ? 'owned equipped' : ''} ${ready ? 'ready' : ''}" data-act="claim" data-ms="${id}" ${ready ? '' : 'disabled'}><b>${esc(name)}</b><small>${esc(text)}</small><div class="bar"><i style="width:${v / goal * 100}%;background:${got ? PALETTE.green : PALETTE.yellow}"></i></div><small>${got ? 'CLAIMED' : ready ? `CLAIM <span class="diamond"></span>${pay}` : `${v}/${goal} · <span class="diamond"></span>${pay}`}</small></button>`; }).join('') + '</div>';
+    return;
+  }
+  if (sub === 'career') {
+    const S = profile.stats, pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+    const top = Object.entries(profile.play).filter(([k]) => POWERS[k]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const maxT = top[0]?.[1] || 1;
+    const tile = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+    el.innerHTML = `<div class="ph">QUESTS</div>${chipsHtml}
+      <div class="box"><div class="stats">${tile(S.matches, 'MATCHES')}${tile(S.wins, 'WINS')}${tile(pct(S.wins, S.matches), 'WIN RATE')}${tile(S.kills, 'KOS')}${tile(S.deaths ? (S.kills / S.deaths).toFixed(2) : S.kills, 'K / D')}${tile(S.bestStreak, 'BEST STREAK')}${tile(Math.round(S.dmg).toLocaleString(), 'DAMAGE')}${tile(S.rounds, 'ROUNDS WON')}${tile(`${Math.floor(S.hill / 60)}m ${S.hill % 60}s`, 'ON THE HILL')}${tile(S.chromeEarned.toLocaleString(), 'CHROME EARNED')}${tile(`${profile.logs.length}/${LOG_IDS.length}`, 'LOGS')}${tile(Object.values(profile.mastery).reduce((a, b) => a + (Number(b) || 0), 0), 'MASTERY LEVELS')}</div></div>
+      <div class="box"><div class="ph" style="margin:0 0 6px">BY MODE</div><table class="ctl"><tr class="dim"><td></td><td>PLAYED</td><td>WON</td><td>RATE</td></tr>${[['SIEGE', 'siege'], ['DUEL', 'duel'], ['ARENA', 'ffa']].map(([l, k]) => `<tr><td class="key">${l}</td><td>${S[k]}</td><td>${S[k + 'Wins']}</td><td>${pct(S[k + 'Wins'], S[k])}</td></tr>`).join('')}</table></div>
+      <div class="box"><div class="ph" style="margin:0 0 6px">MOST PLAYED</div>${top.length ? top.map(([k, v]) => `<div class="quest"><span style="color:${PCSS[k]}"><b>${k}</b></span> <span class="dim">${Math.floor(v / 60)} min · mastery ${profile.mastery[k] ?? 0}</span><div class="bar"><i style="width:${v / maxT * 100}%;background:${PCSS[k]}"></i></div></div>`).join('') : '<div class="dim">Play a match to start your record.</div>'}</div>
+      <p class="dim" style="font-size:11px">Per-mode records start counting from this update.</p>`;
+    return;
+  }
   const order = [...new Set([profile.kit.main, profile.kit.earth, profile.kit.tech, ...names('earth', devOn()), ...names('tech', devOn())])];
-  el.innerHTML = `<div class="ph">QUESTS</div><p class="dim" style="font-size:12px;margin-top:0">Every power has three quests built around its own abilities. They pay Chrome and count toward that power's mastery.</p>` +
-    order.map(n => { const qs = questsFor(n), st = questState(n); return `<div class="box" style="border-left-color:${PCSS[n]}"><b style="color:${PCSS[n]}">${n}</b> <span class="dim" style="font-size:11px">${questsDone(n)}/3 · mastery ${profile.mastery[n] ?? 0} · ${Math.floor((profile.play[n] ?? 0) / 60)} min</span>${qs.map((q, i) => `<div class="quest"><span class="${st[i] >= q.goal ? 'done' : ''}">${st[i] >= q.goal ? '✓ ' : ''}${esc(q.text)}</span> <span class="dim">${Math.min(st[i], q.goal)}/${q.goal} · <span class="diamond"></span>${q.reward}</span><div class="bar"><i style="width:${Math.min(1, st[i] / q.goal) * 100}%;background:${PCSS[n]}"></i></div></div>`).join('')}</div>`; }).join('');
+  el.innerHTML = `<div class="ph">QUESTS</div>${chipsHtml}<p class="dim" style="font-size:12px;margin-top:0">Every power has five quests built around its own abilities. They pay Chrome and count toward that power's mastery.</p>` +
+    order.map(n => { const qs = questsFor(n), st = questState(n); return `<div class="box" style="border-left-color:${PCSS[n]}"><b style="color:${PCSS[n]}">${n}</b> <span class="dim" style="font-size:11px">${questsDone(n)}/${QN} · mastery ${profile.mastery[n] ?? 0} · ${Math.floor((profile.play[n] ?? 0) / 60)} min</span>${qs.map((q, i) => `<div class="quest"><span class="${st[i] >= q.goal ? 'done' : ''}">${st[i] >= q.goal ? '✓ ' : ''}${esc(q.text)}</span> <span class="dim">${Math.min(st[i], q.goal)}/${q.goal} · <span class="diamond"></span>${q.reward}</span><div class="bar"><i style="width:${Math.min(1, st[i] / q.goal) * 100}%;background:${PCSS[n]}"></i></div></div>`).join('')}</div>`; }).join('');
 }
 function swatch(it) {
   if (it.cat === 'banner') { const [a, b] = it.col.map(k => PALETTE[k]); return `<div class="sw" style="background:linear-gradient(100deg,${a},${b})"></div>`; }
@@ -3943,18 +4156,36 @@ function swatch(it) {
   return `<div class="sw" style="background:${it.col ? css(colorOf(it.col)) : 'transparent'};${it.col ? '' : 'border:1px dashed currentColor'}"></div>`;
 }
 function itemLocked(it) { return it.mastery && (profile.mastery[it.power] ?? 0) < it.mastery; }
+const FEATURE_OFF = 0.3;
+function featuredToday() {
+  const r = daySeed(dayKey(), 7), pool = ITEMS.filter(i => i.price > 0 && i.cat !== 'skin'), out = [];
+  while (out.length < 4 && pool.length) { const it = pool.splice(Math.floor(r() * pool.length), 1)[0]; if (!out.some(o => o.cat === it.cat)) out.push(it); }
+  return out;
+}
+const priceOf = it => featuredToday().includes(it) ? Math.round(it.price * (1 - FEATURE_OFF) / 5) * 5 : it.price;
+const CAT_NAME = Object.fromEntries(SHOP_CATS);
+function itemButton(it, showCat = false) {
+  const own = profile.owned.has(it.id), eq = equipped(it), p = priceOf(it), sale = p !== it.price;
+  return `<button class="item ${own ? 'owned' : ''} ${eq ? 'equipped' : ''} ${sale && !own ? 'sale' : ''}" data-act="buy" data-item="${it.id}">${swatch(it)}<b>${esc(it.name)}</b>${showCat ? `<small class="dim" style="display:block;letter-spacing:0.12em">${CAT_NAME[it.cat]}</small>` : ''}<small>${eq ? 'EQUIPPED' : own ? 'OWNED · equip' : itemLocked(it) ? `MASTERY ${it.mastery} ${it.power}` : sale ? `<s class="dim">${it.price}</s> <span class="diamond"></span>${p}` : `<span class="diamond"></span>${p}`}</small></button>`;
+}
 function renderShop(el) {
   const items = ITEMS.filter(i => i.cat === LOBBY.shopCat && i.price > 0);
   el.innerHTML = `<div class="ph">SHOP · <span class="diamond"></span>${profile.chrome.toLocaleString()}</div>
     <div class="chips">${SHOP_CATS.filter(([c]) => ITEMS.some(i => i.cat === c && i.price > 0)).map(([c, l]) => `<button data-act="shopcat" data-cat="${c}" class="${LOBBY.shopCat === c ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <div class="grid">${items.map(it => { const own = profile.owned.has(it.id), eq = equipped(it); return `<button class="item ${own ? 'owned' : ''} ${eq ? 'equipped' : ''}" data-act="buy" data-item="${it.id}">${swatch(it)}<b>${esc(it.name)}</b><small>${eq ? 'EQUIPPED' : own ? 'OWNED · equip' : itemLocked(it) ? `MASTERY ${it.mastery} ${it.power}` : `<span class="diamond"></span>${it.price}`}</small></button>`; }).join('')}</div>
+    <div class="box featured"><div class="row" style="justify-content:space-between"><b style="color:${PALETTE.yellow};letter-spacing:0.14em">TODAY'S MARKET · ${Math.round(FEATURE_OFF * 100)}% OFF</b><span class="dim" style="font-size:11px">new stock in ${hhmm(msUntilMidnight())}</span></div>
+      <div class="grid" style="margin-top:8px">${featuredToday().map(it => itemButton(it, true)).join('')}</div></div>
+    <div class="grid">${items.map(it => itemButton(it)).join('')}</div>
     <p class="dim" style="font-size:11px">Chrome comes from KOs, rounds, wins, killstreaks, holding the hill, quests and recovered logs.</p>`;
 }
 function equipped(it) { return it.cat === 'skin' ? profile.skins[it.power] === it.id : profile.equip[it.cat] === it.id; }
 function renderLocker(el) {
   const cats = SHOP_CATS.filter(([c]) => c !== 'skin');
   const items = ITEMS.filter(i => i.cat === LOBBY.lockerCat && profile.owned.has(i.id));
+  const OUTFIT_KEYS = ['hair', 'hairColor', 'hat', 'acc', 'shirt', 'jacket', 'hoodie', 'pants', 'cape', 'pet', 'body'];
+  LOBBY.outfitKeys = OUTFIT_KEYS;
   el.innerHTML = `<div class="ph">LOCKER · CUSTOMIZE</div>
+    <div class="box"><div class="row"><b>OUTFITS</b>${profile.outfits.map((o, i) => `<span class="outfit"><button class="btn small ${o ? 'primary' : ''}" data-act="wear" data-slot="${i}" ${o ? '' : 'disabled'}>${o ? `WEAR ${i + 1}` : `EMPTY ${i + 1}`}</button><button class="btn small" data-act="saveoutfit" data-slot="${i}" title="Save your current look here">SAVE</button></span>`).join('')}<button class="btn small" data-act="shuffle">SHUFFLE</button></div>
+      <div class="dim" style="font-size:11px;margin-top:6px">Save up to three looks and switch between them. Shuffle dresses you in a random mix of what you own.</div></div>
     <div class="chips">${cats.map(([c, l]) => `<button data-act="lockcat" data-cat="${c}" class="${LOBBY.lockerCat === c ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="grid">${items.map(it => `<button class="item owned ${equipped(it) ? 'equipped' : ''}" data-act="equip" data-item="${it.id}">${swatch(it)}<b>${esc(it.name)}</b><small>${equipped(it) ? 'EQUIPPED' : 'equip'}</small></button>`).join('')}</div>
     <p class="dim" style="font-size:12px">${ITEMS.filter(i => i.cat === LOBBY.lockerCat && !profile.owned.has(i.id)).length} more in the shop. Your look is what everyone sees online.</p>`;
@@ -3978,6 +4209,8 @@ const CONTROLS = [['W A S D', 'Move'], ['Mouse', 'Aim (click the game to capture
 function renderControls(el) {
   el.innerHTML = `<div class="ph">CONTROLS</div><div class="box"><table class="ctl">${CONTROLS.map(([k, v]) => `<tr><td class="key">${k}</td><td>${v}</td></tr>`).join('')}</table></div>
     <div class="box"><div class="row"><b>MUSIC</b> ${[0, 0.25, 0.5, 0.75, 1].map(v => `<button class="btn small ${profile.music === v ? 'primary' : ''}" data-act="music" data-vol="${v}">${v ? Math.round(v * 100) + '%' : 'OFF'}</button>`).join('')} <span class="dim" style="font-size:11px">every menu has its own track · M mutes all sound</span></div></div>
+    <div class="box"><div class="row"><b>FIELD OF VIEW</b> ${[60, 68, 76, 84, 92].map(v => `<button class="btn small ${profile.fov === v ? 'primary' : ''}" data-act="fov" data-fov="${v}">${v}°</button>`).join('')}</div>
+      <div class="row" style="margin-top:8px"><b>SCREEN SHAKE</b> <button class="btn small" data-act="toggle" data-key="shakeOn">${profile.shakeOn ? 'ON' : 'OFF'}</button> <b>GLOW</b> <button class="btn small" data-act="toggle" data-key="bloomOn">${profile.bloomOn ? 'ON' : 'OFF'}</button> <span class="dim" style="font-size:11px">turn glow off if the game runs slowly · it only shows in dark themes</span></div></div>
     <div class="box"><div class="row"><b>MOUSE SENSITIVITY</b> ${[0.5, 0.75, 1, 1.5, 2].map(s => `<button class="btn small ${(profile.sens ?? 1) === s ? 'primary' : ''}" data-act="sens" data-sens="${s}">${s}×</button>`).join('')}</div></div>
     <div class="box" style="font-size:12.5px;line-height:1.5">Counters: a power hits what it beats for 1.25× and takes 0.8× back from what beats it. Lightning and Storm fry implants (1.25×). Ultimates charge from damage dealt. Soaked targets freeze when hit by ice. Fall off the edge and you're out.</div>`;
 }
@@ -4021,14 +4254,31 @@ function act(el) {
       const it = ITEM[el.dataset.item];
       if (profile.owned.has(it.id)) { equip(it); break; }
       if (itemLocked(it)) { toast(`Needs ${it.power} mastery ${it.mastery}.`); break; }
-      if (profile.chrome < it.price) { toast(`Not enough Chrome: ${it.price - profile.chrome} more.`); sound(150, 0.15, 'square', 100, 0.05); break; }
-      profile.chrome -= it.price; profile.owned.add(it.id); equip(it);
+      const cost = priceOf(it);
+      if (profile.chrome < cost) { toast(`Not enough Chrome: ${cost - profile.chrome} more.`); sound(150, 0.15, 'square', 100, 0.05); break; }
+      profile.chrome -= cost; profile.owned.add(it.id); equip(it);
       toast(`Bought ${it.name}`); sound(880, 0.2, 'triangle', 1760, 0.08);
       break;
     }
     case 'equip': equip(ITEM[el.dataset.item]); break;
     case 'archive': LOBBY.archive = el.dataset.arch; break;
     case 'sens': profile.sens = Number(el.dataset.sens); saveProfile(); break;
+    case 'fov': profile.fov = Number(el.dataset.fov); camera.fov = profile.fov; camera.updateProjectionMatrix(); saveProfile(); break;
+    case 'toggle': profile[el.dataset.key] = !profile[el.dataset.key]; saveProfile(); break;
+    case 'questtab': LOBBY.questTab = el.dataset.q; break;
+    case 'claim': {
+      const m = MILESTONES.find(x => x[0] === el.dataset.ms);
+      if (!m || profile.milestones.includes(m[0]) || m[3](profile) < m[4]) break;
+      profile.milestones.push(m[0]); profile.chrome += m[5]; profile.stats.chromeEarned += m[5]; saveProfile();
+      toast(`${m[1]}: +${m[5]} Chrome`); sound(784, 0.35, 'triangle', 1568, 0.1);
+      break;
+    }
+    case 'saveoutfit': { const i = Number(el.dataset.slot); profile.outfits[i] = Object.fromEntries(LOBBY.outfitKeys.map(k => [k, profile.equip[k]])); saveProfile(); toast(`Outfit ${i + 1} saved`); break; }
+    case 'wear': { const o = profile.outfits[Number(el.dataset.slot)]; if (!o) break; for (const k of LOBBY.outfitKeys) if (o[k] && profile.owned.has(o[k])) profile.equip[k] = o[k]; syncKit(); break; }
+    case 'shuffle': {
+      for (const k of LOBBY.outfitKeys) { const own = ITEMS.filter(i => i.cat === k && profile.owned.has(i.id)); if (own.length) profile.equip[k] = own[Math.floor(Math.random() * own.length)].id; }
+      syncKit(); break;
+    }
     case 'music': profile.music = Number(el.dataset.vol); saveProfile(); break;
     case 'login': case 'register': {
       const user = $('userfield')?.value ?? '', pass = $('passfield')?.value ?? '', devkey = $('devkeyfield')?.value || undefined;
@@ -4155,7 +4405,7 @@ function build() {
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 80 });
   sun.shadow.camera.updateProjectionMatrix();
-  camera.far = 600; camera.fov = 68; camera.updateProjectionMatrix();
+  camera.far = 600; camera.fov = profile.fov; camera.updateProjectionMatrix();
   showAv = makeAvatar();
   showroom.add(showAv.g);
   refreshShowroom();
@@ -4189,6 +4439,9 @@ function draw(dt) {
   for (const e of emitters) if (Math.random() < dt * e.rate) {
     if (e.kind === 'fire') emit(e.x + rnd(), e.y, e.z + rnd(), Math.random() < 0.5 ? PALETTE.orange : PALETTE.yellow, rnd() * 0.5, 2 + Math.random() * 2, rnd() * 0.5, 0.9, -0.5);
     if (e.kind === 'sparks') emit(e.x + rnd(), e.y, e.z + rnd(), PALETTE.yellow, rnd() * 4, Math.random() * 3, rnd() * 4, 0.7, 9);
+    if (e.kind === 'data') emit(e.x + rnd() * 0.6, e.y, e.z + rnd() * 0.6, PALETTE.cyan, rnd() * 0.3, 2.5 + Math.random() * 2, rnd() * 0.3, 1.4, 0);
+    if (e.kind === 'rain') emit(e.x + rnd() * e.spread * 2, e.y, e.z + rnd() * e.spread * 2, PALETTE.blue, 0, -9, 0, 1, 0);
+    if (e.kind === 'embers') emit(e.x + rnd() * e.spread * 2, e.y, e.z + rnd() * e.spread * 2.6, Math.random() < 0.5 ? PALETTE.orange : PALETTE.red, rnd() * 0.5, 3 + Math.random() * 3, rnd() * 0.5, 2.4, -0.3);
   }
   for (const m of logMeshes) { m.rotation.y += dt * 1.5; m.position.y = m.userData.baseY + Math.sin(t * 2 + m.position.x) * 0.15; }
   const inLobby = state === 'title' || (state === 'help' && !cfg.started) || !cfg.started;
@@ -4318,10 +4571,10 @@ function frame() {
   if (typeof draw === 'function') draw(dt, _accumulator / STEP);
   $('score').textContent = formatScore(score);
   shake = Math.max(0, shake - dt);
-  const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
+  const shk = profile.shakeOn === false ? 0 : shake, shakeX = (Math.random() - 0.5) * shk, shakeY = (Math.random() - 0.5) * shk;
   camera.position.x += shakeX;
   camera.position.y += shakeY;
-  if (composer) composer.render(); else renderer.render(scene, camera);
+  if (composer && profile.bloomOn !== false) composer.render(); else renderer.render(scene, camera);
   camera.position.x -= shakeX;
   camera.position.y -= shakeY;
 }
