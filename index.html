@@ -2200,6 +2200,13 @@ const LOG_IDS = Object.keys(LORE.logs);
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.5.3', date: '2026-12-06', title: 'Developer progression', notes: [
+    'String and Devastation each get two signature skins: Gossamer and Red Thread, Paradox and Zero Hour (mastery 2 and 5).',
+    'The developer weapons now level up: Cyber Blade and Shapeshifter have mastery, five quests each and four skins each, under Developer Mode in the Loadout.',
+    'Weapon skins colour the blade, its slashes and the Shapeshifter flash for everyone in the match.',
+    'Blade hits and KOs are credited to the Cyber Blade in the kill feed and in quests.',
+    'Developer-only skins no longer show in the shop for players who cannot use them.',
+  ] },
   { v: '0.5.2', date: '2026-12-06', title: 'The year 2100', notes: [
     'Lore update: the game is set in 2100, twenty years after the cyber-society of 2050 to 2080 collapsed in the Corporate Wars.',
     'New Archive entries: The Year 2100, The Corporate Wars and The Choice. The Lattice, the Cinder Protocol, the Earthbound, the Augmented and Director Kask are rewritten to match.',

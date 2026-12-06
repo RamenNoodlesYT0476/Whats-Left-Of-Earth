@@ -6,6 +6,14 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.5.3 · Developer progression (2026-12-06)
+
+- String and Devastation each get two signature skins: Gossamer and Red Thread, Paradox and Zero Hour (mastery 2 and 5).
+- The developer weapons now level up: Cyber Blade and Shapeshifter have mastery, five quests each and four skins each, under Developer Mode in the Loadout.
+- Weapon skins colour the blade, its slashes and the Shapeshifter flash for everyone in the match.
+- Blade hits and KOs are credited to the Cyber Blade in the kill feed and in quests.
+- Developer-only skins no longer show in the shop for players who cannot use them.
+
 ### v0.5.2 · The year 2100 (2026-12-06)
 
 - Lore update: the game is set in 2100, twenty years after the cyber-society of 2050 to 2080 collapsed in the Corporate Wars.
@@ -94,7 +102,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 07:02 | 0.5.2 | this update | v0.5.2 follow-up: index.html | index.html |
+| 2026-12-06 07:04 | 0.5.3 | this update | v0.5.3: Developer progression | index.html |
+| 2026-12-06 07:02 | 0.5.2 | `1a8c7d1` | v0.5.2 follow-up: index.html | index.html |
 | 2026-12-06 07:01 | 0.5.2 | `2129a41` | v0.5.2 follow-up: index.html | index.html |
 | 2026-12-06 06:52 | 0.5.2 | `6f25921` | v0.5.2 follow-up: index.html | index.html |
 | 2026-12-06 06:50 | 0.5.2 | `6dc8dc8` | v0.5.2 follow-up: index.html | index.html |
