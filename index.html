@@ -1,0 +1,2708 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whats Left of Earth</title>
+<meta name="description" content="Elemental duels in the ruins the machines left behind · online duels and arena">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); font-family: ui-monospace, "JetBrainsMono Nerd Font", monospace; }
+  canvas { display: block; }
+  #hud { position: fixed; inset: 14px 20px auto 20px; display: flex; justify-content: space-between; align-items: flex-start; font-size: 16px; pointer-events: none; }
+  .screen { position: fixed; inset: 0; display: none; place-items: center; text-align: center; pointer-events: none; background: color-mix(in srgb, var(--background) 45%, transparent); }
+  .screen.show { display: grid; }
+  .screen > div { max-height: 94vh; overflow-y: auto; box-sizing: border-box; padding: 28px 44px; border-radius: 14px; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); max-width: 760px; }
+  .screen button, .screen [data-click] { pointer-events: auto; }
+  .screen h1 { margin: 0 0 16px; font-size: 64px; letter-spacing: 4px; color: var(--accent); }
+  .screen p { margin: 8px 0; font-size: 18px; }
+  .key { color: var(--accent); }
+  .dim { color: color-mix(in srgb, var(--foreground) 55%, var(--background)); }
+  #help table { margin: 12px auto; border-spacing: 20px 6px; font-size: 17px; text-align: left; }
+  .pl { width: 300px; padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--background) 72%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent); }
+  .pl.right { text-align: right; }
+  .nm { display: flex; justify-content: space-between; font-size: 17px; margin-bottom: 6px; }
+  .pl.right .nm { flex-direction: row-reverse; }
+  .who { font-weight: bold; }
+  .bar { height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--foreground) 14%, transparent); overflow: hidden; margin: 4px 0; }
+  .bar.en { height: 6px; }
+  .bar i { display: block; height: 100%; width: 100%; transition: width 0.12s; }
+  .pl.right .bar i { margin-left: auto; }
+  .hint { font-size: 13px; margin-top: 4px; }
+  .pips { margin-top: 6px; font-size: 13px; letter-spacing: 2px; }
+  .pip { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin: 0 2px; border: 2px solid currentColor; vertical-align: middle; }
+  .pip.on { background: currentColor; }
+  .mid { text-align: center; padding-top: 4px; }
+  #roundinfo { font-size: 22px; letter-spacing: 3px; }
+  #zoneinfo { font-size: 14px; min-height: 18px; color: var(--red); }
+  #banner { position: fixed; left: 0; right: 0; top: 38%; text-align: center; font-size: 60px; letter-spacing: 6px; font-weight: bold; color: var(--accent); pointer-events: none; opacity: 0; text-shadow: 0 0 24px color-mix(in srgb, var(--background) 80%, transparent); }
+  .tag { position: fixed; transform: translate(-50%, -100%); font-size: 14px; font-weight: bold; padding: 1px 7px; border-radius: 6px; pointer-events: none; background: color-mix(in srgb, var(--background) 70%, transparent); }
+  .wheel b { font-weight: bold; }
+  .screen input { pointer-events: auto; font: inherit; font-size: 16px; color: var(--foreground); background: color-mix(in srgb, var(--foreground) 8%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 25%, transparent); border-radius: 6px; padding: 3px 8px; width: 170px; }
+  .screen button { font: inherit; font-size: 16px; color: var(--foreground); background: color-mix(in srgb, var(--accent) 16%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 8px; padding: 6px 14px; margin: 4px; cursor: pointer; }
+  .screen button b { color: var(--accent); }
+  #netstatus { min-height: 22px; }
+  #roomlist { max-height: 168px; overflow-y: auto; pointer-events: auto; margin: 10px 0; }
+  #roomlist .room { display: flex; justify-content: space-between; width: 100%; margin: 3px 0; padding: 5px 12px; background: color-mix(in srgb, var(--foreground) 6%, transparent); border-color: color-mix(in srgb, var(--foreground) 18%, transparent); }
+  #roomlist .room.sel { background: color-mix(in srgb, var(--accent) 22%, transparent); border-color: var(--accent); }
+  #roomlist .room .dim { margin-left: 16px; }
+  /* touch: a stick on the left, actions on the right; buttons press the same keys as the keyboard */
+  canvas, #touch { touch-action: none; }
+  #touch { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
+  #stick { position: fixed; left: 28px; bottom: 28px; width: 150px; height: 150px; border-radius: 50%; pointer-events: auto; background: color-mix(in srgb, var(--foreground) 8%, transparent); border: 2px solid color-mix(in srgb, var(--foreground) 22%, transparent); }
+  #knob { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px 0 0 -31px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 45%, transparent); }
+  #tbtns { position: fixed; right: 20px; bottom: 20px; display: grid; grid-template-columns: repeat(3, 76px); gap: 10px; pointer-events: auto; direction: rtl; }
+  #tbtns button, #tpause { direction: ltr; height: 76px; border-radius: 50%; font: inherit; font-size: 12px; font-weight: bold; color: var(--foreground); background: color-mix(in srgb, var(--background) 60%, transparent); border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); user-select: none; -webkit-user-select: none; }
+  #tbtns button.big { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+  #tbtns button:active, #tbtns button.down { background: color-mix(in srgb, var(--accent) 60%, transparent); }
+  #tpause { position: fixed; top: 50%; right: 14px; width: 54px; height: 54px; pointer-events: auto; }
+  .menu button { font-size: 15px; }
+  @media (max-width: 820px), (max-height: 520px) {
+    #hud { inset: 6px 8px auto 8px; font-size: 12px; }
+    .pl { width: 38vw; padding: 5px 8px; }
+    .nm { font-size: 13px; }
+    .hint, .pips { display: none; }
+    .ld { font-size: 9px; padding: 0 3px; }
+    #roundinfo { font-size: 15px; }
+    .screen h1 { font-size: 30px !important; margin-bottom: 8px; }
+    .screen p { font-size: 14px; margin: 5px 0; }
+    .screen > div { padding: 14px 16px; max-width: 94vw; }
+    #kitgrid { grid-template-columns: repeat(3, 1fr); }
+    #board, #feed { font-size: 11px; width: auto; }
+    #banner { font-size: 36px; }
+    #stick { width: 120px; height: 120px; left: 18px; bottom: 18px; }
+    #tbtns { grid-template-columns: repeat(3, 62px); gap: 8px; }
+    #tbtns button { height: 62px; }
+  }
+  #veil { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s; background: radial-gradient(ellipse at center, transparent 45%, color-mix(in srgb, var(--magenta) 40%, transparent) 100%); }
+  .load { display: flex; gap: 4px; margin: 4px 0 2px; }
+  .pl.right .load { justify-content: flex-end; }
+  .ld { font-size: 11px; padding: 1px 5px; border-radius: 4px; color: var(--pc); border: 1px solid color-mix(in srgb, var(--pc) 35%, transparent); opacity: 0.65; }
+  .ld.on { opacity: 1; background: color-mix(in srgb, var(--pc) 22%, transparent); border-color: var(--pc); font-weight: bold; }
+  .st { font-size: 12px; min-height: 15px; color: var(--accent); letter-spacing: 1px; }
+  #kitgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; pointer-events: auto; }
+  #kitgrid .pw { display: flex; flex-direction: column; align-items: center; margin: 0; padding: 6px 4px; color: var(--pc); background: color-mix(in srgb, var(--pc) 6%, transparent); border-color: color-mix(in srgb, var(--pc) 30%, transparent); }
+  #kitgrid .pw b { color: var(--pc); }
+  .screen { z-index: 5; }
+  #kitgrid .pw span { font-size: 11px; color: color-mix(in srgb, var(--foreground) 60%, var(--background)); }
+  #kitgrid .pw.on { background: color-mix(in srgb, var(--pc) 26%, transparent); border-color: var(--pc); }
+  #kitgrid .pw.cur { outline: 2px solid var(--foreground); outline-offset: 1px; }
+  #kitdesc { min-height: 46px; font-size: 16px; }
+  #netcode { width: 70px; text-transform: uppercase; letter-spacing: 3px; text-align: center; }
+  #board { position: fixed; right: 20px; bottom: 20px; width: 230px; font-size: 14px; pointer-events: none; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--background) 72%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent); }
+  #board div { display: flex; justify-content: space-between; padding: 1px 0; }
+  #board .me { font-weight: bold; }
+  #feed { position: fixed; left: 20px; bottom: 20px; font-size: 14px; pointer-events: none; }
+  #feed div { padding: 2px 8px; margin: 2px 0; border-radius: 6px; background: color-mix(in srgb, var(--background) 70%, transparent); }
+</style>
+<!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
+     three.min.js beside the games, since a page opened from a file can load a
+     script next to it but not a module. -->
+<script src="../three.min.js"></script>
+</head>
+<body>
+<div id="hud">
+  <div class="pl" id="hud1">
+    <div class="nm"><span class="who" id="who1">P1</span><span id="el1">FIRE</span></div>
+    <div class="bar hp"><i id="hp1"></i></div>
+    <div class="bar en"><i id="en1"></i></div>
+    <div class="load" id="load1"></div>
+    <div class="hint dim" id="hint1"></div>
+    <div class="st" id="st1"></div>
+    <div class="pips" id="pips1"></div>
+  </div>
+  <div class="mid">
+    <div id="roundinfo">WHATS LEFT OF EARTH</div>
+    <div id="zoneinfo"></div>
+    <div class="dim" id="scoreline">STREAK <span id="score">0</span> · BEST <span id="best">—</span></div>
+    <div class="dim" id="netline" hidden></div>
+  </div>
+  <div class="pl right" id="hud2">
+    <div class="nm"><span class="who" id="who2">SENTINEL</span><span id="el2">VOLT</span></div>
+    <div class="bar hp"><i id="hp2"></i></div>
+    <div class="bar en"><i id="en2"></i></div>
+    <div class="load" id="load2"></div>
+    <div class="hint dim" id="hint2"></div>
+    <div class="st" id="st2"></div>
+    <div class="pips" id="pips2"></div>
+  </div>
+</div>
+<div id="banner"></div>
+<div id="veil"></div>
+<div id="touch" hidden>
+  <div id="stick"><div id="knob"></div></div>
+  <div id="tbtns">
+    <button class="big" data-hold="KeyF">CAST</button>
+    <button data-k="KeyG">DASH</button>
+    <button data-k="KeyE">SWAP</button>
+    <button data-k="KeyV" id="tweapon">WEAPON</button>
+    <button data-k="KeyR" id="ttarget">TARGET</button>
+  </div>
+  <button id="tpause" data-k="Escape">II</button>
+</div>
+<div id="board" hidden></div>
+<div id="feed"></div>
+
+<div id="title" class="screen show"><div>
+  <h1 style="font-size: 52px; letter-spacing: 3px;">WHATS LEFT OF EARTH</h1>
+  <div id="titlemain">
+  <p class="dim">The machines outgrew us and burned the cities down. What's left: the earthbound, who pull the elements from the ground, and the augmented, who kept their implants.</p>
+  <p>Win 3 rounds. Swap powers to counter your rival — the right one hits for 1.5×.</p>
+  <p class="wheel" id="kitline"></p>
+  <p><span class="key">K</span> choose your path and kit</p>
+  <p><span class="key">1</span> vs the Sentinel (CPU) · <span class="key">2</span> two players · <span class="key">Space</span> <span id="modeline">vs CPU</span></p>
+  <p class="dim">P1: <span class="key">WASD</span> move · <span class="key">F</span> cast · <span class="key">G</span> dash · <span class="key">E</span> swap power</p>
+  <p class="dim">P2: <span class="key">Arrows</span> move · <span class="key">Enter</span> cast · <span class="key">R-Shift</span> dash · <span class="key">R-Ctrl</span> swap</p>
+  <p><span class="key">3</span> online — duel queue and free-for-all arena, across devices</p>
+  <p class="menu"><button data-k="Digit1">1 vs CPU</button><button data-k="Digit2">2 two players</button><button data-k="Digit3">3 online</button><button data-k="KeyK">K kit</button></p>
+  <p class="dim">? for all controls</p>
+  </div>
+  <div id="kitpanel" hidden>
+    <p class="key" id="kitwho">KIT</p>
+    <p><button data-kit="path"><b>T</b> path</button> <span id="kitpath"></span></p>
+    <div id="kitgrid"></div>
+    <p id="kitdesc"></p>
+    <p id="kitorder"></p>
+    <p id="kitweapon" hidden></p>
+    <p class="dim">Arrows move · Space add to your 4 (the oldest drops) · <b class="key">T</b> switch path<span id="kittab"> · <button data-kit="who"><b>Tab</b> other player</button></span> · <button data-kit="done"><b>K</b> done</button></p>
+    <p class="dim" id="kitdev"></p>
+  </div>
+  <div id="lobby" hidden>
+    <p>Name <input id="netname" maxlength="14" spellcheck="false" placeholder="your name"> &nbsp; Server <input id="nethost" spellcheck="false"></p>
+    <p id="netstatus" class="key"></p>
+    <p id="netcounts" class="dim"></p>
+    <div id="roomlist"></div>
+    <div id="hostpanel" hidden>
+      <p class="key">HOST A ROOM</p>
+      <p><button data-host="kind"><b>T</b> <span id="hostkind"></span></button><button data-host="public"><b>V</b> <span id="hostpublic"></span></button><button data-host="bots"><b>B</b> <span id="hostbots"></span></button></p>
+      <p><button data-host="create"><b>Enter</b> create room</button><button data-host="close"><b>C</b> back</button></p>
+    </div>
+    <div id="lobbymain">
+      <p><button data-net="duel"><b>D</b> duel queue</button><button data-net="ffa"><b>F</b> public FFA</button><button data-net="host"><b>H</b> host a room</button><button data-net="kit"><b>K</b> kit</button></p>
+      <p>Room code <input id="netcode" maxlength="4" spellcheck="false" placeholder="ABCD"> <button data-net="join"><b>J</b> join</button></p>
+    </div>
+    <p class="dim">Up / Down pick a room · Enter join · fight: WASD move · F cast · G dash · E swap · R target</p>
+    <p class="dim" id="hostline">Host it: <span class="key">node ~/Games/vibes/ashfall/server.mjs</span> — other devices open the address it prints</p>
+    <p class="dim"><span class="key">1</span> / <span class="key">2</span> local play · <span class="key">Esc</span> back to Game Vibes</p>
+  </div>
+</div></div>
+
+<div id="paused" class="screen"><div>
+  <h1>PAUSED</h1>
+  <p>Press <span class="key">Esc</span> to resume</p>
+  <p id="pauseonline" class="key" hidden>Online: the fight goes on without you · <span class="key">X</span> leave the match</p>
+  <p id="pauseroom" class="dim"></p>
+  <p class="menu"><button data-k="Escape">resume</button><button data-k="KeyX" id="pausex" hidden>leave match</button><button data-k="KeyQ" class="leave">Game Vibes</button></p>
+  <p class="leave">Press <span class="key">Q</span> to go back to Game Vibes</p>
+</div></div>
+
+<div id="over" class="screen"><div>
+  <h1 id="over-title">GAME OVER</h1>
+  <p id="over-detail"></p>
+  <p id="over-best" class="key"></p>
+  <p class="menu"><button data-k="Space">again</button><button data-k="Digit1">vs CPU</button><button data-k="Digit3">online</button><button data-k="KeyK">kit</button></p>
+  <p id="overkeys">Press <span class="key">Space</span> to play again · <span class="key">1</span> vs CPU · <span class="key">2</span> two players</p>
+</div></div>
+
+<div id="help" class="screen"><div>
+  <h1>CONTROLS</h1>
+  <table>
+    <tr><td class="key">W A S D</td><td>P1 move</td></tr>
+    <tr><td class="key">F / Space</td><td>P1 cast or strike (aims at your rival)</td></tr>
+    <tr><td class="key">G / L-Shift</td><td>P1 dash (dodges through spells)</td></tr>
+    <tr><td class="key">E</td><td>P1 swap to the next power in your kit</td></tr>
+    <tr><td class="key">Arrows</td><td>P2 move</td></tr>
+    <tr><td class="key">Enter / . / Num0</td><td>P2 cast</td></tr>
+    <tr><td class="key">R-Shift / , / Num1</td><td>P2 dash</td></tr>
+    <tr><td class="key">R-Ctrl / L / Num2</td><td>P2 swap power</td></tr>
+    <tr><td class="key">K</td><td>Choose path (Earthbound or Augmented) and 4 powers</td></tr>
+    <tr><td class="key">V / ' / right-click</td><td>Developer weapon (P1 / P2 / online), with developer mode on in the kit picker</td></tr>
+    <tr><td class="key">1 / 2 / 3</td><td>Start vs CPU / two players / online lobby</td></tr>
+    <tr><td class="key">D / F / C</td><td>Online: duel queue / public FFA / cancel</td></tr>
+    <tr><td class="key">H / J</td><td>Online: host a room / join one by its code</td></tr>
+    <tr><td class="key">Up / Down, Enter</td><td>Online: pick a public room and join it</td></tr>
+    <tr><td class="key">R / Tab / click</td><td>Online: next target</td></tr>
+    <tr><td class="key">X</td><td>Online, paused: leave the match</td></tr>
+    <tr><td class="key">Esc / P</td><td>Pause, resume, back to all games</td></tr>
+    <tr><td class="key">M</td><td>Sound on or off</td></tr>
+  </table>
+  <p class="dim">A counter hits for 1.5× and wins clashes; being countered cuts you to 0.6×. Earthbound: stand still to ground yourself. Augmented: +10% damage, but Lightning and Storm fry implants. Grab power cells; stay inside the meltdown ring.</p>
+  <p class="dim">Press any key to close</p>
+</div></div>
+
+<script type="module">
+
+// =============================================================================
+// SETTINGS — change these.
+// NAME namespaces saved data. PALETTE is the desktop's theme, which Game Vibes hands the game
+// as it opens; the colours written here only stand in without one, so leave them and take
+// every colour in the game from PALETTE.
+// =============================================================================
+const NAME = 'ashfall';
+const PALETTE = themed({
+  mode: 'dark',
+  background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
+  red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
+});
+const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
+const formatScore = value => Math.floor(value).toLocaleString();
+const KEY_REPEAT = false;                 // true: a held move key repeats, for cursors on boards and cards
+
+// =============================================================================
+// THE FRAME, PART ONE: what the game builds on. Keep it; change only ACTIONS, the camera,
+// the lights and the fog. The game may use: renderer, scene, camera, sun, fitCamera, saved,
+// FIXED_SEED, random, isHeld, wasPressed, pointer, wasClicked, pick, pickPlane, sound, noise,
+// score, best, state, shake, $. Names starting with _ are the frame's alone.
+// =============================================================================
+
+// omarchy-games-vibes-launch opens the game as index.html#palette=<the current theme as JSON>, and
+// `omarchy agent look page --theme` does the same for another theme. #seed=1 replays the same round.
+function launchParam(name) {
+  return new URLSearchParams(location.hash.slice(1)).get(name);
+}
+
+function themed(fallback) {
+  let current = {};
+  try { current = JSON.parse(launchParam('palette') ?? '{}'); } catch {}
+  const palette = { ...fallback };
+  for (const key of Object.keys(fallback)) {
+    const value = current[key];
+    if (key === 'mode' ? value === 'light' || value === 'dark' : /^#[0-9a-f]{6}$/i.test(value ?? '')) palette[key] = value;
+  }
+  return palette;
+}
+
+for (const [key, value] of Object.entries(PALETTE)) document.documentElement.style.setProperty(`--${key}`, value);
+
+// Saved data. Storage can fail or hold junk; the game must still run.
+const saved = {
+  get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {} },
+  remove(key) { try { localStorage.removeItem(`omarchy-game:${NAME}:${key}`); } catch {} },
+};
+
+// Seeded randomness, so #seed=1 plays the same round on every run.
+const FIXED_SEED = launchParam('seed') !== null;
+let _seed = Number(launchParam('seed') ?? Date.now()) >>> 0;
+function random() {
+  _seed = (_seed + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), _seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+// Without WebGL nothing can draw, so say so in the window rather than show a title screen that never starts.
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+} catch (error) {
+  for (const screen of document.querySelectorAll('.screen, #hud')) screen.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div class="screen show"><div><h1>NO 3D</h1><p>This game needs WebGL, and the browser could not start it on this computer.</p><p class="dim"></p></div></div>');
+  document.querySelector('.screen .dim').textContent = error.message;
+  throw error;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PALETTE.background);
+scene.fog = new THREE.Fog(PALETTE.background, 30, 70);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+
+// Lit this way, a MeshStandardMaterial shows close to its PALETTE colour in dark and light themes alike.
+const _light = PALETTE.mode === 'light';
+scene.add(new THREE.HemisphereLight('#ffffff', PALETTE.background, _light ? 0.7 : 0.9));
+const sun = new THREE.DirectionalLight('#ffffff', _light ? 1.2 : 1.5);
+sun.position.set(6, 15, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 50 });
+scene.add(sun);
+
+// Aim the camera down at a width × depth area around target, tilted from the horizontal, and back it
+// off until all four corners of the area are inside the window with a margin. Call it from resized().
+function fitCamera(width, depth, { tilt = 0.9, target = [0, 0, 0], margin = 0.9 } = {}) {
+  const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => new THREE.Vector3(target[0] + x * width / 2, target[1], target[2] + z * depth / 2));
+  const place = distance => {
+    camera.position.set(target[0], target[1] + distance * Math.sin(tilt), target[2] + distance * Math.cos(tilt));
+    camera.lookAt(...target);
+    camera.updateMatrixWorld();
+  };
+  const fits = () => corners.every(corner => {
+    if (corner.clone().applyMatrix4(camera.matrixWorldInverse).z >= 0) return false;   // behind the camera
+    const p = corner.clone().project(camera);
+    return Math.abs(p.x) <= margin && Math.abs(p.y) <= margin;
+  });
+  let near = 0.5, far = 1000;
+  for (let i = 0; i < 40; i++) {
+    const distance = (near + far) / 2;
+    place(distance);
+    if (fits()) far = distance; else near = distance;
+  }
+  place(far);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  if (typeof resized === 'function') resized();
+});
+
+// Keys. isHeld() is what is down now. wasPressed() is what went down since it was last asked: once per
+// frame for the screens, and once per simulation step inside update(), so a press is never lost or doubled.
+const ACTIONS = {
+  left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'],
+  action: ['Space', 'Enter'], pause: ['Escape', 'KeyP'], leave: ['KeyQ'], mute: ['KeyM'], help: ['Slash'],
+  p1left: ['KeyA'], p1right: ['KeyD'], p1up: ['KeyW'], p1down: ['KeyS'],
+  p1cast: ['KeyF', 'Space'], p1dash: ['KeyG', 'ShiftLeft'], p1swap: ['KeyE'],
+  p2left: ['ArrowLeft'], p2right: ['ArrowRight'], p2up: ['ArrowUp'], p2down: ['ArrowDown'],
+  p2cast: ['Enter', 'Period', 'Numpad0'], p2dash: ['ShiftRight', 'Comma', 'Numpad1'], p2swap: ['ControlRight', 'KeyL', 'Numpad2'],
+  p1weapon: ['KeyV'], p2weapon: ['Quote', 'Numpad3', 'Backslash'], oweapon: ['KeyV'],
+  ocast: ['KeyF', 'Space', 'Enter', 'Period'], odash: ['KeyG', 'ShiftLeft', 'ShiftRight', 'Comma'], oswap: ['KeyE', 'ControlRight', 'KeyL'], otarget: ['KeyR', 'Tab'],
+};
+const _held = new Set(), _pressed = new Set(), _stepPressed = new Set();
+let _inStep = false;
+const isHeld = action => ACTIONS[action].some(code => _held.has(code));
+const wasPressed = action => ACTIONS[action].some(code => (_inStep ? _stepPressed : _pressed).has(code));
+addEventListener('keydown', event => {
+  if (Object.values(ACTIONS).flat().includes(event.code)) event.preventDefault();
+  const moving = ['left', 'right', 'up', 'down'].some(action => ACTIONS[action].includes(event.code));
+  if (!event.repeat || (KEY_REPEAT && moving)) { _pressed.add(event.code); _stepPressed.add(event.code); }
+  _held.add(event.code);
+  _unlockSound();
+});
+addEventListener('keyup', event => _held.delete(event.code));
+addEventListener('blur', () => _held.clear());
+
+// The mouse, for games that want it. pointer.x/y run -1..1 across the window; wasClicked(button) works
+// like wasPressed (0 left, 1 middle, 2 right); pick(objects) is the nearest hit under the pointer, or null.
+const pointer = new THREE.Vector2(), _clicks = new Set(), _stepClicks = new Set(), _raycaster = new THREE.Raycaster();
+const wasClicked = (button = 0) => (_inStep ? _stepClicks : _clicks).has(button);
+renderer.domElement.addEventListener('pointermove', event => pointer.set(event.clientX / innerWidth * 2 - 1, -(event.clientY / innerHeight) * 2 + 1));
+renderer.domElement.addEventListener('pointerdown', event => { _clicks.add(event.button); _stepClicks.add(event.button); _unlockSound(); });
+renderer.domElement.addEventListener('contextmenu', event => event.preventDefault());
+document.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });  // a clicked button must not keep focus for Space
+function pick(objects) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.intersectObjects(objects, true)[0] ?? null;
+}
+function pickPlane(y = 0) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
+}
+
+// Sound, synthesized so the game stays one file. Browsers allow it only after a key press or click.
+let _audio = null, _muted = saved.get('muted', false);
+function _unlockSound() {
+  try { _audio ??= new AudioContext(); _audio.resume(); } catch {}
+}
+function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, osc = _audio.createOscillator(), gain = _audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t + seconds);
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  osc.connect(gain).connect(_audio.destination);
+  osc.start(t);
+  osc.stop(t + seconds);
+}
+// Noise for knocks, thuds, explosions and mechanical clicks: lower `tone` sounds duller.
+function noise(seconds = 0.15, volume = 0.2, tone = 2000) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, buffer = _audio.createBuffer(1, Math.ceil(_audio.sampleRate * seconds), _audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = _audio.createBufferSource(), filter = _audio.createBiquadFilter(), gain = _audio.createGain();
+  source.buffer = buffer;
+  filter.type = 'lowpass';
+  filter.frequency.value = tone;
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  source.connect(filter).connect(gain).connect(_audio.destination);
+  source.start(t);
+}
+
+const $ = id => document.getElementById(id);
+let state = 'title', score = 0, best = saved.get('best', null), shake = 0;
+let _helpFrom = 'title';
+
+// =============================================================================
+// THE GAME — replace this whole section with your game, keeping its shape:
+//   build()            once, at load: meshes, materials, lights, anything reused
+//   reset()            before every round: put everything back to the start
+//   update(dt)         every fixed step while playing: input, movement, rules
+//   draw(dt, alpha)    optional, every frame in every state: animation and effects that change no rules
+//   resized()          optional, at load and when the window changes: fit the camera
+//   screenInput(code)  optional, keys on the title and end screens; return true to keep a key from starting
+//   score              what the HUD shows; set it as the game goes
+//   random()           use instead of Math.random(), so #seed=1 plays the same round every time
+//   endRound(won, { title, detail })   call when the round is lost (false) or won (true)
+// =============================================================================
+// SIM-BEGIN — THE RULES. server.mjs reads this block out of this file and runs the very same code for
+// online fights, so local and online play can never disagree. Keep it plain JavaScript: no THREE, no
+// PALETTE, no DOM, no random() (an Arena is handed its own rand).
+const SIM = (() => {
+  const R = 14, MAX_HP = 120, FFA_CAP = 8, FFA_KILLS = 10, FFA_TIME = 240, FFA_MIN_FIGHTERS = 3;
+  const COVERS = [[-4.5, -4.5, 70], [4.5, 4.5, 70], [-4.5, 4.5, 70], [4.5, -4.5, 70], [0, 0, 130], [0, -9, 70], [0, 9, 70]];
+
+  // Every power a fighter can hold. EARTHBOUND fighters carry 4 elements, AUGMENTED fighters 4 implants,
+  // and each holds one at a time. `beats` lists what this power hits for 1.5× (and wins clashes against);
+  // the defender's own power beating yours cuts your hit to 0.6×. color: a PALETTE key, or [a, b, mix].
+  const POWERS = {
+    // --- the eight elements
+    FIRE:      { path: 'earth', group: 'element', color: 'orange', shape: 'orb', speed: 17, dmg: 13, cost: 18, cd: 0.36, radius: 0.45, burn: 2.2,
+                 beats: ['PLANT', 'ICE', 'BLIZZARD'], desc: 'sets them burning' },
+    WATER:     { path: 'earth', group: 'element', color: 'blue', shape: 'drop', speed: 18, dmg: 11, cost: 16, cd: 0.32, radius: 0.5, soak: 3.5, knock: 7,
+                 beats: ['FIRE', 'MAGMA', 'SAND'], desc: 'soaks: Ice freezes them, Lightning hits harder' },
+    PLANT:     { path: 'earth', group: 'element', color: 'green', shape: 'thorn', speed: 13, dmg: 14, cost: 22, cd: 0.5, radius: 0.55, root: 0.7, leech: 0.5,
+                 beats: ['WATER', 'QUAKE', 'SAND', 'MUD'], desc: 'roots them in place and heals you' },
+    SAND:      { path: 'earth', group: 'element', color: ['yellow', 'foreground', 0.35], shape: 'grain', speed: 21, dmg: 5, cost: 18, cd: 0.4, radius: 0.32, split: 3, spread: 0.2, slow: 0.8,
+                 beats: ['LIGHTNING', 'STORM', 'FIRE', 'BLITZ'], desc: 'a spray of three grains that slows' },
+    ICE:       { path: 'earth', group: 'element', color: ['cyan', 'foreground', 0.4], shape: 'shard', speed: 19, dmg: 10, cost: 16, cd: 0.32, radius: 0.42, slow: 1.5, freeze: 0.9,
+                 beats: ['PLANT', 'WIND', 'WATER'], desc: 'slows; freezes anyone soaked' },
+    QUAKE:     { path: 'earth', group: 'element', color: ['orange', 'muted', 0.55], shape: 'wave', speed: 10, dmg: 22, cost: 30, cd: 0.7, radius: 0.85, stun: 0.35, cover: 2.2, heavy: true, ground: true,
+                 beats: ['LIGHTNING', 'ICE', 'GORILLA', 'GLASS'], desc: 'a slow ground wave that stuns and wrecks cover' },
+    WIND:      { path: 'earth', group: 'element', color: ['cyan', 'foreground', 0.7], shape: 'gust', speed: 28, dmg: 7, cost: 12, cd: 0.22, radius: 0.42, knock: 13, deflect: true,
+                 beats: ['SAND', 'STEAM', 'PLANT'], desc: 'fast, shoves hard, blows light spells away' },
+    LIGHTNING: { path: 'earth', group: 'element', color: 'yellow', shape: 'bolt', speed: 34, dmg: 8, cost: 14, cd: 0.25, radius: 0.32, chain: 0.5, shock: true, zapsTech: true,
+                 beats: ['WATER', 'WIND'], desc: 'jumps to a second foe; fries every implant' },
+    // --- elements born of those
+    STEAM:     { path: 'earth', group: 'blend', of: 'Fire + Water', color: ['foreground', 'blue', 0.25], shape: 'cloud', speed: 9, dmg: 6, cost: 24, cd: 0.6, radius: 1.2, life: 1.5, pierce: 99, burn: 1.2, soak: 2, slow: 0.6,
+                 beats: ['ICE', 'BLIZZARD', 'PLANT'], desc: 'a scalding cloud that drifts through everyone' },
+    MAGMA:     { path: 'earth', group: 'blend', of: 'Fire + Quake', color: 'red', shape: 'magma', speed: 12, dmg: 18, cost: 30, cd: 0.7, radius: 0.6, burn: 2, pool: 3, heavy: true,
+                 beats: ['ICE', 'QUAKE', 'SAND', 'GORILLA'], desc: 'leaves a pool of molten rock where it lands' },
+    STORM:     { path: 'earth', group: 'blend', of: 'Wind + Lightning', color: 'magenta', shape: 'storm', speed: 22, dmg: 10, cost: 20, cd: 0.4, radius: 0.4, home: 2.5, chain: 0.4, shock: true, zapsTech: true,
+                 beats: ['WATER', 'WIND'], desc: 'a homing bolt that chains; fries implants' },
+    BLIZZARD:  { path: 'earth', group: 'blend', of: 'Ice + Wind', color: ['cyan', 'blue', 0.45], shape: 'shard', speed: 22, dmg: 6, cost: 20, cd: 0.45, radius: 0.34, split: 3, spread: 0.28, slow: 1.2, freeze: 0.7,
+                 beats: ['PLANT', 'WIND', 'STORM'], desc: 'a fan of ice shards; freezes the soaked' },
+    MUD:       { path: 'earth', group: 'blend', of: 'Water + Sand', color: ['orange', 'background', 0.5], shape: 'magma', speed: 14, dmg: 12, cost: 20, cd: 0.5, radius: 0.6, slow: 2.4, soak: 2,
+                 beats: ['LIGHTNING', 'BLITZ', 'PHANTOM'], desc: 'bogs them down for a long time' },
+    GLASS:     { path: 'earth', group: 'blend', of: 'Sand + Fire', color: ['foreground', 'cyan', 0.15], shape: 'shard', speed: 30, dmg: 12, cost: 20, cd: 0.45, radius: 0.3, pierce: 2,
+                 beats: ['WIND', 'SWARM', 'STEAM'], desc: 'a fast shard that cuts through two foes' },
+    // --- implants: speed, strength, versatility
+    BLITZ:     { path: 'tech', group: 'speed', color: ['green', 'foreground', 0.25], shape: 'needle', speed: 32, dmg: 5, cost: 7, cd: 0.12, radius: 0.3, move: 1.3, charges: 3, dashGap: 0.18, recharge: 1.1,
+                 beats: ['QUAKE', 'MAGMA', 'TITAN'], desc: 'three dashes back to back; needle volleys; runs fast' },
+    PHANTOM:   { path: 'tech', group: 'speed', color: ['magenta', 'foreground', 0.4], shape: 'smart', speed: 26, dmg: 9, cost: 14, cd: 0.3, radius: 0.36, move: 1.15, blink: 6, dashCd: 0.8, ghost: true,
+                 beats: ['GRAPPLE', 'SWARM', 'STEAM'], desc: 'dash is a blink; shots phase through cover' },
+    GORILLA:   { path: 'tech', group: 'strength', color: ['red', 'orange', 0.4], shape: 'fist', speed: 28, dmg: 20, cost: 16, cd: 0.45, radius: 0.75, life: 0.24, knock: 14, cover: 2.5, armor: 0.75, steady: true, move: 0.9, arms: 1.8,
+                 beats: ['WIND', 'SAND', 'BLITZ'], desc: 'arms stretch out for huge punches; tough, unshovable' },
+    TITAN:     { path: 'tech', group: 'strength', color: ['yellow', 'red', 0.45], shape: 'fist', nova: 4.6, dmg: 18, cost: 30, cd: 1.0, radius: 0, knock: 12, cover: 1.5, armor: 0.7, steady: true, move: 0.8, arms: 1.4,
+                 beats: ['GORILLA', 'ICE', 'PLANT'], desc: 'slams the ground: hits everyone close; heaviest armor' },
+    CHAMELEON: { path: 'tech', group: 'versatility', color: 'accent', shape: 'smart', speed: 19, dmg: 11, cost: 15, cd: 0.3, radius: 0.4, home: 2.5, adaptive: 1.25, barrier: 25,
+                 beats: ['PHANTOM'], desc: 'adapts: 1.25× against anything, never resisted; a regrowing barrier' },
+    GRAPPLE:   { path: 'tech', group: 'versatility', color: ['blue', 'foreground', 0.3], shape: 'hook', speed: 30, dmg: 8, cost: 20, cd: 0.8, radius: 0.4, life: 0.45, pull: 18, root: 0.4,
+                 beats: ['BLITZ', 'WIND'], desc: 'a hook that drags them to you' },
+    SWARM:     { path: 'tech', group: 'versatility', color: ['green', 'cyan', 0.5], shape: 'drone', speed: 15, dmg: 6, cost: 18, cd: 0.5, radius: 0.34, split: 2, spread: 0.7, home: 4,
+                 beats: ['GORILLA', 'QUAKE'], desc: 'two homing drones' },
+    // --- developer powers (only with developer mode on, or a server started with DEV=1)
+    STRING:    { path: 'earth', group: 'developer', dev: true, color: ['foreground', 'accent', 0.3], shape: 'string', speed: 46, dmg: 20, cost: 28, cd: 0.9, radius: 0.28, life: 1.15, trap: 7, zip: true,
+                 beats: ['WIND', 'GLASS', 'PHANTOM'], desc: 'snipe with high-energy string from afar; where it lands it strings a trap; dash swings you along a string to the skyline' },
+    DEVASTATION: { path: 'tech', group: 'developer', dev: true, color: ['red', 'magenta', 0.5], shape: 'needle', speed: 38, dmg: 9, cost: 10, cd: 0.14, radius: 0.32, move: 1.6, slowmo: 7, insulated: true,
+                 beats: ['BLITZ', 'LIGHTNING', 'STORM'], desc: 'perceives so fast the world crawls: everything near you moves in slow motion; immune to the implant fry' },
+  };
+  // Developer weapons: carried on top of either path, used with their own key.
+  const WEAPONS = {
+    SHAPESHIFTER: { color: ['magenta', 'green', 0.4], cd: 1.2, desc: 'shift into a common object (enemies lose you), then into a copy of the nearest rival, then back. Casting or getting hit breaks it.' },
+    CYBERBLADE:   { color: ['cyan', 'yellow', 0.35], cd: 0.55, cost: 15, reach: 3.4, dmg: 22, emp: 2.5, overload: 6.5, desc: 'the blade made to end the age of implants: slashes overload implants (2× and shuts them off) and cut through cover; every third slash discharges a storm that levels everything near. Its last wielder was the first naturally born elemental.' },
+  };
+  for (const [name, pw] of Object.entries(POWERS)) {
+    pw.name = name;
+    pw.range = pw.nova ? pw.nova : pw.speed * (pw.life ?? 2.5);
+  }
+  const names = (path, dev = false) => Object.keys(POWERS).filter(n => POWERS[n].path === path && (dev || !POWERS[n].dev));
+  const ELEMENT_NAMES = names('earth'), IMPLANT_NAMES = names('tech');
+  const DEFAULTS = { earth: ['FIRE', 'WATER', 'PLANT', 'LIGHTNING'], tech: ['BLITZ', 'GORILLA', 'CHAMELEON', 'GRAPPLE'] };
+  const strongVs = (atk, def) => atk.beats.includes(def.name) || (atk.zapsTech && def.path === 'tech' && !def.insulated);
+  const weakTo = name => Object.values(POWERS).filter(pw => strongVs(pw, POWERS[name])).map(pw => pw.name);
+  function matchup(atk, def) {
+    if (atk.adaptive) return atk.adaptive;
+    if (strongVs(atk, def)) return 1.5;
+    if (strongVs(def, atk)) return 0.6;
+    return 1;
+  }
+  function cleanKit(kit, dev = false) {
+    const path = kit?.path === 'tech' ? 'tech' : 'earth';
+    const powers = [...new Set((Array.isArray(kit?.powers) ? kit.powers : []).filter(n => POWERS[n]?.path === path && (dev || !POWERS[n].dev)))].slice(0, 4);
+    for (const n of DEFAULTS[path]) if (powers.length < 4 && !powers.includes(n)) powers.push(n);
+    const weapon = dev && WEAPONS[kit?.weapon] ? kit.weapon : null;
+    return { path, powers, weapon };
+  }
+  function randomKit(rand) {
+    const path = rand() < 0.4 ? 'tech' : 'earth', pool = names(path), powers = [];
+    while (powers.length < 4) powers.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
+    return { path, powers };
+  }
+  const damp = (a, b, lambda, dt) => a + (b - a) * (1 - Math.exp(-lambda * dt));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const r2 = v => Math.round(v * 100) / 100;
+
+  // One fight: a duel (2) or a free-for-all (up to 8). A duel that isn't persistent is one match, then
+  // onFinish. A persistent one (a hosted room) waits for a second fighter and rematches forever.
+  class Arena {
+    constructor(kind, { rand = Math.random, persistent = kind === 'ffa', bots = true, dev = false } = {}) {
+      Object.assign(this, {
+        kind, rand, persistent, bots, dev, traps: [], cap: kind === 'duel' ? 2 : FFA_CAP,
+        players: [], projectiles: [], pools: [], cells: [], events: [], projId: 1, round: 0,
+        phase: 'wait', phaseT: 0, zoneR: R, fightTime: 0, timeLeft: FFA_TIME, cellTimer: 3, koWinner: null,
+      });
+      this.covers = COVERS.map(([x, z, hp]) => ({ x, z, r: hp > 100 ? 1.35 : 1.05, max: hp, hp, alive: true, back: 0 }));
+      if (kind === 'ffa') this.newMatch();
+    }
+    onRoster() {}                                   // the server and the page fill these in
+    onFinish() {}
+    ev(...e) { this.events.push(e); }
+    humans() { return this.players.filter(p => !p.bot).length; }
+    full() { return this.humans() >= this.cap; }
+    power(p) { return POWERS[p.kit.powers[p.pi]]; }
+
+    add(p) {
+      Object.assign(p, {
+        x: 0, z: 0, vx: 0, vz: 0, hp: MAX_HP, energy: 100, pi: 0, alive: false, wins: 0, kills: 0, deaths: 0, respawnT: 0,
+        input: { mx: 0, mz: 0, cast: false, tg: 0 }, wantDash: false, wantSwap: false, fx: 1, fz: 0,
+      });
+      p.kit = cleanKit(p.kit, this.dev);
+      if (p.bot) p.ai ??= { strafe: 1, strafeT: 1, react: 0, swapT: 1.5, castT: 1 };
+      p.color = this.freeColor();
+      this.players.push(p);
+      if (this.kind === 'ffa') this.spawn(p);
+      else if (this.persistent) {
+        this.reset(p, this.players.length === 1 ? -9 : 9, 0);
+        if (this.players.length === 2) this.newMatch();
+      }
+      this.onRoster();
+    }
+
+    setKit(p, kit) {
+      p.nextKit = cleanKit(kit, this.dev);
+      if (!p.alive || this.phase === 'wait' || this.phase === 'intro') { p.kit = p.nextKit; p.nextKit = null; p.pi = 0; p.charges = this.power(p).charges ?? 1; }
+      this.onRoster();
+    }
+
+    freeColor() {
+      const used = new Set(this.players.map(p => p.color));
+      for (let i = 0; ; i++) if (!used.has(i)) return i;
+    }
+
+    remove(p) {
+      this.players = this.players.filter(q => q !== p);
+      for (const pr of this.projectiles) if (pr.owner === p) pr.life = 0;
+      if (this.kind === 'duel' && this.persistent) {
+        if (this.players.length && this.phase !== 'wait') {
+          const w = this.players[0];
+          Object.assign(this, { phase: 'wait', phaseT: 0, zoneR: R, projectiles: [], cells: [], pools: [] });
+          w.wins = 0;
+          this.reset(w, -9, 0);
+          this.ev('wait', p.name);
+        }
+      } else if (this.kind === 'duel') {
+        if (this.phase !== 'over' && this.players[0]) this.finish(this.players[0], p, true);
+      } else this.fillBots();
+      this.onRoster();
+    }
+
+    finish(w, l, forfeit = false) {
+      this.phase = 'over';
+      this.onFinish(w, l, forfeit);
+    }
+
+    reset(p, x, z) {
+      if (p.nextKit) { p.kit = p.nextKit; p.nextKit = null; p.pi = 0; }
+      Object.assign(p, {
+        x, z, vx: 0, vz: 0, hp: MAX_HP, energy: 100, alive: true, castCd: 0, dashCd: 0, dashT: 0, swapCd: 0,
+        slowT: 0, burnT: 0, soakT: 0, rootT: 0, freezeT: 0, stunT: 0, shieldT: 0, still: 0, barrier: 0, barrierT: 0, empT: 0,
+        lastHit: null, lastHitT: 0, wantDash: false, wantSwap: false, wantWeapon: false, weaponCd: 0, slashes: 0, form: null, formT: 0, timeScale: 1,
+      });
+      p.charges = this.power(p).charges ?? 1;
+      p.chargeT = 0;
+    }
+
+    newRound() {
+      this.round++;
+      Object.assign(this, { phase: 'intro', phaseT: 0, fightTime: 0, zoneR: R, cellTimer: 5, projectiles: [], cells: [], pools: [], traps: [] });
+      for (const c of this.covers) { c.hp = c.max; c.alive = true; }
+      this.players.forEach((p, i) => this.reset(p, i ? 9 : -9, 0));
+      this.ev('round', this.round);
+    }
+
+    newMatch() {
+      if (this.kind === 'duel') {
+        this.round = 0;
+        for (const p of this.players) p.wins = 0;
+        this.newRound();
+        return;
+      }
+      Object.assign(this, { phase: 'fight', phaseT: 0, zoneR: R, timeLeft: FFA_TIME, cellTimer: 3, projectiles: [], cells: [], pools: [], traps: [] });
+      for (const c of this.covers) { c.hp = c.max; c.alive = true; c.back = 0; }
+      for (const p of this.players) { p.kills = 0; p.deaths = 0; this.spawn(p); }
+      this.ev('fight');
+    }
+
+    spawn(p) {
+      let best = [10.5, 0], bestD = -1;
+      for (let k = 0; k < 16; k++) {
+        const a = k / 16 * Math.PI * 2, x = Math.cos(a) * 10.5, z = Math.sin(a) * 10.5;
+        const d = Math.min(99, ...this.players.filter(q => q !== p && q.alive).map(q => Math.hypot(q.x - x, q.z - z))) + this.rand() * 0.5;
+        if (d > bestD) { bestD = d; best = [x, z]; }
+      }
+      if (p.bot && this.rand() < 0.5) p.kit = randomKit(this.rand);
+      this.reset(p, best[0], best[1]);
+      p.pi = Math.floor(this.rand() * p.kit.powers.length);
+      p.charges = this.power(p).charges ?? 1;
+      p.shieldT = 1.5;
+      this.ev('spawn', p.id);
+    }
+
+    fillBots() {
+      if (this.kind !== 'ffa') return;
+      const humans = this.humans();
+      const bots = this.players.filter(p => p.bot);
+      const want = humans && this.bots ? Math.max(0, FFA_MIN_FIGHTERS - humans) : 0;
+      while (bots.length > want) { const b = bots.pop(); this.players = this.players.filter(q => q !== b); this.onRoster(); }
+      while (bots.length < want && this.players.length < FFA_CAP) {
+        const b = { id: Arena.nextBotId++, name: `SENTINEL-${String.fromCharCode(65 + bots.length)}`, bot: true, skill: 0.55, kit: randomKit(this.rand) };
+        this.add(b);
+        bots.push(b);
+      }
+    }
+
+    enemiesOf(p) { return this.players.filter(q => q !== p && q.alive && (!q.form || Math.hypot(q.x - p.x, q.z - p.z) < 3)); }
+    targetOf(p) {
+      const list = this.enemiesOf(p);
+      const chosen = list.find(q => q.id === p.input.tg);
+      if (chosen) return chosen;
+      let best = null, bd = Infinity;
+      for (const q of list) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; best = q; } }
+      return best;
+    }
+    blocked(ax, az, bx, bz) {
+      const dx = bx - ax, dz = bz - az, len2 = dx * dx + dz * dz || 1;
+      return this.covers.some(c => {
+        if (!c.alive) return false;
+        const t = clamp(((c.x - ax) * dx + (c.z - az) * dz) / len2, 0, 1);
+        return Math.hypot(ax + dx * t - c.x, az + dz * t - c.z) < c.r * 0.9;
+      });
+    }
+
+    botInput(p, dt) {
+      const o = this.targetOf(p), ai = p.ai, d = p.skill ?? 0.55, rand = this.rand, pw = this.power(p);
+      if (!o) return { mx: 0, mz: 0, cast: false, tg: 0 };
+      const dx = o.x - p.x, dz = o.z - p.z, dist = Math.hypot(dx, dz) || 1, nx = dx / dist, nz = dz / dist;
+      ai.strafeT -= dt;
+      if (ai.strafeT <= 0) { ai.strafe = rand() < 0.5 ? -1 : 1; ai.strafeT = 0.8 + rand() * 1.8; }
+      const want = Math.min(9, pw.range * 0.7);                      // brawlers close in, casters keep away
+      const radial = dist > want + 2 ? 1 : dist < want - 3 ? -1 : 0;
+      let mx = nx * radial - nz * ai.strafe * 0.85, mz = nz * radial + nx * ai.strafe * 0.85;
+      const r = Math.hypot(p.x, p.z);
+      if (r > this.zoneR - 2.5) { mx -= p.x / r * 1.6; mz -= p.z / r * 1.6; }
+      if (p.vx * p.vx + p.vz * p.vz < 1 && this.phaseT > 0.5) ai.strafe = -ai.strafe;
+      for (const c of this.cells) if (Math.hypot(c.x - p.x, c.z - p.z) < 6 && p.energy < 60) { mx = c.x - p.x; mz = c.z - p.z; }
+      ai.react -= dt;
+      for (const pr of this.projectiles) {
+        if (pr.owner === p || ai.react > 0) continue;
+        const vl = Math.hypot(pr.vx, pr.vz) || 1, rx = p.x - pr.x, rz = p.z - pr.z;
+        const along = (rx * pr.vx + rz * pr.vz) / vl, perp = Math.abs(rx * pr.vz - rz * pr.vx) / vl;
+        if (along > 0 && along < 2.5 + vl * 0.12 && perp < 1.3) {
+          ai.react = 0.5;
+          if (rand() < 0.15 + 0.55 * d) {
+            const side = (rx * pr.vz - rz * pr.vx) > 0 ? 1 : -1;
+            mx = pr.vz / vl * side; mz = -pr.vx / vl * side;
+            p.wantDash = true;
+          }
+        }
+      }
+      // swap toward whatever in the kit beats what they're holding
+      ai.swapT -= dt;
+      if (ai.swapT <= 0) {
+        const theirs = this.power(o), mine = p.kit.powers.map(n => POWERS[n]);
+        let goal = mine.findIndex(m => strongVs(m, theirs));
+        if (goal < 0) goal = mine.findIndex(m => !strongVs(theirs, m) && m.range >= dist * 0.8);
+        if (goal >= 0 && goal !== p.pi) p.wantSwap = true;
+        ai.swapT = (goal >= 0 && goal !== p.pi ? 0.15 : 0.4) + (1 - d) * 2 + rand() * 0.6;
+      }
+      ai.castT -= dt;
+      let cast = false;
+      const inReach = dist <= pw.range + 0.5 && (pw.ghost || pw.nova || !this.blocked(p.x, p.z, o.x, o.z));
+      if (ai.castT <= 0 && inReach && p.energy >= pw.cost + (1 - d) * 25) {
+        cast = true;
+        ai.castT = pw.cd * 0.8 + (1 - d) * 1.3 + rand() * 0.5;
+      }
+      return { mx, mz, cast, tg: o.id };
+    }
+
+    hurt(t, amount, by) {
+      if (!t.alive || t.shieldT > 0 || this.phase !== 'fight') return;
+      const pw = this.power(t);
+      amount *= pw.armor ?? 1;
+      if (t.barrier > 0) {
+        const soak = Math.min(t.barrier, amount);
+        t.barrier -= soak; amount -= soak; t.barrierT = 2;
+      }
+      t.hp -= amount;
+      if (t.form && amount > 1) this.shift(t, null);
+      if (by && by !== t) { t.lastHit = by; t.lastHitT = 5; }
+      if (t.hp <= 0) this.ko(t);
+    }
+
+    ko(t) {
+      t.hp = 0; t.alive = false;
+      const killer = t.lastHitT > 0 && this.players.includes(t.lastHit) ? t.lastHit : (this.kind === 'duel' ? this.players.find(q => q !== t) : null);
+      this.ev('ko', t.id, killer?.id ?? 0);
+      if (this.kind === 'duel') {
+        if (killer) killer.wins++;
+        this.koWinner = killer;
+        this.phase = 'ko'; this.phaseT = 0;
+      } else {
+        t.deaths++;
+        t.respawnT = 2.6;
+        if (killer) {
+          killer.kills++;
+          killer.hp = Math.min(MAX_HP, killer.hp + 25);
+          killer.energy = Math.min(100, killer.energy + 30);
+          if (killer.kills >= FFA_KILLS) this.endFfa();
+        }
+      }
+    }
+
+    endFfa() {
+      this.phase = 'results'; this.phaseT = 0;
+      const ranking = [...this.players].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths).map(p => [p.id, p.kills, p.deaths]);
+      this.ev('results', ranking);
+    }
+
+    // A spell (or a punch, or a slam) lands on t.
+    land(pw, t, owner, x, z, vx, vz, scale = 1) {
+      if (t.shieldT > 0) { this.ev('block', t.id, r2(x), r2(z), pw.name); return; }
+      const def = this.power(t);
+      const mult = matchup(pw, def);
+      let dmg = pw.dmg * mult * scale * (owner.grounded ? 1.2 : 1) * (owner.kit.path === 'tech' ? 1.1 : 1);
+      if (pw.shock && t.soakT > 0) dmg *= 1.4;
+      if (pw.burn) t.burnT = Math.max(t.burnT, pw.burn);
+      if (pw.soak) t.soakT = Math.max(t.soakT, pw.soak);
+      if (pw.slow) t.slowT = Math.max(t.slowT, pw.slow);
+      if (pw.stun) t.stunT = Math.max(t.stunT, pw.stun);
+      if (pw.freeze && t.soakT > 0 && !pw.soak) { t.freezeT = pw.freeze; t.soakT = 0; this.ev('freeze', t.id); }
+      if (!def.steady) {
+        const l = Math.hypot(vx, vz) || 1;
+        if (pw.knock) { t.vx += vx / l * pw.knock; t.vz += vz / l * pw.knock; }
+        if (pw.root) t.rootT = Math.max(t.rootT, pw.root);
+        if (pw.pull) { const px = owner.x - t.x, pz = owner.z - t.z, pl = Math.hypot(px, pz) || 1; t.vx = px / pl * pw.pull; t.vz = pz / pl * pw.pull; t.dashT = 0; }
+      }
+      if (pw.leech) owner.hp = Math.min(MAX_HP, owner.hp + dmg * pw.leech);
+      this.ev('hit', t.id, pw.name, mult > 1 ? 1 : 0, r2(t.x), r2(t.z), owner.id);
+      this.hurt(t, dmg, owner);
+      if (pw.chain && scale === 1) {
+        let next = null, bd = 5;
+        for (const q of this.players) if (q !== t && q !== owner && q.alive) { const d = Math.hypot(q.x - t.x, q.z - t.z); if (d < bd) { bd = d; next = q; } }
+        if (next) { this.ev('chain', t.id, next.id, pw.name); this.land(pw, next, owner, next.x, next.z, next.x - t.x, next.z - t.z, pw.chain); }
+      }
+    }
+
+    hitCover(c, pw, x, z, scale = 1) {
+      c.hp -= pw.dmg * (pw.cover ?? 1) * scale;
+      const broke = c.hp <= 0;
+      if (broke) { c.alive = false; c.back = 25; }
+      this.ev('cover', this.covers.indexOf(c), r2(x), r2(z), pw.name, broke ? 1 : 0);
+    }
+
+    cast(p) {
+      const pw = this.power(p), o = this.targetOf(p);
+      let dx = p.fx, dz = p.fz;
+      if (o) { dx = o.x - p.x; dz = o.z - p.z; }
+      if (p.bot) { const a = (this.rand() - 0.5) * (1 - (p.skill ?? 0.55)) * 0.5, c = Math.cos(a), s = Math.sin(a); [dx, dz] = [dx * c - dz * s, dx * s + dz * c]; }
+      const l = Math.hypot(dx, dz) || 1;
+      dx /= l; dz /= l;
+      this.ev('cast', p.id, pw.name, r2(dx), r2(dz));
+      if (pw.nova) {
+        for (const t of this.players) if (t !== p && t.alive && t.dashT <= 0 && Math.hypot(t.x - p.x, t.z - p.z) < pw.nova) this.land(pw, t, p, t.x, t.z, t.x - p.x, t.z - p.z);
+        for (const c of this.covers) if (c.alive && Math.hypot(c.x - p.x, c.z - p.z) < pw.nova + c.r) this.hitCover(c, pw, c.x, c.z);
+        return;
+      }
+      const n = pw.split ?? 1;
+      for (let i = 0; i < n; i++) {
+        const a = n > 1 ? (i / (n - 1) - 0.5) * 2 * pw.spread : 0, c = Math.cos(a), s = Math.sin(a);
+        const ux = dx * c - dz * s, uz = dx * s + dz * c;
+        this.projectiles.push({
+          id: this.projId++, owner: p, pw: pw.name, x: p.x + ux * 0.9, z: p.z + uz * 0.9, vx: ux * pw.speed, vz: uz * pw.speed,
+          life: pw.life ?? 2.5, target: o, hits: new Set(),
+        });
+      }
+    }
+
+    endProjectile(pr) {
+      pr.life = 0;
+      const pw = POWERS[pr.pw];
+      if (pw.trap && !pr.trapped) {
+        pr.trapped = true;
+        const mine = this.traps.filter(tr => tr.owner === pr.owner);
+        if (mine.length >= 3) this.traps.splice(this.traps.indexOf(mine[0]), 1);
+        this.traps.push({ x: pr.x, z: pr.z, r: 1.2, t: pw.trap, owner: pr.owner });
+        this.ev('trap', r2(pr.x), r2(pr.z));
+      }
+      if (pw.pool && !pr.pooled) {
+        pr.pooled = true;
+        this.pools.push({ x: pr.x, z: pr.z, r: 1.7, t: pw.pool, owner: pr.owner });
+        this.ev('pool', r2(pr.x), r2(pr.z));
+      }
+    }
+
+    step(dt) {
+      this.phaseT += dt;
+      const fighting = this.phase === 'fight';
+      const moving = fighting || this.phase === 'wait';
+      if (this.kind === 'duel') {
+        if (this.phase === 'intro' && this.phaseT > 1.6) { this.phase = 'fight'; this.phaseT = 0; this.ev('fight'); }
+        if (fighting) {
+          this.fightTime += dt;
+          if (this.fightTime > 35) {
+            if (this.zoneR === R) this.ev('meltdown');
+            this.zoneR = Math.max(5, R - (this.fightTime - 35) * 0.3);
+          }
+        }
+        if (this.phase === 'ko' && this.phaseT > 2.4) {
+          const w = this.koWinner, l = this.players.find(q => q !== w);
+          if (!w || !l) return;
+          if (w.wins >= 3) {
+            if (!this.persistent) return this.finish(w, l);
+            this.phase = 'results'; this.phaseT = 0;
+            this.ev('results', [[w.id, w.wins, 0], [l.id, l.wins, 0]]);
+            return;
+          }
+          this.newRound();
+          return;
+        }
+        if (this.phase === 'results' && this.phaseT > 7) {
+          if (this.players.length === 2) this.newMatch();
+          else { this.phase = 'wait'; this.phaseT = 0; }
+        }
+      } else {
+        if (fighting) {
+          this.timeLeft -= dt;
+          if (this.timeLeft <= 0) { this.timeLeft = 0; this.endFfa(); }
+        }
+        if (this.phase === 'results' && this.phaseT > 8) this.newMatch();
+        for (const c of this.covers) if (!c.alive && (c.back -= dt) <= 0 && !this.players.some(p => p.alive && Math.hypot(p.x - c.x, p.z - c.z) < c.r + 0.8)) {
+          c.alive = true; c.hp = c.max; this.ev('rebuild', this.covers.indexOf(c));
+        }
+      }
+      for (const pool of this.pools) pool.t -= dt;
+      this.pools = this.pools.filter(pool => pool.t > 0);
+      for (const tr of this.traps) tr.t -= dt;
+      this.traps = this.traps.filter(tr => tr.t > 0);
+      // Devastation: anyone near its holder lives in slow motion
+      const fast = this.players.filter(q => q.alive && this.power(q).slowmo);
+      for (const p of this.players) {
+        p.timeScale = fast.some(q => q !== p && Math.hypot(q.x - p.x, q.z - p.z) < this.power(q).slowmo) ? 0.55 : 1;
+      }
+
+      for (const p of this.players) {
+        if (!p.alive) {
+          if (this.kind === 'ffa' && this.phase === 'fight' && (p.respawnT -= dt) <= 0) this.spawn(p);
+          continue;
+        }
+        if (!moving) { p.vx = damp(p.vx, 0, 8, dt); p.vz = damp(p.vz, 0, 8, dt); p.x += p.vx * dt; p.z += p.vz * dt; continue; }
+        const inp = p.bot ? this.botInput(p, dt) : p.input;
+        if (p.bot) p.input = inp;
+        let pw = this.power(p);
+        const pdt = dt * p.timeScale;
+        for (const k of ['castCd', 'dashCd', 'dashT', 'slowT', 'soakT', 'rootT', 'freezeT', 'stunT', 'swapCd', 'shieldT', 'lastHitT', 'empT', 'weaponCd']) p[k] -= pdt;
+        if (p.form && (p.formT -= dt) <= 0) this.shift(p, null);
+        for (const tr of this.traps) if (tr.owner !== p && tr.t > 0 && p.dashT <= 0 && Math.hypot(p.x - tr.x, p.z - tr.z) < tr.r) {
+          tr.t = 0;
+          p.rootT = Math.max(p.rootT, 1.2);
+          this.ev('snare', p.id, r2(tr.x), r2(tr.z));
+          this.hurt(p, 10, tr.owner);
+        }
+        // the paths: the earthbound draw on the ground when they stand still; implants run hotter
+        const ml = Math.hypot(inp.mx, inp.mz);
+        p.still = ml || p.dashT > 0 ? 0 : p.still + dt;
+        p.grounded = p.kit.path === 'earth' && p.still > 0.5;
+        p.energy = Math.min(100, p.energy + dt * (p.kit.path === 'tech' ? 18 : 15) * (p.grounded ? 2 : 1));
+        if (p.burnT > 0) { p.burnT -= dt; this.hurt(p, dt * 4, p.lastHit); }
+        for (const pool of this.pools) if (pool.owner !== p && Math.hypot(p.x - pool.x, p.z - pool.z) < pool.r) { this.hurt(p, dt * 10, pool.owner); p.burnT = Math.max(p.burnT, 1); }
+        if (Math.hypot(p.x, p.z) > this.zoneR) this.hurt(p, dt * 9, null);
+        if (!p.alive) continue;
+        if (pw.barrier) { if ((p.barrierT -= dt) <= 0) p.barrier = Math.min(pw.barrier, p.barrier + dt * 8); } else p.barrier = 0;
+        const maxCharges = pw.charges ?? 1;
+        if (p.charges < maxCharges && (p.chargeT -= pdt) <= 0) { p.charges++; p.chargeT = pw.recharge ?? 1; }
+        const disabled = p.freezeT > 0 || p.stunT > 0;
+        const mx = ml ? inp.mx / ml : 0, mz = ml ? inp.mz / ml : 0;
+        if (ml) { p.fx = mx; p.fz = mz; }
+        if (p.wantSwap && p.swapCd <= 0 && !disabled) {
+          p.pi = (p.pi + 1) % p.kit.powers.length; p.swapCd = 0.18;
+          pw = this.power(p);
+          p.charges = Math.min(p.charges, pw.charges ?? 1);
+          this.ev('swap', p.id, pw.name);
+        }
+        p.wantSwap = false;
+        if (p.wantWeapon && p.kit.weapon && p.weaponCd <= 0 && !disabled) this.useWeapon(p);
+        p.wantWeapon = false;
+        if (p.wantDash && p.dashCd <= 0 && p.charges > 0 && !disabled) {
+          let dx = mx, dz = mz;
+          if (!ml) {
+            const o = this.targetOf(p);
+            if (o) { const ox = o.x - p.x, oz = o.z - p.z, l = Math.hypot(ox, oz) || 1; dx = -oz / l; dz = ox / l; } else { dx = p.fx; dz = p.fz; }
+          }
+          p.charges--;
+          if (p.chargeT <= 0) p.chargeT = pw.recharge ?? 1;
+          p.dashCd = pw.dashGap ?? pw.dashCd ?? 0.2;
+          p.rootT = 0;
+          if (pw.zip) {
+            p.vx = dx * 34; p.vz = dz * 34;
+            p.dashT = 0.32;
+            this.ev('zip', p.id, r2(p.x), r2(p.z), r2(dx), r2(dz));
+          } else if (pw.blink) {
+            const fx = p.x, fz = p.z;
+            p.x += dx * pw.blink; p.z += dz * pw.blink;
+            p.dashT = 0.15;
+            this.ev('blink', p.id, r2(fx), r2(fz));
+          } else {
+            p.vx = dx * 22; p.vz = dz * 22;
+            p.dashT = 0.2;
+            this.ev('dash', p.id);
+          }
+        }
+        p.wantDash = false;
+        if (p.dashT <= 0) {
+          const spd = 7.5 * (p.slowT > 0 ? 0.5 : 1) * (pw.move ?? 1) * (p.rootT > 0 || disabled ? 0 : 1);
+          p.vx = damp(p.vx, mx * spd, 12, pdt);
+          p.vz = damp(p.vz, mz * spd, 12, pdt);
+        }
+        p.x += p.vx * pdt; p.z += p.vz * pdt;
+        for (const c of this.covers) {
+          if (!c.alive) continue;
+          const ox = p.x - c.x, oz = p.z - c.z, d = Math.hypot(ox, oz), min = c.r + 0.6;
+          if (d < min && d > 0) { p.x = c.x + ox / d * min; p.z = c.z + oz / d * min; }
+        }
+        const r = Math.hypot(p.x, p.z);
+        if (r > R) { p.x *= R / r; p.z *= R / r; }
+        if (inp.cast && p.castCd <= 0 && p.energy >= pw.cost && !disabled && !(p.empT > 0 && pw.path === 'tech')) {
+          p.energy -= pw.cost;
+          p.castCd = pw.cd;
+          p.shieldT = 0;
+          this.cast(p);
+        }
+      }
+      // nobody overlaps
+      for (let i = 0; i < this.players.length; i++) for (let j = i + 1; j < this.players.length; j++) {
+        const a = this.players[i], b = this.players[j];
+        if (!a.alive || !b.alive) continue;
+        const sx = b.x - a.x, sz = b.z - a.z, sd = Math.hypot(sx, sz);
+        if (sd < 1.3 && sd > 0) { const push = (1.3 - sd) / 2; a.x -= sx / sd * push; a.z -= sz / sd * push; b.x += sx / sd * push; b.z += sz / sd * push; }
+      }
+      // power cells
+      if (fighting) {
+        this.cellTimer -= dt;
+        const maxCells = this.kind === 'ffa' ? 3 : 2;
+        if (this.cellTimer <= 0) {
+          this.cellTimer = this.kind === 'ffa' ? 6 : 8;
+          if (this.cells.length < maxCells) for (let tries = 0; tries < 20; tries++) {
+            const a = this.rand() * Math.PI * 2, rr = this.rand() * (this.zoneR - 2);
+            const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+            if (this.covers.some(cv => cv.alive && Math.hypot(cv.x - x, cv.z - z) < cv.r + 1)) continue;
+            this.cells.push({ x, z });
+            this.ev('cell', r2(x), r2(z));
+            break;
+          }
+        }
+        this.cells = this.cells.filter(c => {
+          if (Math.hypot(c.x, c.z) > this.zoneR) return false;
+          const p = this.players.find(p => p.alive && Math.hypot(p.x - c.x, p.z - c.z) < 1.3);
+          if (!p) return true;
+          p.energy = Math.min(100, p.energy + 40); p.hp = Math.min(MAX_HP, p.hp + 14);
+          this.ev('grab', p.id, r2(c.x), r2(c.z));
+          return false;
+        });
+      }
+      // spells
+      for (const pr of this.projectiles) {
+        const pw = POWERS[pr.pw];
+        if (pw.home && pr.target?.alive) {
+          const want = Math.atan2(pr.target.z - pr.z, pr.target.x - pr.x), have = Math.atan2(pr.vz, pr.vx);
+          let da = Math.atan2(Math.sin(want - have), Math.cos(want - have));
+          da = clamp(da, -pw.home * dt, pw.home * dt);
+          const c = Math.cos(da), s = Math.sin(da);
+          [pr.vx, pr.vz] = [pr.vx * c - pr.vz * s, pr.vx * s + pr.vz * c];
+        }
+        const sdt = fast.some(q => q !== pr.owner && Math.hypot(q.x - pr.x, q.z - pr.z) < POWERS[q.kit.powers[q.pi]].slowmo) ? dt * 0.3 : dt;
+        pr.x += pr.vx * sdt; pr.z += pr.vz * sdt;
+        if ((pr.life -= sdt) <= 0) { this.endProjectile(pr); continue; }
+        if (Math.hypot(pr.x, pr.z) > R + 2) { pr.life = 0; continue; }
+        if (!pw.ghost) for (const c of this.covers) {
+          if (pr.life <= 0 || !c.alive || Math.hypot(pr.x - c.x, pr.z - c.z) > c.r + pw.radius * 0.6) continue;
+          this.hitCover(c, pw, pr.x, pr.z);
+          this.endProjectile(pr);
+        }
+        if (pr.life <= 0 || this.phase !== 'fight') continue;
+        for (const t of this.players) {
+          if (t === pr.owner || !t.alive || t.dashT > 0 || pr.hits.has(t) || Math.hypot(pr.x - t.x, pr.z - t.z) >= pw.radius + 0.6) continue;
+          pr.hits.add(t);
+          this.land(pw, t, pr.owner, pr.x, pr.z, pr.vx, pr.vz);
+          if (pr.hits.size >= (pw.pierce ?? 1)) { this.endProjectile(pr); break; }
+        }
+      }
+      // clashes: the counter wins, then the heavy, then wind; otherwise both break
+      const ps = this.projectiles;
+      for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
+        const a = ps[i], b = ps[j];
+        if (a.life <= 0 || b.life <= 0 || a.owner === b.owner) continue;
+        const pa = POWERS[a.pw], pb = POWERS[b.pw];
+        if (pa.pierce > 2 || pb.pierce > 2) continue;                 // clouds drift through spells
+        if (Math.hypot(a.x - b.x, a.z - b.z) > pa.radius + pb.radius) continue;
+        const win = strongVs(pa, pb) ? a : strongVs(pb, pa) ? b : pa.heavy && !pb.heavy ? a : pb.heavy && !pa.heavy ? b : pa.deflect && !pb.deflect ? a : pb.deflect && !pa.deflect ? b : null;
+        if (win !== a) this.endProjectile(a);
+        if (win !== b) this.endProjectile(b);
+        this.ev('clash', r2((a.x + b.x) / 2), r2((a.z + b.z) / 2), a.pw, b.pw, win ? 1 : 0);
+      }
+      this.projectiles = ps.filter(pr => pr.life > 0);
+    }
+
+    // Shapeshifter: object, then a copy of the nearest rival, then yourself again.
+    shift(p, form, copy = null) {
+      p.form = form; p.copy = copy; p.formT = form ? 10 : 0;
+      this.ev('shift', p.id, form === 'object' ? 1 : form === 'copy' ? 2 : 0, copy?.id ?? 0);
+    }
+
+    useWeapon(p) {
+      const w = WEAPONS[p.kit.weapon];
+      if (p.kit.weapon === 'SHAPESHIFTER') {
+        p.weaponCd = w.cd;
+        if (!p.form) this.shift(p, 'object');
+        else if (p.form === 'object') {
+          let near = null, bd = Infinity;
+          for (const q of this.players) if (q !== p && q.alive) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; near = q; } }
+          this.shift(p, near ? 'copy' : null, near);
+        } else this.shift(p, null);
+        return;
+      }
+      // the Cyber Blade
+      const overload = (p.slashes + 1) % 3 === 0;
+      if (!overload && p.energy < w.cost) return;
+      if (!overload) p.energy -= w.cost;
+      p.slashes++;
+      p.weaponCd = w.cd;
+      if (p.form) this.shift(p, null);
+      const o = this.targetOf(p);
+      let dx = p.fx, dz = p.fz;
+      if (o) { const l = Math.hypot(o.x - p.x, o.z - p.z) || 1; dx = (o.x - p.x) / l; dz = (o.z - p.z) / l; }
+      const blade = { name: 'CYBERBLADE', path: 'weapon', beats: [], dmg: w.dmg, cover: 99 };
+      const inArc = (x, z, reach) => { const ox = x - p.x, oz = z - p.z, d = Math.hypot(ox, oz); return d < reach && (d < 0.8 || (ox * dx + oz * dz) / d > 0.35); };
+      const zap = (t, scale) => {
+        const tech = this.power(t).path === 'tech';
+        if (tech) { t.empT = w.emp; this.ev('emp', t.id); }
+        this.land(blade, t, p, t.x, t.z, t.x - p.x, t.z - p.z, scale * (tech ? 2 : 1));
+      };
+      this.ev('slash', p.id, r2(dx), r2(dz), overload ? 1 : 0);
+      for (const t of this.players) if (t !== p && t.alive && t.dashT <= 0 && inArc(t.x, t.z, w.reach)) zap(t, 1);
+      for (const c of this.covers) if (c.alive && inArc(c.x, c.z, w.reach + c.r)) this.hitCover(c, blade, c.x, c.z);
+      if (overload) {
+        for (const t of this.players) if (t !== p && t.alive && Math.hypot(t.x - p.x, t.z - p.z) < w.overload) zap(t, 0.75);
+        for (const c of this.covers) if (c.alive && Math.hypot(c.x - p.x, c.z - p.z) < w.overload) this.hitCover(c, blade, c.x, c.z);
+        this.traps = this.traps.filter(tr => Math.hypot(tr.x - p.x, tr.z - p.z) > w.overload);
+      }
+    }
+
+    snapshot() {
+      const s = {
+        ph: this.phase, rn: this.round, zr: r2(this.zoneR), ft: r2(this.fightTime), tl: Math.ceil(this.timeLeft),
+        p: this.players.map(p => [p.id, r2(p.x), r2(p.z), r2(p.vx), r2(p.vz), Math.ceil(p.hp), Math.floor(p.energy), p.kit.powers[p.pi],
+          (p.alive ? 1 : 0) | (p.dashT > 0 ? 2 : 0) | (p.slowT > 0 ? 4 : 0) | (p.burnT > 0 ? 8 : 0) | (p.shieldT > 0 ? 16 : 0) | (p.rootT > 0 ? 32 : 0)
+            | (p.freezeT > 0 ? 64 : 0) | (p.stunT > 0 ? 128 : 0) | (p.grounded ? 256 : 0) | (p.soakT > 0 ? 512 : 0)
+            | (this.power(p).slowmo ? 1024 : 0) | (p.timeScale < 1 ? 2048 : 0) | (p.empT > 0 ? 4096 : 0),
+          this.kind === 'duel' ? p.wins : p.kills, p.deaths, p.alive ? 0 : r2(Math.max(0, p.respawnT)), Math.ceil(p.barrier ?? 0), p.pi, p.charges ?? 1,
+          p.form === 'object' ? 1 : p.form === 'copy' ? 2 : 0, p.copy?.id ?? 0]),
+        pr: this.projectiles.map(pr => [pr.id, r2(pr.x), r2(pr.z), r2(pr.vx), r2(pr.vz), pr.pw, pr.owner.id]),
+        cv: this.covers.map(c => c.alive ? Math.ceil(c.hp) : 0),
+        ce: this.cells.map(c => [r2(c.x), r2(c.z)]),
+        po: this.pools.map(pool => [r2(pool.x), r2(pool.z), r2(pool.r), r2(pool.t)]),
+        tr: this.traps.map(tr => [r2(tr.x), r2(tr.z)]),
+        ev: this.events,
+      };
+      this.events = [];
+      return s;
+    }
+  }
+  Arena.nextBotId = 100000;
+
+  return { R, MAX_HP, COVERS, POWERS, WEAPONS, ELEMENT_NAMES, IMPLANT_NAMES, DEFAULTS, Arena, cleanKit, randomKit, weakTo, matchup, strongVs, names };
+})();
+// SIM-END
+const { R, POWERS, WEAPONS, DEFAULTS, Arena, cleanKit, randomKit, weakTo, names } = SIM;
+let devMode = saved.get('dev', false);
+
+const C = c => new THREE.Color(c);
+const mix = (a, b, t) => C(a).lerp(C(b), t);
+const css = c => '#' + c.getHexString();
+const DARK = PALETTE.mode === 'dark';
+const powerColor = name => { const c = (POWERS[name] ?? WEAPONS[name]).color; return Array.isArray(c) ? mix(PALETTE[c[0]], PALETTE[c[1]], c[2]) : C(PALETTE[c]); };
+const PCSS = Object.fromEntries([...Object.keys(POWERS), ...Object.keys(WEAPONS)].map(n => [n, css(powerColor(n))]));
+const chip = n => `<b style="color:${PCSS[n]}">${n}</b>`;
+const PATHS = {
+  earth: { name: 'EARTHBOUND', desc: 'Draws the elements up from the ground. Stand still to ground yourself: double energy and +20% damage.' },
+  tech: { name: 'AUGMENTED', desc: 'Survivor implants for speed, strength and versatility. +10% damage, faster energy, but electricity fries them.' },
+};
+const NET_COLORS = [PALETTE.blue, PALETTE.magenta, PALETTE.red, PALETTE.green, PALETTE.yellow, PALETTE.cyan, PALETTE.orange, PALETTE.foreground];
+const CAST_SOUNDS = {
+  orb: [300, 120, 'sawtooth'], drop: [700, 300, 'sine'], thorn: [220, 160, 'triangle'], grain: [2400, 1200, 'square'], shard: [1200, 700, 'triangle'],
+  wave: [90, 50, 'sawtooth'], gust: [900, 1500, 'sine'], bolt: [1800, 400, 'square'], cloud: [200, 400, 'sine'], magma: [120, 60, 'sawtooth'],
+  storm: [1500, 600, 'square'], needle: [2600, 2000, 'square'], string: [3000, 500, 'sawtooth'], smart: [900, 1400, 'triangle'], fist: [160, 80, 'square'], hook: [600, 1200, 'sawtooth'], drone: [1100, 900, 'triangle'],
+};
+
+let mode = saved.get('mode', 'cpu') === 'pvp' ? 'pvp' : 'cpu', streak = 0;
+let covers = [], cells = [], projPool = [], poolMeshes = [], trapMeshes = [], disguises = [], local = null;
+let phase = 'intro', roundNo = 0, fightTime = 0, zoneR = R;
+let composer = null, zoneWall, spireCore, spireRing, ash, particles, projLook = {}, cellGeo, cellMat;
+const PN = 1600, pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN), pMax = new Float32Array(PN), pBase = new Float32Array(PN * 3);
+let pNext = 0;
+const fadeTo = C(DARK ? '#000000' : PALETTE.background);
+let kits = [0, 1].map(i => cleanKit(saved.get(`kit${i}`, i ? { path: 'earth', powers: ['ICE', 'QUAKE', 'WIND', 'SAND'] } : { path: 'earth', powers: DEFAULTS.earth }), devMode));
+const KIT = { open: false, who: 0, cur: 0 };
+
+function canvasTex(w, h, paint) {
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  paint(cv.getContext('2d'), w, h);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function build() {
+  // --- ground beyond the arena: scorched plain
+  const plain = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshBasicMaterial({ color: mix(PALETTE.background, PALETTE.muted, DARK ? 0.18 : 0.12) }));
+  plain.rotation.x = -Math.PI / 2;
+  scene.add(plain);
+  const shadows = new THREE.Mesh(plain.geometry, new THREE.ShadowMaterial({ opacity: 0.3 }));
+  shadows.rotation.x = -Math.PI / 2;
+  shadows.position.y = 0.01;
+  shadows.receiveShadow = true;
+  scene.add(shadows);
+
+  // --- the arena: an old plaza of cracked panels
+  const base = mix(PALETTE.muted, PALETTE.background, DARK ? 0.35 : 0.15);
+  const floorTex = canvasTex(1024, 1024, (g, w) => {
+    g.fillStyle = css(base); g.fillRect(0, 0, w, w);
+    let s = 7;
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let x = 0; x < w; x += 64) for (let y = 0; y < w; y += 64) {
+      g.fillStyle = css(base.clone().lerp(C(r() < 0.5 ? PALETTE.background : PALETTE.foreground), r() * 0.12));
+      g.fillRect(x + 2, y + 2, 60, 60);
+    }
+    g.strokeStyle = css(mix(base, PALETTE.background, 0.6)); g.lineWidth = 3;
+    for (let i = 0; i < 40; i++) {
+      let x = r() * w, y = r() * w;
+      g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < 6; k++) { x += (r() - 0.5) * 90; y += (r() - 0.5) * 90; g.lineTo(x, y); }
+      g.stroke();
+    }
+    for (let i = 0; i < 14; i++) {
+      const x = r() * w, y = r() * w, rad = 40 + r() * 90;
+      const grd = g.createRadialGradient(x, y, 0, x, y, rad);
+      grd.addColorStop(0, css(mix(base, PALETTE.background, 0.85)) + 'aa'); grd.addColorStop(1, '#00000000');
+      g.fillStyle = grd; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    // the dead corporation's emblem in the middle
+    g.strokeStyle = css(mix(base, PALETTE.accent, 0.35)); g.lineWidth = 6;
+    for (const rr of [60, 100, 112]) { g.beginPath(); g.arc(w / 2, w / 2, rr, 0, Math.PI * 2); g.stroke(); }
+    for (let k = 0; k < 6; k++) {
+      const a = k * Math.PI / 3;
+      g.beginPath(); g.moveTo(w / 2 + Math.cos(a) * 60, w / 2 + Math.sin(a) * 60); g.lineTo(w / 2 + Math.cos(a) * 112, w / 2 + Math.sin(a) * 112); g.stroke();
+    }
+    // hazard stripes at the rim
+    g.save(); g.translate(w / 2, w / 2);
+    for (let k = 0; k < 96; k++) {
+      g.rotate(Math.PI * 2 / 96);
+      g.fillStyle = k % 2 ? css(mix(PALETTE.yellow, base, 0.35)) : css(mix(base, PALETTE.background, 0.5));
+      g.fillRect(w * 0.455, -14, w * 0.04, 28);
+    }
+    g.restore();
+  });
+  const arena = new THREE.Mesh(new THREE.CylinderGeometry(R + 1, R + 1.6, 0.6, 72), [
+    new THREE.MeshStandardMaterial({ color: mix(base, PALETTE.background, 0.4), roughness: 0.9 }),
+    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.85 }),
+    new THREE.MeshStandardMaterial({ color: base }),
+  ]);
+  arena.position.y = -0.28;
+  arena.receiveShadow = true;
+  scene.add(arena);
+
+  // --- ruined skyline
+  const towerTex = canvasTex(128, 256, (g, w, h) => {
+    g.fillStyle = css(mix(PALETTE.muted, PALETTE.background, DARK ? 0.55 : 0.2)); g.fillRect(0, 0, w, h);
+    let s = 3;
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let x = 8; x < w; x += 20) for (let y = 8; y < h; y += 22) {
+      const v = r();
+      g.fillStyle = v < 0.08 ? css(mix(PALETTE.orange, PALETTE.background, 0.2)) : v < 0.4 ? css(mix(PALETTE.background, PALETTE.muted, 0.2)) : css(mix(PALETTE.muted, PALETTE.background, 0.75));
+      g.fillRect(x, y, 12, 14);
+    }
+  });
+  const towerMat = new THREE.MeshStandardMaterial({ map: towerTex, roughness: 0.9, emissiveMap: towerTex, emissive: DARK ? '#ffffff' : '#000000', emissiveIntensity: 0.12 });
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  for (let i = 0; i < 22; i++) {
+    const a = i / 22 * Math.PI * 2 + 0.3 * Math.sin(i * 7.1), d = 24 + (i * 37 % 11);
+    const h = 6 + (i * 53 % 14), wdt = 3 + (i * 13 % 4);
+    const t = new THREE.Mesh(box, towerMat);
+    t.scale.set(wdt, h, wdt);
+    t.position.set(Math.cos(a) * d, h / 2 - 0.5, Math.sin(a) * d);
+    t.rotation.set((i % 3 - 1) * 0.08, a, (i % 5 - 2) * 0.05);
+    t.castShadow = true;
+    scene.add(t);
+    if (i % 3 === 0) {   // a snapped top lying at the foot
+      const chunk = new THREE.Mesh(box, towerMat);
+      chunk.scale.set(wdt * 0.9, h * 0.4, wdt * 0.9);
+      chunk.position.set(Math.cos(a) * (d - 4), wdt * 0.4, Math.sin(a) * (d - 4));
+      chunk.rotation.set(1.3, a + 0.4, 0.2);
+      chunk.castShadow = true;
+      scene.add(chunk);
+    }
+  }
+
+  // --- rubble
+  const rubble = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.5, 0), new THREE.MeshStandardMaterial({ color: mix(PALETTE.muted, PALETTE.background, 0.3), roughness: 1, flatShading: true }), 160);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let i = 0; i < 160; i++) {
+    const a = i * 2.399, d = R + 2.2 + (i * 0.37 % 1) * 16, s = 0.4 + (i * 0.61 % 1) * 1.6;
+    m.compose(new THREE.Vector3(Math.cos(a) * d, s * 0.2, Math.sin(a) * d), q.setFromEuler(e.set(i, i * 2, i * 3)), new THREE.Vector3(s, s * 0.7, s));
+    rubble.setMatrixAt(i, m);
+  }
+  rubble.castShadow = true;
+  scene.add(rubble);
+
+  // --- toppled robot heads, half buried
+  const husk = new THREE.MeshStandardMaterial({ color: mix(PALETTE.muted, PALETTE.foreground, 0.15), metalness: 0.6, roughness: 0.5 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: PALETTE.red, emissive: PALETTE.red, emissiveIntensity: DARK ? 0.6 : 0.2 });
+  for (const [x, z, ry] of [[-19, 7, 0.9], [18, -9, -2.4], [6, 19, 3.6]]) {
+    const head = new THREE.Group();
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(2.4, 20, 14), husk);
+    skull.scale.set(1, 0.85, 1.1);
+    const jaw = new THREE.Mesh(new THREE.BoxGeometry(3, 1.2, 2.6), husk);
+    jaw.position.set(0, -1.6, 0.6);
+    for (const sx of [-0.9, 0.9]) {
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.35, 0.3), eyeMat);
+      eye.position.set(sx, 0.2, 2.5);
+      head.add(eye);
+    }
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 2.5), husk);
+    ant.position.set(1, 2.6, 0); ant.rotation.z = -0.5;
+    head.add(skull, jaw, ant);
+    head.position.set(x, 0.6, z);
+    head.rotation.set(0.3, ry, 0.5);
+    head.traverse(o => { o.castShadow = true; });
+    scene.add(head);
+  }
+
+  // --- the Singularity spire, the thing that ended it all
+  const spire = new THREE.Group();
+  const prof = [[3.2, 0], [2.6, 2], [1.2, 4], [0.9, 12], [1.6, 14], [0.5, 16], [0.2, 19]].map(([x, y]) => new THREE.Vector2(x, y));
+  spire.add(new THREE.Mesh(new THREE.LatheGeometry(prof, 8), new THREE.MeshStandardMaterial({ color: mix(PALETTE.muted, PALETTE.background, 0.2), metalness: 0.7, roughness: 0.4, flatShading: true })));
+  spireCore = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 0), new THREE.MeshStandardMaterial({ color: PALETTE.red, emissive: PALETTE.red, emissiveIntensity: DARK ? 1.6 : 0.5, flatShading: true }));
+  spireCore.position.y = 21;
+  spireRing = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.18, 8, 48), new THREE.MeshStandardMaterial({ color: PALETTE.red, emissive: PALETTE.red, emissiveIntensity: DARK ? 1 : 0.3 }));
+  spireRing.position.y = 21;
+  spire.add(spireCore, spireRing);
+  spire.position.set(0, 0, -34);
+  spire.traverse(o => { o.castShadow = true; });
+  scene.add(spire);
+
+  // --- meltdown ring
+  zoneWall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 2.4, 96, 1, true), new THREE.MeshBasicMaterial({ color: PALETTE.red, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false, blending: DARK ? THREE.AdditiveBlending : THREE.NormalBlending }));
+  zoneWall.position.y = 1.2;
+  scene.add(zoneWall);
+
+  // --- cover: gutted server racks
+  const rackTex = canvasTex(128, 256, (g, w, h) => {
+    g.fillStyle = css(mix(PALETTE.muted, PALETTE.foreground, 0.12)); g.fillRect(0, 0, w, h);
+    g.fillStyle = css(mix(PALETTE.muted, PALETTE.background, 0.5));
+    for (let y = 10; y < h; y += 24) g.fillRect(8, y, w - 16, 18);
+    const leds = [PALETTE.green, PALETTE.red, PALETTE.accent];
+    for (let y = 16; y < h; y += 24) for (let x = 14; x < 60; x += 12) { g.fillStyle = leds[(x + y) % 3]; g.fillRect(x, y, 5, 5); }
+    g.strokeStyle = css(mix(PALETTE.muted, PALETTE.background, 0.7)); g.lineWidth = 2;
+    for (let x = 70; x < w - 10; x += 6) { g.beginPath(); g.moveTo(x, 12); g.lineTo(x, h - 12); g.stroke(); }
+  });
+  const rackMat = new THREE.MeshStandardMaterial({ map: rackTex, metalness: 0.4, roughness: 0.6 });
+  const rackGeo = new THREE.BoxGeometry(1.8, 2.6, 1.4);
+  for (const [x, z, hp] of [[-4.5, -4.5, 70], [4.5, 4.5, 70], [-4.5, 4.5, 70], [4.5, -4.5, 70], [0, 0, 130], [0, -9, 70], [0, 9, 70]]) {
+    const mesh = new THREE.Mesh(rackGeo, rackMat);
+    mesh.position.set(x, 1.3, z);
+    mesh.rotation.y = (x * 0.3 + z * 0.17);
+    mesh.castShadow = mesh.receiveShadow = true;
+    if (hp > 100) mesh.scale.set(1.3, 1.25, 1.3);
+    scene.add(mesh);
+    covers.push({ mesh, x, z, r: hp > 100 ? 1.35 : 1.05, max: hp, hp, alive: true });
+  }
+
+  // --- power cells
+  cellGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.9, 12);
+  cellMat = new THREE.MeshStandardMaterial({ color: PALETTE.accent, emissive: PALETTE.accent, emissiveIntensity: DARK ? 1.2 : 0.4, metalness: 0.5 });
+  for (let i = 0; i < 3; i++) {
+    const mesh = new THREE.Mesh(cellGeo, cellMat);
+    const cap = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.08, 6, 16), new THREE.MeshStandardMaterial({ color: PALETTE.foreground, metalness: 0.8, roughness: 0.3 }));
+    cap.rotation.x = Math.PI / 2;
+    mesh.add(cap);
+    mesh.visible = false;
+    mesh.castShadow = true;
+    scene.add(mesh);
+    cells.push({ mesh, x: 0, z: 0, alive: false });
+  }
+
+  // --- spells, punches and drones: one look per power, from a shared pool of meshes
+  const shapes = {
+    orb: () => new THREE.IcosahedronGeometry(0.4, 1),
+    drop: () => { const g = new THREE.SphereGeometry(0.4, 14, 10); g.scale(0.85, 0.85, 1.6); return g; },
+    thorn: () => { const g = new THREE.ConeGeometry(0.32, 1.2, 6); g.rotateX(Math.PI / 2); return g; },
+    grain: () => new THREE.TetrahedronGeometry(0.3, 0),
+    shard: () => { const g = new THREE.OctahedronGeometry(0.36, 0); g.scale(0.6, 0.6, 1.9); return g; },
+    wave: () => { const g = new THREE.CylinderGeometry(0.75, 1.1, 0.45, 7); return g; },
+    gust: () => new THREE.TorusGeometry(0.42, 0.1, 6, 18),
+    bolt: () => { const g = new THREE.CapsuleGeometry(0.13, 0.85, 4, 8); g.rotateX(Math.PI / 2); return g; },
+    cloud: () => new THREE.IcosahedronGeometry(1.05, 1),
+    magma: () => new THREE.DodecahedronGeometry(0.55, 0),
+    storm: () => new THREE.IcosahedronGeometry(0.36, 0),
+    needle: () => { const g = new THREE.CapsuleGeometry(0.07, 0.65, 3, 6); g.rotateX(Math.PI / 2); return g; },
+    smart: () => { const g = new THREE.OctahedronGeometry(0.34, 0); g.scale(0.8, 0.8, 1.5); return g; },
+    fist: () => new THREE.SphereGeometry(0.62, 14, 10),
+    hook: () => { const g = new THREE.TorusGeometry(0.3, 0.08, 6, 12, Math.PI * 1.4); return g; },
+    drone: () => { const g = new THREE.BoxGeometry(0.5, 0.16, 0.5); return g; },
+    string: () => { const g = new THREE.CylinderGeometry(0.05, 0.05, 2.6, 5); g.rotateX(Math.PI / 2); return g; },
+  };
+  for (const name in POWERS) {
+    const pw = POWERS[name], c = powerColor(name), soft = pw.shape === 'cloud';
+    projLook[name] = { geo: (shapes[pw.shape] ?? shapes.orb)(), mat: new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: DARK ? 1.6 : 0.6, flatShading: true, transparent: soft, opacity: soft ? 0.4 : 1, depthWrite: !soft }) };
+  }
+  for (let i = 0; i < 200; i++) {
+    const mesh = new THREE.Mesh(projLook.FIRE.geo, projLook.FIRE.mat);
+    mesh.visible = false;
+    mesh.castShadow = true;
+    scene.add(mesh);
+    projPool.push(mesh);
+  }
+  // --- molten pools
+  const poolMat = new THREE.MeshBasicMaterial({ color: PALETTE.red, transparent: true, opacity: 0.6, depthWrite: false, blending: DARK ? THREE.AdditiveBlending : THREE.NormalBlending });
+  for (let i = 0; i < 12; i++) {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(1, 24), poolMat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.04;
+    m.visible = false;
+    scene.add(m);
+    poolMeshes.push(m);
+  }
+  // --- particles
+  const dot = canvasTex(64, 64, (g) => {
+    const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grd.addColorStop(0, '#ffffff'); grd.addColorStop(0.4, '#ffffffcc'); grd.addColorStop(1, '#ffffff00');
+    g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+  });
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PN * 3).fill(-100), 3));
+  pg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(PN * 3), 3));
+  particles = new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.42, map: dot, vertexColors: true, transparent: true, depthWrite: false, blending: DARK ? THREE.AdditiveBlending : THREE.NormalBlending }));
+  particles.frustumCulled = false;
+  scene.add(particles);
+
+  // --- falling ash
+  const ag = new THREE.BufferGeometry(), ap = new Float32Array(500 * 3);
+  for (let i = 0; i < 500; i++) { ap[i * 3] = (Math.random() - 0.5) * 70; ap[i * 3 + 1] = Math.random() * 25; ap[i * 3 + 2] = (Math.random() - 0.5) * 70; }
+  ag.setAttribute('position', new THREE.BufferAttribute(ap, 3));
+  ash = new THREE.Points(ag, new THREE.PointsMaterial({ size: 0.14, map: dot, color: mix(PALETTE.foreground, PALETTE.muted, 0.5), transparent: true, opacity: 0.7, depthWrite: false }));
+  ash.frustumCulled = false;
+  scene.add(ash);
+
+  scene.fog.near = 40; scene.fog.far = 90;
+  sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.04;
+  sun.shadow.mapSize.set(2048, 2048);
+
+  if (DARK) {
+    composer = new THREE.EffectComposer(renderer);
+    composer.addPass(new THREE.RenderPass(scene, camera));
+    composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.75, 0.45, 0.72));
+    composer.addPass(new THREE.OutputPass());
+  }
+
+  // string traps: a little web on the floor
+  const webMat = new THREE.MeshBasicMaterial({ color: PCSS.STRING, transparent: true, opacity: 0.8, depthWrite: false });
+  for (let i = 0; i < 12; i++) {
+    const web = new THREE.Group();
+    for (let k = 0; k < 4; k++) { const s = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.03, 0.05), webMat); s.rotation.y = k * Math.PI / 4; web.add(s); }
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.03, 4, 24), webMat);
+    rim.rotation.x = Math.PI / 2;
+    web.add(rim);
+    web.position.y = 0.06;
+    web.visible = false;
+    scene.add(web);
+    trapMeshes.push(web);
+  }
+  // Shapeshifter disguises: one of the arena's server racks
+  for (let i = 0; i < 8; i++) {
+    const rack = new THREE.Mesh(covers[0].mesh.geometry, covers[0].mesh.material);
+    rack.position.y = 1.3;
+    rack.castShadow = true;
+    rack.visible = false;
+    scene.add(rack);
+    disguises.push(rack);
+  }
+  netBuild();
+  kitBuild();
+}
+
+// A fighter: a hooded robe for the earthbound, plus a rig of implants (stretchable arms, thrusters,
+// antenna) that shows for the augmented.
+function makeMage(i) {
+  const g = new THREE.Group(), color = NET_COLORS[i];
+  const robeMat = new THREE.MeshStandardMaterial({ color, roughness: 0.7, emissive: '#ffffff', emissiveIntensity: 0 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: mix(color, PALETTE.background, 0.65), roughness: 0.6, metalness: 0.3 });
+  const glowMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: DARK ? 1.8 : 0.7 });
+  const metalMat = new THREE.MeshStandardMaterial({ color: mix(PALETTE.foreground, PALETTE.muted, 0.4), metalness: 0.8, roughness: 0.35 });
+  const robeProf = [[0.75, 0], [0.62, 0.4], [0.42, 1.1], [0.34, 1.45], [0.0, 1.55]].map(([x, y]) => new THREE.Vector2(x, y));
+  const robe = new THREE.Mesh(new THREE.LatheGeometry(robeProf, 14), robeMat);
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 12), darkMat);
+  hood.position.y = 1.72; hood.scale.set(1, 1.1, 1);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.12), glowMat);
+  visor.position.set(0, 1.74, 0.3);
+  const pauldrons = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.12, 6, 14), darkMat);
+  pauldrons.rotation.x = Math.PI / 2; pauldrons.position.y = 1.4;
+  const pack = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.7, 10), glowMat);
+  pack.position.set(0, 1.15, -0.42);
+  // earthbound: staff and a floating orb
+  const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2), darkMat);
+  staff.position.set(0.55, 1.1, 0.15); staff.rotation.z = -0.12;
+  const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 1), glowMat);
+  // augmented: two mechanical arms that stretch, leg thrusters and an antenna
+  const rig = new THREE.Group();
+  const arms = [-1, 1].map(side => {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(side * 0.5, 1.35, 0);
+    const reach = new THREE.Group();                // scaled along z to stretch the arm out
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1, 8), metalMat);
+    upper.rotation.x = Math.PI / 2; upper.position.z = 0.5;
+    reach.add(upper);
+    const fist = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), glowMat);
+    shoulder.add(reach, fist);
+    shoulder.rotation.x = 0.5;
+    rig.add(shoulder);
+    return { shoulder, reach, fist, side };
+  });
+  const thrusters = [-0.3, 0.3].map(x => {
+    const t = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.4, 8), glowMat);
+    t.position.set(x, 0.2, -0.55); t.rotation.x = Math.PI / 2 + 0.5;
+    rig.add(t);
+    return t;
+  });
+  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.8), metalMat);
+  antenna.position.set(-0.2, 2.1, -0.1); antenna.rotation.z = 0.3;
+  const eye = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.14), glowMat);
+  eye.position.set(0, 1.76, 0.31);
+  rig.add(antenna, eye);
+  // developer weapons
+  const bladeMat = new THREE.MeshStandardMaterial({ color: PCSS.CYBERBLADE, emissive: PCSS.CYBERBLADE, emissiveIntensity: DARK ? 2 : 0.8 });
+  const blade = new THREE.Group();
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.7, 0.18), bladeMat);
+  edge.position.y = 0.95;
+  const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.4), metalMat);
+  blade.add(edge, hilt);
+  blade.position.set(-0.55, 1.0, 0.25);
+  blade.rotation.z = 0.25;
+  const shifter = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshStandardMaterial({ color: PCSS.SHAPESHIFTER, emissive: PCSS.SHAPESHIFTER, emissiveIntensity: DARK ? 1.6 : 0.6 }));
+  shifter.position.set(0, 0.95, 0.45);
+  const aura = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: PCSS.DEVASTATION, transparent: true, opacity: 0.06, depthWrite: false, side: THREE.BackSide }));
+  aura.visible = false;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.2, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.03;
+  const bubble = new THREE.Mesh(new THREE.IcosahedronGeometry(1.25, 2), new THREE.MeshBasicMaterial({ color: PALETTE.accent, transparent: true, opacity: 0, depthWrite: false, wireframe: true }));
+  bubble.position.y = 1.2;
+  const body = new THREE.Group();
+  body.add(robe, hood, visor, pauldrons, pack, staff, orb, rig, blade, shifter);
+  body.traverse(o => { o.castShadow = true; });
+  body.scale.setScalar(1.35);
+  g.add(body, ring, bubble, aura);
+  g.visible = false;
+  scene.add(g);
+  return { group: g, body, orb, staff, rig, arms, thrusters, visor, ring, bubble, blade, shifter, aura, robeMat, darkMat, glowMat, armT: 0, armLen: 0, armSide: 1, slashT: 0 };
+}
+
+function resized() {
+  fitCamera(2 * R + 1, 2 * R - 3, { tilt: 0.92, target: [0, 0, 0.6], margin: 0.97 });
+  composer?.setSize(innerWidth, innerHeight);
+}
+
+// ---------- particles
+function emit(x, y, z, color, vx, vy, vz, life) {
+  const i = pNext; pNext = (pNext + 1) % PN;
+  const pos = particles.geometry.attributes.position.array;
+  pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+  pVel[i * 3] = vx; pVel[i * 3 + 1] = vy; pVel[i * 3 + 2] = vz;
+  const c = C(color);
+  pBase[i * 3] = c.r; pBase[i * 3 + 1] = c.g; pBase[i * 3 + 2] = c.b;
+  pLife[i] = pMax[i] = life;
+}
+function burst(x, y, z, color, n, spd, up = 0.6) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = spd * (0.3 + Math.random() * 0.7);
+    emit(x, y, z, color, Math.cos(a) * s, (Math.random() * up + 0.1) * spd, Math.sin(a) * s, 0.4 + Math.random() * 0.5);
+  }
+}
+
+let bannerT = 0;
+function banner(text, color = PALETTE.accent) {
+  $('banner').textContent = text;
+  $('banner').style.color = color;
+  bannerT = 1.4;
+}
+
+function difficulty() { return Math.min(1, 0.3 + streak * 0.14); }
+
+// ---------- local play: the same Arena the server runs, on this page
+function reset() {
+  if (mode === 'online') { netSetupRound(); return; }
+  netToLobby();
+  local = new Arena('duel', { rand: random, dev: devMode });
+  local.onFinish = (w, l) => finishMatch(w, l);
+  local.add({ id: 1, name: 'P1', kit: kits[0] });
+  local.add(mode === 'cpu'
+    ? { id: 2, name: 'SENTINEL', bot: true, skill: difficulty(), kit: randomKit(random) }
+    : { id: 2, name: 'P2', kit: kits[1] });
+  local.newRound();
+  Object.assign(NET, { local: true, kind: 'duel', id: 1, room: null, inMatch: true, snap: null, feed: [], results: null, target: 0 });
+  netSetRoster(local.players.map(p => ({ id: p.id, name: p.name, color: p.color, bot: !!p.bot, kit: p.kit })));
+  score = mode === 'cpu' ? streak : 0;
+}
+
+function update(dt) {
+  if (mode === 'online') { netUpdate(dt); return; }
+  for (const p of local.players) {
+    if (p.bot) continue;
+    const k = `p${p.id}`;
+    p.input = {
+      mx: (isHeld(k + 'right') ? 1 : 0) - (isHeld(k + 'left') ? 1 : 0),
+      mz: (isHeld(k + 'down') ? 1 : 0) - (isHeld(k + 'up') ? 1 : 0),
+      cast: isHeld(k + 'cast'), tg: 0,
+    };
+    if (wasPressed(k + 'dash')) p.wantDash = true;
+    if (wasPressed(k + 'swap')) p.wantSwap = true;
+    if (wasPressed(k + 'weapon')) p.wantWeapon = true;
+  }
+  local.step(dt);
+}
+
+function finishMatch(w, l) {
+  if (mode === 'cpu') {
+    if (w.id === 1) {
+      streak++; score = streak;
+      endRound(true, { title: 'VICTORY', detail: `Sentinel scrapped ${w.wins}–${l.wins}. Streak ${streak} — the next one learns faster.` });
+    } else {
+      score = streak;
+      endRound(false, { title: 'DEFEATED', detail: `The Sentinel won ${w.wins}–${l.wins}. Your streak ended at ${streak}.` });
+      streak = 0; score = 0;
+    }
+  } else {
+    score = 0;
+    endRound(true, { title: `${w.name} WINS`, detail: `${w.wins}–${l.wins} in the ashes.` });
+  }
+}
+
+function screenInput(code) {
+  if (KIT.open) return kitKey(code);
+  if (code === 'KeyK') { kitOpen(); return true; }
+  if (code === 'Digit3' || code === 'Numpad3') {
+    mode = 'online';
+    local = null;
+    Object.assign(NET, { local: false, inMatch: false });
+    netToLobby();
+    showMode();
+    if (!NET.ws) netConnect();
+    if (state !== 'title') show('title');
+    return true;
+  }
+  if (mode === 'online' && !['Digit1', 'Numpad1', 'Digit2', 'Numpad2'].includes(code)) return netScreenKey(code);
+  if (code === 'Digit1' || code === 'Numpad1') { netSend({ t: 'leave' }); NET.inMatch = false; mode = 'cpu'; }
+  else if (code === 'Digit2' || code === 'Numpad2') { netSend({ t: 'leave' }); NET.inMatch = false; mode = 'pvp'; }
+  else return false;
+  saved.set('mode', mode);
+  showMode();
+  startRound();
+  return true;
+}
+
+function showMode() {
+  const on = mode === 'online';
+  $('titlemain').hidden = on || KIT.open;
+  $('lobby').hidden = !on || KIT.open;
+  $('kitpanel').hidden = !KIT.open;
+  $('title').querySelector('h1').hidden = KIT.open;
+  $('scoreline').hidden = on;
+  $('netline').hidden = !on;
+  $('pauseonline').hidden = !on;
+  const keys = on
+    ? 'Press <span class="key">Space</span> to queue another duel · <span class="key">F</span> FFA arena · <span class="key">L</span> lobby · <span class="key">1</span> / <span class="key">2</span> local'
+    : 'Press <span class="key">Space</span> to play again · <span class="key">1</span> vs CPU · <span class="key">2</span> two players · <span class="key">3</span> online · <span class="key">K</span> kit';
+  if ($('overkeys').dataset.on !== String(on)) { $('overkeys').innerHTML = keys; $('overkeys').dataset.on = on; }
+  $('modeline').textContent = mode === 'cpu' ? 'starts vs CPU' : 'starts two players';
+  const kl = i => `${PATHS[kits[i].path].name} ${kits[i].powers.map(chip).join(' ')}${kits[i].weapon ? ` + ${chip(kits[i].weapon)}` : ''}`;
+  const line = `P1: ${kl(0)}<br>${mode === 'pvp' ? `P2: ${kl(1)}` : 'SENTINEL: a random kit every match'}`;
+  if ($('kitline').dataset.v !== line) { $('kitline').innerHTML = line; $('kitline').dataset.v = line; }
+}
+
+// ---------- the kit picker: a path, then 4 powers from it
+// Touch and clickable menus: every [data-k] taps a key, [data-hold] holds one, the stick holds WASD.
+let touchMode = matchMedia('(pointer: coarse)').matches || launchParam('touch') === '1';
+const pressKey = (code, type) => dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
+function touchBuild() {
+  addEventListener('pointerdown', event => { if (event.pointerType === 'touch') touchMode = true; }, true);
+  for (const b of document.querySelectorAll('[data-k]')) {
+    b.addEventListener('click', event => { event.preventDefault(); pressKey(b.dataset.k, 'keydown'); setTimeout(() => pressKey(b.dataset.k, 'keyup'), 60); });
+  }
+  for (const b of document.querySelectorAll('[data-hold]')) {
+    const up = () => { b.classList.remove('down'); pressKey(b.dataset.hold, 'keyup'); };
+    b.addEventListener('pointerdown', event => { event.preventDefault(); b.setPointerCapture(event.pointerId); b.classList.add('down'); pressKey(b.dataset.hold, 'keydown'); });
+    b.addEventListener('pointerup', up);
+    b.addEventListener('pointercancel', up);
+  }
+  const stick = $('stick'), knob = $('knob'), held = new Set();
+  let id = null;
+  const set = (dx, dy) => {
+    const want = new Set();
+    if (dx < -0.35) want.add('KeyA'); if (dx > 0.35) want.add('KeyD');
+    if (dy < -0.35) want.add('KeyW'); if (dy > 0.35) want.add('KeyS');
+    for (const k of held) if (!want.has(k)) { pressKey(k, 'keyup'); held.delete(k); }
+    for (const k of want) if (!held.has(k)) { pressKey(k, 'keydown'); held.add(k); }
+    knob.style.transform = `translate(${dx * 44}px, ${dy * 44}px)`;
+  };
+  const move = event => {
+    if (event.pointerId !== id) return;
+    const r = stick.getBoundingClientRect();
+    let dx = (event.clientX - r.left - r.width / 2) / (r.width / 2), dy = (event.clientY - r.top - r.height / 2) / (r.height / 2);
+    const l = Math.hypot(dx, dy);
+    if (l > 1) { dx /= l; dy /= l; }
+    set(dx, dy);
+  };
+  stick.addEventListener('pointerdown', event => { id = event.pointerId; stick.setPointerCapture(id); move(event); });
+  stick.addEventListener('pointermove', move);
+  const end = event => { if (event.pointerId === id) { id = null; set(0, 0); } };
+  stick.addEventListener('pointerup', end);
+  stick.addEventListener('pointercancel', end);
+}
+function touchDraw() {
+  $('touch').hidden = !(touchMode && state === 'playing');
+  if ($('touch').hidden) return;
+  const me = NET.roster.get(NET.id);
+  $('tweapon').hidden = !me?.kit?.weapon;
+  $('ttarget').hidden = !(mode === 'online' && NET.kind === 'ffa');
+  $('pausex').hidden = mode !== 'online';
+}
+
+function kitBuild() {
+  touchBuild();
+  $('kitgrid').addEventListener('click', event => {
+    const b = event.target.closest('[data-pw]');
+    if (!b) return;
+    KIT.cur = Number(b.dataset.i);
+    kitKey('Space');
+  });
+  for (const b of document.querySelectorAll('[data-kit]')) b.addEventListener('click', () => kitKey({ path: 'KeyT', who: 'Tab', done: 'KeyK' }[b.dataset.kit]));
+}
+function kitOpen() {
+  KIT.open = true;
+  KIT.who = 0; KIT.cur = 0;
+  if (state !== 'title') show('title');
+  showMode();
+  kitRender();
+}
+function kitKey(code) {
+  const kit = kits[KIT.who], list = names(kit.path, devMode), cols = 4;
+  if (code === 'KeyK' || code === 'KeyC' || code === 'Enter') {
+    KIT.open = false;
+    showMode();
+    if (mode === 'online') netSend({ t: 'kit', kit: kits[0] });
+    return true;
+  }
+  if (code === 'KeyT') { kits[KIT.who] = cleanKit({ path: kit.path === 'earth' ? 'tech' : 'earth', weapon: kit.weapon }, devMode); KIT.cur = 0; }
+  else if (code === 'Backquote') {
+    devMode = !devMode;
+    saved.set('dev', devMode);
+    kits = kits.map(k => cleanKit(k, devMode));
+    for (let i = 0; i < 2; i++) saved.set(`kit${i}`, kits[i]);
+    sound(devMode ? 1320 : 440, 0.15, 'square', devMode ? 1760 : 330, 0.06);
+    KIT.cur = 0;
+  }
+  else if (code === 'KeyX' && devMode) { const ws = [null, ...Object.keys(WEAPONS)]; kit.weapon = ws[(ws.indexOf(kit.weapon) + 1) % ws.length]; }
+  else if (code === 'Tab' && mode !== 'online') { KIT.who = 1 - KIT.who; KIT.cur = 0; }
+  else if (code === 'ArrowLeft' || code === 'KeyA') KIT.cur = Math.max(0, KIT.cur - 1);
+  else if (code === 'ArrowRight' || code === 'KeyD') KIT.cur = Math.min(list.length - 1, KIT.cur + 1);
+  else if (code === 'ArrowUp' || code === 'KeyW') KIT.cur = Math.max(0, KIT.cur - cols);
+  else if (code === 'ArrowDown' || code === 'KeyS') KIT.cur = Math.min(list.length - 1, KIT.cur + cols);
+  else if (code === 'Space') {
+    const n = list[KIT.cur];
+    if (!kit.powers.includes(n)) { kit.powers.push(n); if (kit.powers.length > 4) kit.powers.shift(); sound(880, 0.06, 'triangle', 1100, 0.05); }
+  } else return true;
+  saved.set(`kit${KIT.who}`, kits[KIT.who]);
+  kitRender();
+  return true;
+}
+function kitRender() {
+  const kit = kits[KIT.who], list = names(kit.path, devMode);
+  $('kitweapon').hidden = !devMode;
+  $('kitweapon').innerHTML = `<b class="key">X</b> weapon: ${kit.weapon ? `${chip(kit.weapon)} <span class="dim">(V to use) — ${WEAPONS[kit.weapon].desc}</span>` : '<span class="dim">none</span>'}`;
+  $('kitdev').textContent = devMode ? 'DEVELOPER MODE ON · ` to turn off' : '` developer mode';
+  $('kitwho').textContent = mode === 'online' ? 'YOUR KIT' : `KIT · ${KIT.who ? 'P2' : 'P1'}`;
+  $('kitpath').innerHTML = `<b>${PATHS[kit.path].name}</b> — ${PATHS[kit.path].desc}`;
+  $('kitgrid').innerHTML = list.map((n, i) => {
+    const pw = POWERS[n], slot = kit.powers.indexOf(n);
+    return `<button data-pw="${n}" data-i="${i}" class="pw${i === KIT.cur ? ' cur' : ''}${slot >= 0 ? ' on' : ''}" style="--pc:${PCSS[n]}"><b>${n}</b><span>${slot >= 0 ? `slot ${slot + 1}` : pw.group === 'blend' ? pw.of : pw.group}</span></button>`;
+  }).join('');
+  const n = list[KIT.cur], pw = POWERS[n];
+  $('kitdesc').innerHTML = `${chip(n)} — ${pw.desc}<br><span class="dim">beats ${pw.beats.map(chip).join(', ')}${pw.zapsTech ? ', every implant' : ''} · weak to ${weakTo(n).map(chip).join(', ') || 'nothing'}</span>`;
+  $('kitorder').innerHTML = `Swap order: ${kit.powers.map(chip).join(' › ')}`;
+  $('kittab').hidden = mode === 'online';
+}
+
+const _v = new THREE.Vector3();
+let time = 0;
+// ---------- the renderer, for local and online alike: an Arena snapshot in, mages and spells out.
+// Online, the server runs the Arena and this sends the keys; locally, `local` runs it on this page.
+const NET = {
+  ws: null, status: 'off', id: 0, name: '', kind: null, inMatch: false, queued: false, note: '', noteT: 0, local: false,
+  roster: new Map(), slots: new Map(), snap: null, target: 0, sent: '', ping: 0, pingT: 0, retryT: 0,
+  counts: null, feed: [], results: null, record: saved.get('record', [0, 0]),
+  room: null, sel: 0, hosting: false, pendingJoin: '', listHtml: '',
+  hostOpts: saved.get('hostOpts', { kind: 'ffa', isPublic: true, bots: true }),
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
+let netMages = [], netTags = [], netProjs = new Map(), targetRing;
+
+function netBuild() {
+  for (let i = 0; i < 8; i++) {
+    netMages.push(makeMage(i));
+    const tag = document.createElement('div');
+    tag.className = 'tag';
+    tag.style.display = 'none';
+    document.body.append(tag);
+    netTags.push(tag);
+  }
+  targetRing = new THREE.Mesh(new THREE.RingGeometry(1.35, 1.55, 6), new THREE.MeshBasicMaterial({ color: PALETTE.red, transparent: true, opacity: 0.9, depthWrite: false }));
+  targetRing.rotation.x = -Math.PI / 2;
+  targetRing.position.y = 0.05;
+  targetRing.visible = false;
+  scene.add(targetRing);
+
+  $('netname').value = saved.get('name', '');
+  $('nethost').value = netDefaultHost();
+  for (const input of [$('netname'), $('nethost'), $('netcode')]) {
+    input.addEventListener('keydown', event => {
+      event.stopPropagation();                       // typing here is not playing
+      if (event.key === 'Enter' || event.key === 'Escape') input.blur();
+      if (event.key === 'Enter') input === $('netcode') ? netJoin(input.value) : netConnect();
+    });
+    input.addEventListener('change', () => saved.set('name', $('netname').value));
+  }
+  for (const button of document.querySelectorAll('[data-net]')) {
+    button.addEventListener('click', () => netScreenKey({ duel: 'KeyD', ffa: 'KeyF', host: 'KeyH', join: 'KeyJ', kit: 'KeyK' }[button.dataset.net]));
+  }
+  for (const button of document.querySelectorAll('[data-host]')) {
+    button.addEventListener('click', () => netScreenKey({ kind: 'KeyT', public: 'KeyV', bots: 'KeyB', create: 'Enter', close: 'KeyC' }[button.dataset.host]));
+  }
+  $('roomlist').addEventListener('click', event => {
+    const row = event.target.closest('[data-code]');
+    if (row) netJoin(row.dataset.code);
+  });
+  // Paused online, the fight goes on: X leaves it.
+  addEventListener('keydown', event => {
+    if (event.code === 'KeyX' && state === 'paused' && mode === 'online' && NET.inMatch) netLeave();
+  });
+  // An invite link, http://<server>/#room=CODE, goes straight into that room.
+  const invite = (launchParam('room') ?? '').toUpperCase().replace(/[^A-Z]/g, '');
+  if (invite) setTimeout(() => {
+    mode = 'online';
+    local = null;
+    Object.assign(NET, { local: false, inMatch: false, pendingJoin: invite });
+    netToLobby();
+    showMode();
+    netConnect();
+  }, 0);
+}
+
+// Served by server.mjs itself: the server is wherever the page came from.
+const servedHere = () => /^https?:$/.test(location.protocol) && /^\/(index\.html)?$/.test(location.pathname);
+function netDefaultHost() {
+  if (servedHere()) return location.host;
+  return saved.get('server', 'localhost:8420');
+}
+
+function netConnect() {
+  const old = NET.ws;
+  NET.ws = null;
+  try { old?.close(); } catch {}
+  const host = ($('nethost').value.trim() || 'localhost:8420').replace(/^[a-z]+:\/\//i, '').replace(/\/.*$/, '');
+  $('nethost').value = host;
+  saved.set('server', host);
+  saved.set('name', $('netname').value);
+  Object.assign(NET, { status: 'connecting', inMatch: false, queued: false, note: '', retryT: 4 });
+  let ws;
+  try { ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${host}/`); } catch { NET.status = 'down'; return; }
+  NET.ws = ws;
+  ws.onopen = () => { if (NET.ws === ws) { NET.status = 'online'; netSend({ t: 'hello', name: $('netname').value, kit: kits[0] }); } };
+  ws.onclose = () => {
+    if (NET.ws !== ws) return;
+    const was = NET.inMatch && !NET.local;
+    Object.assign(NET, { ws: null, status: 'down', queued: false, retryT: 4 });
+    if (was) { NET.inMatch = false; netLost(); }
+  };
+  ws.onmessage = event => {
+    if (NET.ws !== ws) return;
+    let msg;
+    try { msg = JSON.parse(event.data); } catch { return; }
+    if (mode === 'online') netMessage(msg);
+  };
+}
+
+function netSend(msg) {
+  if (NET.ws?.readyState === 1) NET.ws.send(JSON.stringify(msg));
+}
+
+function netMessage(m) {
+  switch (m.t) {
+    case 'welcome':
+      NET.id = m.id; NET.name = m.name; NET.counts = m;
+      if (NET.pendingJoin) { netSend({ t: 'join', code: NET.pendingJoin }); NET.pendingJoin = ''; }
+      break;
+    case 'lobby': NET.counts = m; break;
+    case 'queued': NET.queued = true; break;
+    case 'err': NET.note = m.msg; NET.noteT = 5; break;
+    case 'match': netMatch(m); break;
+    case 's': netSnap(m); break;
+    case 'end': netEnd(m); break;
+    case 'pong': NET.ping = Math.round(performance.now() - m.at); break;
+  }
+}
+
+function netJoin(code) {
+  code = String(code ?? '').toUpperCase().replace(/[^A-Z]/g, '');
+  if (code.length !== 4) { NET.note = 'A room code is 4 letters.'; NET.noteT = 4; return; }
+  if (NET.status !== 'online') { NET.pendingJoin = code; netConnect(); return; }
+  NET.note = ''; NET.queued = false;
+  netSend({ t: 'join', code });
+}
+
+function netScreenKey(code) {
+  const offline = () => { if (NET.status === 'online') return false; netConnect(); return true; };
+  if (NET.hosting) {
+    const o = NET.hostOpts;
+    if (code === 'KeyT') o.kind = o.kind === 'ffa' ? 'duel' : 'ffa';
+    else if (code === 'KeyV') o.isPublic = !o.isPublic;
+    else if (code === 'KeyB') o.bots = !o.bots;
+    else if (code === 'KeyC') NET.hosting = false;
+    else if (code === 'Enter' || code === 'Space' || code === 'KeyH') {
+      if (offline()) return true;
+      netSend({ t: 'create', ...o });
+      NET.hosting = false; NET.queued = false;
+    } else return false;
+    saved.set('hostOpts', o);
+    return true;
+  }
+  const rooms = NET.counts?.rooms ?? [];
+  switch (code) {
+    case 'KeyK': kitOpen(); return true;
+    case 'KeyD':
+      if (offline()) return true;
+      netSend({ t: 'queue' }); NET.queued = true; NET.note = '';
+      if (state !== 'title') show('title');
+      return true;
+    case 'KeyF':
+      if (offline()) return true;
+      netSend({ t: 'ffa' }); NET.note = '';
+      return true;
+    case 'KeyH':
+      if (state !== 'title') show('title');
+      NET.hosting = true;
+      return true;
+    case 'KeyJ':
+      if ($('netcode').value.trim().length === 4) netJoin($('netcode').value);
+      else $('netcode').focus();
+      return true;
+    case 'ArrowUp': case 'KeyW': NET.sel = Math.max(0, NET.sel - 1); return true;
+    case 'ArrowDown': case 'KeyS': NET.sel = Math.min(Math.max(0, rooms.length - 1), NET.sel + 1); return true;
+    case 'Enter': case 'Space':
+      if (state !== 'title') {                       // the end of a queued duel: go again
+        if (offline()) return true;
+        netSend({ t: 'queue' }); NET.queued = true; show('title');
+        return true;
+      }
+      if (offline()) return true;
+      if (rooms[NET.sel]) netJoin(rooms[NET.sel].code);
+      return true;
+    case 'KeyC': netSend({ t: 'cancel' }); NET.queued = false; return true;
+    case 'KeyL': if (state !== 'title') show('title'); return true;
+    case 'KeyR': netConnect(); return true;
+    case 'KeyN': $('netname').focus(); return true;
+  }
+  return false;
+}
+
+// Who is in the fight. Each fighter keeps the same mage while they stay.
+function netSetRoster(players) {
+  const old = NET.roster;
+  NET.roster = new Map(players.map(p => [p.id, { ...old.get(p.id), ...p }]));
+  for (const id of [...NET.slots.keys()]) if (!NET.roster.has(id)) NET.slots.delete(id);
+  for (const [id, r] of NET.roster) {
+    if (!NET.slots.has(id)) {
+      const used = new Set(NET.slots.values());
+      NET.slots.set(id, [...Array(8).keys()].find(i => !used.has(i)));
+    }
+    r.slot = NET.slots.get(id);
+    r.mage = netMages[r.slot];
+    const c = C(NET_COLORS[r.color % 8]);
+    r.css = css(c);
+    r.mage.robeMat.color.copy(c);
+    r.mage.darkMat.color.copy(c.clone().lerp(C(PALETTE.background), 0.65));
+    r.mage.ring.material.color.copy(c);
+    r.kit = cleanKit(r.kit, true);                  // whatever the arena allowed, show it as it is
+    r.pw = null;
+  }
+  const used = new Set(NET.slots.values());
+  for (let i = 0; i < 8; i++) if (!used.has(i)) { netMages[i].group.visible = false; netTags[i].style.display = 'none'; }
+}
+
+function netMatch(m) {
+  NET.queued = false;
+  NET.id = m.you;
+  const fresh = !NET.inMatch || NET.kind !== m.kind || (NET.room?.code ?? '') !== (m.room?.code ?? '');
+  NET.kind = m.kind;
+  NET.room = m.room ?? null;
+  NET.hosting = false;
+  netSetRoster(m.players);
+  if (fresh) {
+    Object.assign(NET, { inMatch: true, snap: null, feed: [], results: null, target: 0, sent: '' });
+    startRound();
+  }
+}
+
+const snapTime = () => performance.now() / 1000;
+
+function paintPower(r, name) {
+  if (r.pw === name) return;
+  r.pw = name;
+  const g = powerColor(name);
+  r.mage.glowMat.color.copy(g);
+  r.mage.glowMat.emissive.copy(g);
+}
+
+function netSnap(m) {
+  const now = snapTime();
+  NET.snap = m;
+  phase = m.ph; roundNo = m.rn; zoneR = m.zr; fightTime = m.ft;
+  for (const [id, x, z, vx, vz, hp, en, pw, fl, sc, de, resp, barrier, pi, charges, form, copy] of m.p) {
+    const r = NET.roster.get(id);
+    if (!r) continue;
+    if (!r.s) r.snapTo = true;
+    r.s = {
+      x, z, vx, vz, hp, en, pw, pi, charges, barrier, score: sc, deaths: de, resp,
+      alive: !!(fl & 1), dash: !!(fl & 2), slow: !!(fl & 4), burn: !!(fl & 8), shield: !!(fl & 16), root: !!(fl & 32),
+      freeze: !!(fl & 64), stun: !!(fl & 128), grounded: !!(fl & 256), soak: !!(fl & 512),
+      slowmo: !!(fl & 1024), dilated: !!(fl & 2048), emp: !!(fl & 4096), form, copy,
+    };
+    r.t = now;
+    paintPower(r, pw);
+  }
+  const seen = new Set();
+  for (const [id, x, z, vx, vz, pw, owner] of m.pr) {
+    seen.add(id);
+    let pr = netProjs.get(id);
+    if (!pr) {
+      const mesh = projPool.find(mm => !mm.visible);
+      if (!mesh) continue;
+      mesh.geometry = projLook[pw].geo;
+      mesh.material = projLook[pw].mat;
+      mesh.visible = true;
+      const y = POWERS[pw].ground ? 0.25 : 1.1;
+      mesh.position.set(x, y, z);
+      mesh.lookAt(x + vx, y, z + vz);
+      pr = { mesh, pw, owner, y };
+      netProjs.set(id, pr);
+    }
+    Object.assign(pr, { x, z, vx, vz, t: now });
+  }
+  for (const [id, pr] of netProjs) if (!seen.has(id)) { pr.mesh.visible = false; netProjs.delete(id); }
+  m.cv.forEach((hp, i) => { const c = covers[i]; c.hp = hp; c.alive = hp > 0; c.mesh.visible = c.alive; });
+  cells.forEach((c, i) => {
+    const at = m.ce[i];
+    c.alive = !!at;
+    c.mesh.visible = c.alive;
+    if (at) { c.x = at[0]; c.z = at[1]; c.mesh.position.x = at[0]; c.mesh.position.z = at[1]; }
+  });
+  trapMeshes.forEach((mesh, i) => {
+    const tr = m.tr?.[i];
+    mesh.visible = !!tr;
+    if (tr) { mesh.position.x = tr[0]; mesh.position.z = tr[1]; }
+  });
+  poolMeshes.forEach((mesh, i) => {
+    const pool = m.po?.[i];
+    mesh.visible = !!pool;
+    if (pool) { mesh.position.x = pool[0]; mesh.position.z = pool[1]; mesh.scale.setScalar(pool[2] * Math.min(1, pool[3] * 2)); }
+  });
+  for (const e of m.ev) netEvent(e);
+}
+
+const netName = id => !NET.local && id === NET.id ? 'YOU' : NET.roster.get(id)?.name ?? '?';
+const netColor = id => NET.roster.get(id)?.css ?? PALETTE.foreground;
+const mine = id => NET.local ? !NET.roster.get(id)?.bot : id === NET.id;
+
+function netFeed(html) {
+  NET.feed.unshift({ html, t: 5 });
+  NET.feed.length = Math.min(NET.feed.length, 5);
+}
+
+function netEvent([kind, ...a]) {
+  const P = id => NET.roster.get(id);
+  switch (kind) {
+    case 'cast': {
+      const [id, pw, dx, dz] = a, look = POWERS[pw], f = CAST_SOUNDS[look.shape], v = mine(id) ? 1 : 0.45, r = P(id);
+      sound(f[0], 0.14, f[2], f[1], 0.07 * v);
+      if (look.heavy || look.shape === 'fist') noise(0.15, 0.12 * v, 400);
+      if (r && look.shape === 'fist') { r.mage.armT = 0.32; r.mage.armLen = look.nova ? 0 : look.range; r.mage.armSide = -r.mage.armSide; }
+      if (r?.s && look.nova) {
+        for (let k = 0; k < 60; k++) { const ang = k / 60 * Math.PI * 2; emit(r.s.x + Math.cos(ang), 0.2, r.s.z + Math.sin(ang), PCSS[pw], Math.cos(ang) * look.nova * 3, 1, Math.sin(ang) * look.nova * 3, 0.35); }
+        burst(r.s.x, 0.3, r.s.z, PALETTE.muted, 30, 8, 0.8);
+        shake = Math.max(shake, mine(id) ? 0.35 : 0.15);
+      }
+      break;
+    }
+    case 'hit': {
+      const [id, pw, strong, x, z, by] = a, col = PCSS[pw];
+      if (P(id)) P(id).flash = 0.18;
+      burst(x, 1.1, z, col, strong ? 36 : 20, strong ? 9 : 6);
+      if (mine(id)) shake = Math.max(shake, strong ? 0.45 : 0.25);
+      else if (mine(by)) shake = Math.max(shake, strong ? 0.2 : 0.1);
+      noise(0.18, strong ? 0.28 : 0.18, strong ? 1600 : 900);
+      sound(strong ? 520 : 260, 0.12, 'square', strong ? 980 : 160, 0.06);
+      break;
+    }
+    case 'chain': {
+      const [from, to, pw] = a, A = P(from)?.s, B = P(to)?.s;
+      if (A && B) for (let k = 0; k <= 14; k++) { const t = k / 14; emit(A.x + (B.x - A.x) * t + (Math.random() - 0.5) * 0.4, 1.2 + (Math.random() - 0.5) * 0.6, A.z + (B.z - A.z) * t + (Math.random() - 0.5) * 0.4, PCSS[pw], 0, 0.5, 0, 0.3); }
+      sound(2200, 0.1, 'square', 900, 0.05);
+      break;
+    }
+    case 'freeze': {
+      const r = P(a[0]);
+      if (r?.s) burst(r.s.x, 1.2, r.s.z, PCSS.ICE, 40, 5, 1);
+      sound(1600, 0.25, 'triangle', 2400, 0.06);
+      break;
+    }
+    case 'pool': burst(a[0], 0.3, a[1], PALETTE.red, 30, 5); noise(0.3, 0.15, 500); break;
+    case 'trap': burst(a[0], 0.2, a[1], PCSS.STRING, 14, 3); sound(2400, 0.08, 'triangle', 1800, 0.03); break;
+    case 'snare': {
+      const [id, x, z] = a;
+      burst(x, 0.5, z, PCSS.STRING, 40, 6, 1);
+      sound(180, 0.3, 'sawtooth', 90, 0.07);
+      if (mine(id)) shake = Math.max(shake, 0.3);
+      break;
+    }
+    case 'zip': {
+      // a string flung to the skyline, and a swing along it
+      const [id, x, z, dx, dz] = a;
+      for (let k = 0; k < 30; k++) { const s = k / 30; emit(x + dx * s * 16, 1.2 + s * 14, z + dz * s * 16, PCSS.STRING, 0, 0, 0, 0.5); }
+      sound(1800, 0.25, 'sawtooth', 600, mine(id) ? 0.06 : 0.03);
+      break;
+    }
+    case 'emp': {
+      const r = P(a[0]);
+      if (r?.s) for (let k = 0; k < 24; k++) emit(r.s.x + (Math.random() - 0.5) * 1.4, 0.5 + Math.random() * 2, r.s.z + (Math.random() - 0.5) * 1.4, PCSS.CYBERBLADE, (Math.random() - 0.5) * 4, 2, (Math.random() - 0.5) * 4, 0.5);
+      sound(90, 0.4, 'square', 40, 0.08);
+      break;
+    }
+    case 'slash': {
+      const [id, dx, dz, overload] = a, r = P(id);
+      if (r) r.mage.slashT = 0.25;
+      if (r?.s) {
+        const base = Math.atan2(dz, dx);
+        for (let k = 0; k < 28; k++) { const ang = base + (k / 27 - 0.5) * 2.4, d = 1 + Math.random() * 2.4; emit(r.s.x + Math.cos(ang) * d, 1.1, r.s.z + Math.sin(ang) * d, PCSS.CYBERBLADE, Math.cos(ang) * 4, 0.5, Math.sin(ang) * 4, 0.3); }
+        if (overload) {
+          for (let k = 0; k < 90; k++) { const ang = Math.random() * 6.3, d = Math.random() * 6.5; emit(r.s.x + Math.cos(ang) * d, 0.2 + Math.random() * 4, r.s.z + Math.sin(ang) * d, k % 2 ? PCSS.CYBERBLADE : PALETTE.yellow, 0, 3, 0, 0.6); }
+          banner('OVERLOAD', PCSS.CYBERBLADE);
+          shake = Math.max(shake, 0.7);
+          noise(0.8, 0.35, 2500);
+        }
+      }
+      sound(overload ? 120 : 2000, overload ? 0.5 : 0.12, 'sawtooth', overload ? 2400 : 600, 0.07);
+      break;
+    }
+    case 'shift': {
+      const [id, form] = a, r = P(id);
+      if (r?.s) burst(r.s.x, 1.2, r.s.z, PCSS.SHAPESHIFTER, 36, 5, 1);
+      sound(form ? 300 : 700, 0.2, 'sine', form ? 900 : 300, mine(id) ? 0.07 : 0.03);
+      break;
+    }
+    case 'blink': {
+      const [id, fx, fz] = a, r = P(id);
+      burst(fx, 1, fz, PCSS.PHANTOM, 24, 4, 1);
+      if (r?.s) { r.snapTo = true; burst(r.s.x, 1, r.s.z, PCSS.PHANTOM, 24, 4, 1); }
+      sound(1400, 0.12, 'sine', 400, mine(id) ? 0.07 : 0.03);
+      break;
+    }
+    case 'block': {
+      const [, x, z, pw] = a;
+      burst(x, 1.1, z, PCSS[pw], 8, 4);
+      burst(x, 1.1, z, PALETTE.foreground, 8, 3);
+      sound(1500, 0.06, 'sine', 1900, 0.04);
+      break;
+    }
+    case 'clash': {
+      const [x, z, pa, pb, win] = a;
+      burst(x, 1.1, z, PCSS[pa], 16, 7);
+      burst(x, 1.1, z, PCSS[pb], 16, 7);
+      sound(win ? 900 : 600, 0.1, 'triangle', win ? 1400 : 300, 0.06);
+      break;
+    }
+    case 'cover': {
+      const [i, x, z, pw, broke] = a, c = covers[i];
+      burst(x, 1.1, z, PCSS[pw], 12, 5);
+      noise(0.1, 0.1, 1200);
+      if (broke) {
+        burst(c.x, 1.3, c.z, PALETTE.muted, 50, 8, 1);
+        burst(c.x, 1.3, c.z, PALETTE.foreground, 20, 6, 1);
+        noise(0.5, 0.3, 700);
+        shake = Math.max(shake, 0.3);
+      }
+      break;
+    }
+    case 'rebuild': {
+      const c = covers[a[0]];
+      burst(c.x, 1.3, c.z, PALETTE.accent, 24, 5, 1);
+      sound(330, 0.2, 'triangle', 660, 0.04);
+      break;
+    }
+    case 'ko': {
+      const [victim, killer] = a, r = P(victim);
+      if (r?.s) {
+        burst(r.s.x, 1, r.s.z, killer && P(killer)?.s ? PCSS[P(killer).s.pw] : PALETTE.red, 90, 12, 1);
+        burst(r.s.x, 1, r.s.z, r.css, 50, 7, 1);
+      }
+      const near = mine(victim) || mine(killer);
+      shake = Math.max(shake, near ? 0.8 : 0.3);
+      noise(0.7, near ? 0.35 : 0.18, 500);
+      [392, 494, 587].forEach(f => sound(f, 0.6, 'triangle', f, near ? 0.06 : 0.03));
+      if (NET.kind === 'duel') {
+        if (killer) banner(`${netName(killer) === 'YOU' ? 'YOU TAKE' : netName(killer) + ' TAKES'} IT`, netColor(killer));
+      } else {
+        netFeed(killer ? `<b style="color:${netColor(killer)}">${esc(netName(killer))}</b> eliminated <b style="color:${netColor(victim)}">${esc(netName(victim))}</b>`
+                       : `<b style="color:${netColor(victim)}">${esc(netName(victim))}</b> melted down`);
+        if (victim === NET.id) banner('ELIMINATED', PALETTE.red);
+        else if (killer === NET.id) { banner('+1 KILL', PALETTE.accent); sound(880, 0.15, 'square', 1320, 0.06); }
+      }
+      break;
+    }
+    case 'swap': {
+      const [id, pw] = a, r = P(id);
+      if (r?.s) burst(r.s.x, 1.2, r.s.z, PCSS[pw], 14, 4);
+      if (r) paintPower(r, pw);
+      if (mine(id)) sound(POWERS[pw].path === 'tech' ? 1200 : 640, 0.08, POWERS[pw].path === 'tech' ? 'square' : 'sine', POWERS[pw].path === 'tech' ? 1600 : 820, 0.06);
+      break;
+    }
+    case 'dash': noise(mine(a[0]) ? 0.18 : 0.12, mine(a[0]) ? 0.12 : 0.05, 3000); break;
+    case 'round': banner(`ROUND ${a[0]}`); break;
+    case 'wait':
+      banner('WAITING', PALETTE.accent);
+      netFeed(`<b>${esc(a[0])}</b> left — waiting for a new opponent`);
+      NET.results = null;
+      break;
+    case 'fight':
+      banner(NET.kind === 'ffa' ? 'ARENA OPEN' : 'FIGHT!');
+      NET.results = null;
+      sound(660, 0.25, 'square', 1320, 0.08);
+      break;
+    case 'meltdown': banner('MELTDOWN', PALETTE.red); sound(110, 0.8, 'sawtooth', 55, 0.08); break;
+    case 'cell': burst(a[0], 0.8, a[1], PALETTE.accent, 16, 4); break;
+    case 'grab': {
+      const [id, x, z] = a;
+      burst(x, 0.8, z, PALETTE.accent, 30, 6);
+      if (mine(id)) [660, 880, 1320].forEach((f, i) => sound(f, 0.12 + i * 0.05, 'triangle', f * 1.02, 0.05));
+      break;
+    }
+    case 'spawn': {
+      const r = P(a[0]);
+      if (r) r.snapTo = true;
+      if (r?.s) burst(r.s.x, 1, r.s.z, r.css, 40, 6, 1);
+      if (a[0] === NET.id && NET.snap?.ph === 'fight') sound(523, 0.12, 'triangle', 784, 0.06);
+      break;
+    }
+    case 'results': {
+      NET.results = a[0];
+      const top = a[0][0]?.[0];
+      banner(top === NET.id ? (NET.kind === 'duel' ? 'YOU WIN THE DUEL' : 'YOU WIN THE ARENA') : `${netName(top)} WINS`, netColor(top));
+      if (top === NET.id) [523, 659, 784, 1047].forEach((f, i) => sound(f, 0.5 + i * 0.1, 'triangle', f, 0.06));
+      else sound(220, 0.5, 'sawtooth', 110, 0.05);
+      break;
+    }
+  }
+}
+
+function netEnd(m) {
+  NET.inMatch = false;
+  NET.record[m.won ? 0 : 1]++;
+  saved.set('record', NET.record);
+  score = 0;
+  if (state !== 'playing') show('playing');
+  const how = m.forfeit ? (m.won ? `${m.loser} left the duel.` : 'You left the duel.') : `${m.winner} beat ${m.loser} ${m.score[0]}–${m.score[1]}.`;
+  endRound(m.won, { title: m.won ? 'VICTORY' : 'DEFEATED', detail: `${how} Online record ${NET.record[0]}–${NET.record[1]}.` });
+  netToLobby(false);
+}
+
+function netLost() {
+  score = 0;
+  if (state === 'playing' || state === 'paused') {
+    show('playing');
+    endRound(false, { title: 'DISCONNECTED', detail: 'Lost the server. Press L for the lobby, which retries on its own.' });
+  }
+  netToLobby();
+}
+
+function netLeave() {
+  netSend({ t: 'leave' });
+  NET.inMatch = false;
+  netToLobby();
+  show('title');
+}
+
+function netToLobby(clearMages = true) {
+  if (clearMages) {
+    for (const m of netMages) m.group.visible = false;
+    for (const tag of netTags) tag.style.display = 'none';
+    NET.roster = new Map();
+    NET.slots = new Map();
+  }
+  for (const pr of netProjs.values()) pr.mesh.visible = false;
+  netProjs.clear();
+  for (const m of poolMeshes) m.visible = false;
+  targetRing.visible = false;
+  $('hud2').style.visibility = '';
+}
+
+function netSetupRound() {
+  local = null;
+  NET.local = false;
+  score = 0;
+  NET.sent = '';
+}
+
+function netEnemies() {
+  const me = NET.roster.get(NET.id);
+  if (!me?.s) return [];
+  return [...NET.roster.values()].filter(r => r.id !== NET.id && r.s?.alive)
+    .map(r => ({ r, d: Math.hypot(r.s.x - me.s.x, r.s.z - me.s.z) })).sort((a, b) => a.d - b.d).map(e => e.r);
+}
+
+// What gets aimed at: the chosen fighter while alive, otherwise the nearest.
+function netTarget() {
+  const list = netEnemies();
+  return list.find(r => r.id === NET.target) ?? list[0] ?? null;
+}
+
+function netUpdate(dt) {
+  if (!NET.inMatch) { show('title'); return; }
+  if (wasPressed('odash')) netSend({ t: 'dash' });
+  if (wasPressed('oswap')) netSend({ t: 'swap' });
+  if (wasPressed('oweapon') || wasClicked(2)) netSend({ t: 'weapon' });
+  if (wasPressed('otarget')) {
+    const list = netEnemies(), cur = netTarget();
+    if (list.length) NET.target = list[(list.indexOf(cur) + 1) % list.length].id;
+  }
+  if (wasClicked(0)) {
+    const hit = pick(netMages.filter(m => m.group.visible).map(m => m.body));
+    if (hit) for (const r of NET.roster.values()) if (r.id !== NET.id && r.mage.body.getObjectById(hit.object.id)) NET.target = r.id;
+  }
+  const inp = {
+    t: 'in',
+    mx: (isHeld('right') ? 1 : 0) - (isHeld('left') ? 1 : 0),
+    mz: (isHeld('down') ? 1 : 0) - (isHeld('up') ? 1 : 0),
+    cast: isHeld('ocast'),
+    tg: netTarget()?.id ?? 0,
+  };
+  const s = JSON.stringify(inp);
+  if (s !== NET.sent) { NET.sent = s; netSend(inp); }
+}
+
+const ICE = () => powerColor('ICE');
+function netDraw(dt, frozen) {
+  const now = snapTime();
+  if (!NET.local) {
+    // stand still on the server while the pause screen is up
+    if (state !== 'playing' && NET.inMatch && NET.sent !== '') { NET.sent = ''; netSend({ t: 'in', mx: 0, mz: 0, cast: false, tg: 0 }); }
+    if (NET.status === 'online' && (NET.pingT -= dt) <= 0) { NET.pingT = 2; netSend({ t: 'ping', at: performance.now() }); }
+    if (mode === 'online' && state === 'title' && NET.status === 'down' && (NET.retryT -= dt) <= 0) netConnect();
+  }
+  for (const f of NET.feed) f.t -= dt;
+  NET.feed = NET.feed.filter(f => f.t > 0);
+  $('feed').innerHTML = NET.feed.map(f => `<div style="opacity:${Math.min(1, f.t)}">${f.html}</div>`).join('');
+
+  if (!NET.inMatch && state === 'title') return;
+  const target = NET.local ? null : netTarget();
+  for (const r of NET.roster.values()) {
+    const m = r.mage, s = r.s;
+    if (!m || !s) continue;
+    m.group.visible = true;
+    const lag = NET.local ? 0 : Math.min(0.12, now - r.t);
+    const tx = s.alive ? s.x + s.vx * lag : s.x, tz = s.alive ? s.z + s.vz * lag : s.z;
+    if (r.snapTo) { m.group.position.set(tx, 0, tz); r.snapTo = false; }
+    m.group.position.x = THREE.MathUtils.damp(m.group.position.x, tx, NET.local ? 30 : 22, dt);
+    m.group.position.z = THREE.MathUtils.damp(m.group.position.z, tz, NET.local ? 30 : 22, dt);
+    // face your target, or for everyone else whoever is nearest them
+    let look = r.id === NET.id && !NET.local ? target : null;
+    if (!look) {
+      let bd = Infinity;
+      for (const q of NET.roster.values()) if (q !== r && q.s?.alive) { const d = Math.hypot(q.s.x - s.x, q.s.z - s.z); if (d < bd) { bd = d; look = q; } }
+    }
+    const face = look?.s ? Math.atan2(look.s.x - s.x, look.s.z - s.z) : Math.hypot(s.vx, s.vz) > 0.5 ? Math.atan2(s.vx, s.vz) : m.group.rotation.y;
+    let dr = face - m.group.rotation.y;
+    dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+    m.group.rotation.y += dr * Math.min(1, dt * 12);
+    // path look: robe and staff, or the implant rig sized to the implant in use
+    const tech = r.kit.path === 'tech', pw = POWERS[s.pw];
+    m.staff.visible = m.orb.visible = !tech && r.kit.weapon !== 'CYBERBLADE';
+    m.rig.visible = tech;
+    m.visor.visible = !tech;
+    m.blade.visible = r.kit.weapon === 'CYBERBLADE';
+    m.shifter.visible = r.kit.weapon === 'SHAPESHIFTER';
+    if (!frozen) m.slashT = Math.max(0, m.slashT - dt);
+    m.blade.rotation.x = m.slashT > 0 ? -1.4 + (1 - m.slashT / 0.25) * 2.8 : 0;
+    m.aura.visible = s.slowmo && s.alive;
+    if (s.slowmo) { m.aura.scale.setScalar(POWERS.DEVASTATION.slowmo); m.aura.material.opacity = 0.05 + Math.sin(time * 3) * 0.02; }
+    // Shapeshifter: hide the mage inside a server rack, or wear a rival's colours and name
+    const dis = disguises[r.slot];
+    dis.visible = s.form === 1 && s.alive;
+    m.body.visible = !dis.visible;
+    m.ring.visible = s.alive && !dis.visible;
+    if (dis.visible) { dis.position.x = m.group.position.x; dis.position.z = m.group.position.z; dis.rotation.y = r.slot; }
+    const look2 = s.form === 2 ? NET.roster.get(s.copy) : null;
+    const wantRobe = C(NET_COLORS[(look2 ?? r).color % 8]);
+    if (!m.robeMat.color.equals(wantRobe)) { m.robeMat.color.copy(wantRobe); m.ring.material.color.copy(wantRobe); m.darkMat.color.copy(wantRobe.clone().lerp(C(PALETTE.background), 0.65)); }
+    if (tech) {
+      const bulk = pw.arms ?? 0.8;
+      if (!frozen) m.armT = Math.max(0, m.armT - dt);
+      const out = m.armT > 0 ? Math.sin((1 - m.armT / 0.32) * Math.PI) : 0;    // shoot out, snap back
+      for (const arm of m.arms) {
+        const stretch = arm.side === m.armSide && m.armLen ? 1 + out * (m.armLen / 1.35 - 1) : 1;
+        arm.reach.scale.set(bulk, bulk, 0.7 + (stretch - 1) + 0.3 * bulk);
+        arm.fist.scale.setScalar(bulk * (pw.arms ? 1.6 : 1));
+        arm.fist.position.set(0, 0, arm.reach.scale.z);
+        arm.shoulder.rotation.x = THREE.MathUtils.damp(arm.shoulder.rotation.x, arm.side === m.armSide && out > 0 ? 1.45 : 0.5 + (pw.nova && m.armT > 0 ? -1.2 * out : 0), 20, dt);
+      }
+      for (const t of m.thrusters) t.scale.setScalar(pw.group === 'speed' ? 1.4 + (s.dash ? 0.8 : 0) : 0.7);
+    }
+    const sc = r.id === NET.id && !NET.local ? 1.45 : 1.35;
+    if (s.alive) {
+      m.body.position.y = Math.sin(time * 4 + r.slot) * 0.05;
+      m.body.rotation.x = THREE.MathUtils.damp(m.body.rotation.x, Math.hypot(s.vx, s.vz) / 25 * 0.6, 10, dt);
+      const st = s.dash ? 0.75 : s.freeze ? 1.05 : 1;
+      m.body.scale.set((2 - st) * sc, st * sc, (2 - st) * sc);
+    } else {
+      m.body.rotation.x = THREE.MathUtils.damp(m.body.rotation.x, -Math.PI / 2, 6, dt);
+      m.body.position.y = THREE.MathUtils.damp(m.body.position.y, 0.3, 6, dt);
+      m.body.scale.setScalar(sc);
+    }
+    m.orb.position.set(Math.cos(time * 3 + r.slot * 3) * 0.75, 1.9 + Math.sin(time * 5) * 0.12, Math.sin(time * 3 + r.slot * 3) * 0.75);
+    if (!frozen) r.flash = Math.max(0, (r.flash ?? 0) - dt);
+    if (r.flash > 0) { m.robeMat.emissive.set('#ffffff'); m.robeMat.emissiveIntensity = 0.8; }
+    else if (s.freeze) { m.robeMat.emissive.copy(ICE()); m.robeMat.emissiveIntensity = 0.7; }
+    else if (s.shield) { m.robeMat.emissive.set('#ffffff'); m.robeMat.emissiveIntensity = 0.25 + Math.sin(time * 18) * 0.2; }
+    else m.robeMat.emissiveIntensity = 0;
+    m.ring.material.opacity = s.dash ? 0.3 : s.grounded ? 1 : r.id === NET.id ? 1 : 0.7;
+    m.ring.scale.setScalar((r.id === NET.id && !NET.local ? 1.15 : 1) * (s.grounded ? 1.12 + Math.sin(time * 6) * 0.04 : 1));
+    m.bubble.material.opacity = s.barrier > 0 ? 0.08 + s.barrier / 25 * 0.25 : 0;
+    m.bubble.rotation.y += dt * 0.8;
+    if (!frozen && s.alive) {
+      const rnd = () => Math.random() - 0.5;
+      if (s.burn && Math.random() < dt * 30) emit(s.x + rnd() * 0.6, 0.6 + Math.random(), s.z + rnd() * 0.6, PALETTE.orange, 0, 2.5, 0, 0.5);
+      if (s.slow && Math.random() < dt * 20) emit(s.x + rnd(), 0.2 + Math.random() * 1.5, s.z + rnd(), PCSS.ICE, 0, -0.5, 0, 0.7);
+      if (s.soak && Math.random() < dt * 20) emit(s.x + rnd() * 0.8, 1.8, s.z + rnd() * 0.8, PCSS.WATER, 0, -3, 0, 0.5);
+      if (s.root && Math.random() < dt * 30) emit(s.x + rnd() * 1.2, 0.1, s.z + rnd() * 1.2, PCSS.PLANT, 0, 1.5, 0, 0.5);
+      if (s.stun && Math.random() < dt * 25) { const a = time * 8; emit(s.x + Math.cos(a) * 0.5, 2.9, s.z + Math.sin(a) * 0.5, PALETTE.yellow, 0, 0.2, 0, 0.3); }
+      if (s.grounded && Math.random() < dt * 14) { const a = Math.random() * 6.3; emit(s.x + Math.cos(a) * 1.1, 0.1, s.z + Math.sin(a) * 1.1, PCSS[s.pw], 0, 2.2, 0, 0.7); }
+      if (s.dash) emit(s.x, 1, s.z, r.css, 0, 0.3, 0, 0.35);
+      if (s.emp && Math.random() < dt * 30) emit(s.x + rnd() * 0.8, 1 + Math.random(), s.z + rnd() * 0.8, PCSS.CYBERBLADE, rnd() * 3, 1, rnd() * 3, 0.25);
+      if (s.dilated && Math.random() < dt * 8) emit(s.x + rnd(), 2.4, s.z + rnd(), PCSS.DEVASTATION, 0, 0.2, 0, 1.2);
+      if (s.shield && Math.random() < dt * 25) { const a = Math.random() * 6.3; emit(s.x + Math.cos(a) * 1.1, 0.3 + Math.random() * 2, s.z + Math.sin(a) * 1.1, PALETTE.foreground, 0, 1, 0, 0.4); }
+      if (Math.hypot(s.vx, s.vz) > 2 && Math.random() < dt * 10) emit(s.x, 0.1, s.z, PALETTE.muted, rnd(), 0.6, rnd(), 0.6);
+    }
+    const tag = netTags[r.slot];
+    _v.set(m.group.position.x, 3.2, m.group.position.z).project(camera);
+    tag.style.display = '';
+    tag.style.left = `${(_v.x + 1) / 2 * innerWidth}px`;
+    tag.style.top = `${(1 - _v.y) / 2 * innerHeight}px`;
+    const seenAs = look2 && !mine(r.id) ? look2 : r;
+    tag.style.color = seenAs.css;
+    tag.style.display = s.form === 1 && !mine(r.id) ? 'none' : '';
+    tag.textContent = netName(seenAs.id) + (mine(r.id) && s.form ? (s.form === 1 ? ' · HIDDEN' : ` · AS ${look2?.name ?? '?'}`) : '') + (s.alive ? '' : s.resp > 0 ? ` · ${Math.ceil(s.resp)}` : ' · KO');
+  }
+  const meNow = NET.roster.get(NET.id)?.s;
+  $('veil').style.opacity = meNow?.slowmo ? 0.55 : meNow?.dilated ? 0.3 : 0;
+  // the one you're aiming at
+  targetRing.visible = !!target && state !== 'title';
+  if (target) {
+    const tm = target.mage.group.position;
+    targetRing.position.x = tm.x; targetRing.position.z = tm.z;
+    targetRing.rotation.z += dt * 2;
+    targetRing.material.opacity = 0.6 + Math.sin(time * 8) * 0.3;
+  }
+  // spells fly straight between updates
+  for (const pr of netProjs.values()) {
+    const lag = NET.local ? 0 : Math.min(0.15, now - pr.t);
+    pr.mesh.position.set(pr.x + pr.vx * lag, pr.y, pr.z + pr.vz * lag);
+    pr.mesh.lookAt(pr.mesh.position.x + pr.vx, pr.y, pr.mesh.position.z + pr.vz);
+    const look = POWERS[pr.pw];
+    if (look.shape !== 'fist' && look.shape !== 'drone') pr.mesh.rotateZ(time * 8 % 6.3);
+    if (look.shape === 'cloud') pr.mesh.scale.setScalar(1 + Math.sin(time * 5 + pr.x) * 0.1);
+    else pr.mesh.scale.setScalar(1);
+    if (!frozen) {
+      const ps = pr.mesh.position, col = PCSS[pr.pw], rnd = () => Math.random() - 0.5;
+      const n = look.shape === 'bolt' || look.shape === 'storm' ? 2 : look.shape === 'cloud' ? 3 : 1;
+      for (let k = 0; k < n; k++) emit(ps.x + rnd() * (look.shape === 'cloud' ? 1.6 : 0.3), ps.y + rnd() * 0.3, ps.z + rnd() * (look.shape === 'cloud' ? 1.6 : 0.3), col, rnd() * 1.5, pr.pw === 'FIRE' || pr.pw === 'MAGMA' ? 1.5 : 0, rnd() * 1.5, 0.35);
+      if (look.ground) emit(ps.x + rnd(), 0.1, ps.z + rnd(), PALETTE.muted, rnd() * 3, 2.5, rnd() * 3, 0.5);
+    }
+  }
+  for (const mesh of poolMeshes) if (mesh.visible && !frozen && Math.random() < dt * 20) emit(mesh.position.x + (Math.random() - 0.5) * mesh.scale.x * 1.4, 0.1, mesh.position.z + (Math.random() - 0.5) * mesh.scale.x * 1.4, PALETTE.orange, 0, 2, 0, 0.6);
+}
+
+function fillHud(n, name, color, r, pipsHtml) {
+  const s = r.s, pw = POWERS[s.pw];
+  $(`who${n}`).textContent = name;
+  $(`who${n}`).style.color = color;
+  $(`hp${n}`).style.background = color;
+  $(`hp${n}`).style.width = `${Math.max(0, s.hp / 1.2)}%`;
+  $(`en${n}`).style.width = `${s.en}%`;
+  $(`en${n}`).style.background = PCSS[s.pw];
+  $(`el${n}`).textContent = s.pw;
+  $(`el${n}`).style.color = PCSS[s.pw];
+  $(`hint${n}`).innerHTML = `beats ${pw.beats.slice(0, 4).map(chip).join(' ')}${pw.zapsTech ? ' +implants' : ''} · weak to ${weakTo(s.pw).slice(0, 4).map(chip).join(' ')}`;
+  $(`load${n}`).innerHTML = r.kit.powers.map((p, i) => `<span class="ld${i === s.pi ? ' on' : ''}" style="--pc:${PCSS[p]}">${p}</span>`).join('');
+  const st = [];
+  if (s.grounded) st.push('GROUNDED +20%');
+  if (pw.charges) st.push(`DASH ${'■'.repeat(s.charges)}${'□'.repeat(pw.charges - s.charges)}`);
+  if (s.barrier > 0) st.push(`BARRIER ${s.barrier}`);
+  if (s.freeze) st.push('FROZEN'); else if (s.stun) st.push('STUNNED');
+  if (s.root) st.push('ROOTED');
+  if (s.soak) st.push('SOAKED');
+  if (s.burn) st.push('BURNING');
+  if (s.emp) st.push('IMPLANTS OFFLINE');
+  if (s.slowmo) st.push('SLOW-MO FIELD');
+  if (s.dilated) st.push('SLOWED BY TIME');
+  if (s.form) st.push(s.form === 1 ? 'DISGUISED' : 'MIMIC');
+  if (r.kit.weapon) st.push(`${r.kit.weapon === 'CYBERBLADE' ? 'BLADE' : 'SHIFT'} [V]`);
+  $(`st${n}`).textContent = st.join(' · ');
+  $(`pips${n}`).style.color = color;
+  $(`pips${n}`).innerHTML = pipsHtml;
+}
+
+function netHud() {
+  if (state === 'title' && mode === 'online') {
+    const host = $('nethost').value;
+    const c = NET.counts;
+    $('netstatus').textContent =
+      NET.status === 'connecting' ? `Connecting to ${host}…` :
+      NET.status === 'down' ? `No server at ${host} — start it with the command below. Retrying…` :
+      NET.note ? NET.note :
+      NET.queued ? `Searching for an opponent…  (C to cancel)` :
+      `Connected as ${NET.name} · ${PATHS[kits[0].path].name} (K to change kit)`;
+    $('netcounts').textContent = NET.status === 'online' && c ? `${c.online} online · ${c.playing} fighting · ${c.queue} in the duel queue` : '';
+    if ((NET.noteT -= 1 / 60) <= 0) NET.note = '';
+    const rooms = NET.status === 'online' ? c?.rooms ?? [] : [];
+    NET.sel = Math.min(NET.sel, Math.max(0, rooms.length - 1));
+    const html = rooms.length
+      ? rooms.map((r, i) => `<button class="room${i === NET.sel ? ' sel' : ''}" data-code="${esc(r.code)}"><span>${esc(r.name)}</span><span class="dim">${r.kind === 'ffa' ? 'FFA' : 'DUEL'} · ${r.humans}/${r.cap}${r.bots ? ` +${r.bots} cpu` : ''} · ${r.phase === 'wait' ? 'waiting · ' : ''}${esc(r.code)}</span></button>`).join('')
+      : NET.status === 'online' ? '<p class="dim">No public rooms yet — host one with H</p>' : '';
+    if (html !== NET.listHtml) { $('roomlist').innerHTML = html; NET.listHtml = html; }
+    $('roomlist').hidden = NET.hosting;
+    $('hostpanel').hidden = !NET.hosting;
+    $('lobbymain').hidden = NET.hosting;
+    const o = NET.hostOpts;
+    $('hostkind').textContent = o.kind === 'ffa' ? 'Free-for-all (8)' : 'Duel (2)';
+    $('hostpublic').textContent = o.isPublic ? 'Public: listed' : 'Private: code only';
+    $('hostbots').textContent = o.kind === 'duel' ? 'No CPU in duels' : o.bots ? 'CPU fillers on' : 'CPU fillers off';
+    const lan = servedHere() ? location.host : c?.lan?.[0];
+    $('hostline').innerHTML = lan && NET.status === 'online' ? `Other devices open <span class="key">http://${esc(lan)}</span>` : 'Host it: <span class="key">node ~/Games/vibes/ashfall/server.mjs</span> — other devices open the address it prints';
+    $('roundinfo').textContent = 'WHATS LEFT OF EARTH';
+    $('zoneinfo').textContent = '';
+    $('netline').textContent = '';
+    for (const n of [1, 2]) $(`hud${n}`).style.visibility = 'hidden';
+    return;
+  }
+  const me = NET.roster.get(NET.id);
+  const room = NET.room;
+  $('hud1').style.visibility = me?.s ? '' : 'hidden';
+  $('netline').textContent = NET.local ? '' : (room?.code ? `ROOM ${room.code} · ` : '') + (NET.status === 'online' ? `${NET.ping} ms` : 'OFFLINE');
+  const invite = room?.code ? `${servedHere() ? location.origin : 'http://' + (room.lan?.[0] ?? location.host)}/#room=${room.code}` : '';
+  $('pauseroom').innerHTML = room?.code && !NET.local ? `${esc(room.name)} · code <span class="key">${room.code}</span> · invite: ${esc(invite)}` : '';
+  const pips = wins => [0, 1, 2].map(i => `<span class="pip${i < wins ? ' on' : ''}"></span>`).join('');
+  if (me?.s) fillHud(1, netName(me.id), me.css, me, NET.kind === 'duel' ? pips(me.s.score) : `KILLS ${me.s.score} · DEATHS ${me.s.deaths}`);
+  const other = NET.kind === 'duel' ? [...NET.roster.values()].find(r => r.id !== NET.id) : netTarget();
+  $('hud2').style.visibility = other?.s ? '' : 'hidden';
+  if (other?.s) fillHud(2, (NET.kind === 'ffa' ? 'TARGET · ' : '') + other.name, other.css, other, NET.kind === 'duel' ? pips(other.s.score) : `KILLS ${other.s.score} · R next target`);
+  const snap = NET.snap;
+  if (NET.kind === 'duel') {
+    $('roundinfo').textContent = state === 'title' ? 'WHATS LEFT OF EARTH' : phase === 'wait' ? (room?.name ?? 'DUEL') : `ROUND ${roundNo}`;
+    if (phase === 'wait') $('zoneinfo').textContent = `waiting for an opponent — share code ${room?.code}`;
+    else if (phase === 'results') $('zoneinfo').textContent = 'rematch in a moment';
+    else $('zoneinfo').textContent = zoneR < R ? 'MELTDOWN — the ring is closing' : phase === 'fight' && fightTime > 28 ? `meltdown in ${Math.ceil(35 - fightTime)}` : '';
+  } else {
+    const tl = snap?.tl ?? 0;
+    $('roundinfo').textContent = snap?.ph === 'results' ? 'RESULTS' : `ARENA ${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}`;
+    $('zoneinfo').textContent = me?.s && !me.s.alive && snap?.ph === 'fight' ? `respawning in ${Math.ceil(me.s.resp)}` : snap?.ph === 'results' ? 'next match in a moment' : 'first to 10 eliminations';
+    const rows = NET.results
+      ? NET.results.map(([id, k, d], i) => ({ r: NET.roster.get(id), k, d, i }))
+      : [...NET.roster.values()].filter(r => r.s).sort((a, b) => b.s.score - a.s.score || a.s.deaths - b.s.deaths).map((r, i) => ({ r, k: r.s.score, d: r.s.deaths, i }));
+    $('board').innerHTML = `<div class="dim"><span>${NET.results ? 'FINAL' : 'ARENA'}</span><span>K / D</span></div>` + rows.filter(e => e.r).map(e =>
+      `<div class="${e.r.id === NET.id ? 'me' : ''}" style="color:${e.r.css}"><span>${e.i + 1}. ${esc(netName(e.r.id))}${e.r.bot ? ' ·cpu' : ''}</span><span>${e.k} / ${e.d}</span></div>`).join('');
+  }
+}
+
+function draw(dt) {
+  const frozen = state === 'paused' || state === 'help';
+  if (!frozen) time += dt;
+  if (state === 'title') showMode();
+  if (local && mode !== 'online') netSnap(local.snapshot());
+
+  // world
+  spireCore.rotation.y += dt * 0.6;
+  spireCore.rotation.x += dt * 0.3;
+  spireCore.material.emissiveIntensity = (DARK ? 1.4 : 0.4) + Math.sin(time * 3) * (DARK ? 0.5 : 0.15);
+  spireRing.rotation.x = Math.PI / 2 + Math.sin(time * 0.7) * 0.3;
+  spireRing.rotation.y += dt * 0.4;
+  zoneWall.scale.set(zoneR, zoneR < R ? 1 : 0.4, zoneR);
+  zoneWall.material.opacity = zoneR < R ? 0.3 + Math.sin(time * 6) * 0.1 : 0.12;
+  const ap = ash.geometry.attributes.position.array;
+  if (!frozen) for (let i = 0; i < 500; i++) {
+    ap[i * 3 + 1] -= dt * (0.6 + (i % 7) * 0.1);
+    ap[i * 3] += Math.sin(time + i) * dt * 0.3;
+    if (ap[i * 3 + 1] < 0) ap[i * 3 + 1] = 25;
+  }
+  ash.geometry.attributes.position.needsUpdate = true;
+  for (const c of cells) if (c.alive) { c.mesh.rotation.y += dt * 2; c.mesh.position.y = 0.8 + Math.sin(time * 3) * 0.15; }
+  for (const c of covers) if (c.alive) {
+    const hurt = 1 - c.hp / c.max;
+    c.mesh.rotation.z = hurt * 0.15 * Math.sin(c.x + c.z);
+    if (!frozen && hurt > 0.5 && Math.random() < dt * 6) emit(c.x, 2.6, c.z, PALETTE.muted, 0, 1.5, 0, 1.2);
+  }
+
+  netDraw(dt, frozen);
+  $('board').hidden = !(mode === 'online' && NET.kind === 'ffa' && state !== 'title');
+  $('feed').hidden = state === 'title';
+
+  // particles
+  if (!frozen) {
+    const pos = particles.geometry.attributes.position.array, col = particles.geometry.attributes.color.array;
+    for (let i = 0; i < PN; i++) {
+      if (pLife[i] <= 0) continue;
+      pLife[i] -= dt;
+      if (pLife[i] <= 0) { pos[i * 3 + 1] = -100; continue; }
+      pVel[i * 3 + 1] -= dt * 6;
+      pVel[i * 3] *= 1 - dt * 2; pVel[i * 3 + 2] *= 1 - dt * 2;
+      pos[i * 3] += pVel[i * 3] * dt; pos[i * 3 + 1] = Math.max(0.05, pos[i * 3 + 1] + pVel[i * 3 + 1] * dt); pos[i * 3 + 2] += pVel[i * 3 + 2] * dt;
+      const t = pLife[i] / pMax[i];
+      col[i * 3] = fadeTo.r + (pBase[i * 3] - fadeTo.r) * t;
+      col[i * 3 + 1] = fadeTo.g + (pBase[i * 3 + 1] - fadeTo.g) * t;
+      col[i * 3 + 2] = fadeTo.b + (pBase[i * 3 + 2] - fadeTo.b) * t;
+    }
+    particles.geometry.attributes.position.needsUpdate = true;
+    particles.geometry.attributes.color.needsUpdate = true;
+  }
+
+  netHud();
+  touchDraw();
+  $('pausex').hidden = mode !== 'online';
+  if (!frozen) bannerT -= dt;
+  $('banner').style.opacity = state === 'title' ? 0 : Math.max(0, Math.min(1, bannerT * 2));
+  $('banner').style.transform = `scale(${1 + Math.max(0, bannerT - 1) * 0.6})`;
+}
+// =============================================================================
+// THE FRAME, PART TWO: screens, rounds and the loop. Keep it.
+// =============================================================================
+$('best').textContent = best === null ? '—' : formatScore(best);
+
+function show(next) {
+  state = next;
+  for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
+}
+
+function startRound() {
+  reset();
+  _stepPressed.clear();               // the key that started the round is not its first move
+  _stepClicks.clear();
+  show('playing');
+  sound(440, 0.12, 'square', 880);
+}
+
+function endRound(won, { title, detail } = {}) {
+  if (state !== 'playing') return;
+  // A first round that scored nothing sets no best worth cheering.
+  const isBest = BEST_IS === 'lower' ? won && (best === null || score < best) : score > (best ?? 0);
+  if (isBest) { best = score; saved.set('best', best); $('best').textContent = formatScore(best); }
+  $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
+  $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
+  $('over-best').textContent = isBest ? 'New best!' : '';
+  show(won ? 'won' : 'over');
+}
+
+for (const line of document.querySelectorAll('.leave')) line.hidden = history.length <= 1;
+
+// The loop: keys → fixed-step simulation → draw → render. Game rules never run in draw.
+const STEP = 1 / 120, _clock = new THREE.Clock();
+let _accumulator = 0;
+
+function frame() {
+  const dt = Math.min(_clock.getDelta(), 0.1);       // a hidden window must not leap ahead
+
+  if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
+  if (state === 'help') {
+    if (_pressed.size) show(_helpFrom);
+  } else if (wasPressed('help') && state !== 'playing') {
+    _helpFrom = state;
+    show('help');
+  } else if ((state === 'title' || state === 'over' || state === 'won') && wasPressed('pause') && history.length > 1) {
+    history.back();                                      // back to Game Vibes, which opened the game
+  } else if (state === 'title' || state === 'over' || state === 'won') {
+    const kept = typeof screenInput === 'function' && [..._pressed].some(code => screenInput(code));
+    if (!kept && (wasPressed('action') || wasClicked(0))) startRound();
+  } else if (state === 'paused') {
+    if (wasPressed('pause')) show('playing');
+    else if (wasPressed('leave') && history.length > 1) history.back();   // back to Game Vibes, mid-round
+  } else if (wasPressed('pause')) {
+    show('paused');
+  } else {
+    _accumulator += dt;
+    for (let steps = 0; _accumulator >= STEP && steps < 12 && state === 'playing'; steps++) {
+      _inStep = true;
+      update(STEP);
+      _inStep = false;
+      _stepPressed.clear();
+      _stepClicks.clear();
+      _accumulator -= STEP;
+    }
+  }
+  if (state !== 'playing') { _accumulator = 0; _stepPressed.clear(); _stepClicks.clear(); }
+  _pressed.clear();
+  _clicks.clear();
+
+  if (typeof draw === 'function') draw(dt, _accumulator / STEP);
+  $('score').textContent = formatScore(score);
+  shake = Math.max(0, shake - dt);
+  const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
+  camera.position.x += shakeX;
+  camera.position.y += shakeY;
+  if (composer) composer.render(); else renderer.render(scene, camera);
+  camera.position.x -= shakeX;
+  camera.position.y -= shakeY;
+}
+
+build();
+if (typeof resized === 'function') resized();
+reset();
+renderer.setAnimationLoop(frame);
+</script>
+</body>
+</html>

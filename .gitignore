@@ -1,0 +1,7 @@
+deploy/
+deploy.zip
+launcher/build/
+launcher/manifest.txt
+node/
+scratch.html
+.playwright-cli/
