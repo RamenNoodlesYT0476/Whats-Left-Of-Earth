@@ -58,7 +58,56 @@
   #stagecap { position: absolute; left: 24px; bottom: 18px; font-size: 11px; letter-spacing: 0.25em; opacity: 0.7; }
   #panel { grid-row: 2; grid-column: 3; overflow-y: auto; padding: 8px 22px 16px 6px; }
   .pane { display: none; }
-  .pane.on { display: block; animation: rise 0.18s ease-out; }
+  .pane.on { display: block; }
+  /* moving between menus: the old one slides out, a light sweeps the panel, the new one's blocks rise in one after another */
+  .pane.leave { display: block; position: absolute; left: 6px; right: 22px; top: 8px; animation: paneout 0.16s ease-in forwards; pointer-events: none; }
+  .pane.enter > * { animation: rise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .pane.enter > :nth-child(2) { animation-delay: 0.04s; } .pane.enter > :nth-child(3) { animation-delay: 0.08s; } .pane.enter > :nth-child(4) { animation-delay: 0.12s; }
+  .pane.enter > :nth-child(5) { animation-delay: 0.16s; } .pane.enter > :nth-child(6) { animation-delay: 0.2s; } .pane.enter > :nth-child(n+7) { animation-delay: 0.24s; }
+  @keyframes paneout { to { opacity: 0; transform: translateX(-18px); } }
+  #panel { position: relative; }
+  #panel.wipe::before { content: ''; position: sticky; top: 0; display: block; height: 0; z-index: 3; box-shadow: 0 0 0 1px var(--tab, var(--accent)), 0 0 26px 4px var(--tab, var(--accent)); animation: wipe 0.5s ease-out forwards; }
+  @keyframes wipe { from { transform: translateY(0); opacity: 1; } to { transform: translateY(70vh); opacity: 0; } }
+  #title .ph { color: var(--tab, var(--accent)); transition: color 0.4s; font-weight: bold; padding: 4px 8px; background: linear-gradient(90deg, color-mix(in srgb, var(--background) 82%, transparent) 40%, transparent); }
+  #title .ph::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--tab, var(--accent)), transparent); transform-origin: left; animation: grow 0.6s ease-out both; }
+  @keyframes grow { from { transform: scaleX(0); } }
+  #tabs button.on { border-left-color: var(--tab, var(--accent)); }
+  #veilfade { position: fixed; inset: 0; pointer-events: none; z-index: 4; background: radial-gradient(ellipse at 40% 50%, transparent 40%, var(--background) 100%); opacity: 0; }
+  #veilfade.go { animation: vfade 0.6s ease-out; }
+  @keyframes vfade { 0% { opacity: 0.85; } 100% { opacity: 0; } }
+  /* highlights: every button lifts, glows in its own colour, and a light runs across it */
+  .btn, #tabs button, .pw, .item, .chips button, #tbtns button, #tpause { position: relative; overflow: hidden; transition: transform 0.12s ease-out, box-shadow 0.18s, background 0.15s, border-color 0.15s, color 0.15s; }
+  .btn::after, #tabs button::after, .pw::after, .item::after, .chips button::after { content: ''; position: absolute; inset: 0; pointer-events: none; transform: translateX(-130%);
+    background: linear-gradient(105deg, transparent 30%, color-mix(in srgb, var(--foreground) 32%, transparent) 50%, transparent 70%); }
+  :is(.btn, #tabs button, .pw, .item, .chips button):is(:hover, .focus):not(:disabled)::after { animation: sheen 0.55s ease-out; }
+  @keyframes sheen { to { transform: translateX(130%); } }
+  :is(.item, .chips button):is(:hover, .focus):not(:disabled) { transform: translateY(-2px); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 34%, var(--background)); box-shadow: 0 0 0 1px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 55%, transparent), 0 8px 20px -6px color-mix(in srgb, var(--accent) 70%, transparent); }
+  .btn.focus, .item.focus, .chips button.focus { outline: 0; }
+  /* buttons have cut corners (clip-path), which hides any outside glow: theirs glows from the inside */
+  .btn:is(:hover, .focus):not(:disabled) { transform: translateY(-2px); background: color-mix(in srgb, var(--accent) 42%, var(--background)); color: var(--foreground); text-shadow: 0 0 10px var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent), inset 0 0 16px color-mix(in srgb, var(--accent) 75%, transparent); }
+  .btn.primary:is(:hover, .focus):not(:disabled) { background: var(--accent); color: var(--background); text-shadow: none; box-shadow: inset 0 0 0 1px var(--foreground), inset 0 0 18px color-mix(in srgb, var(--foreground) 45%, transparent); }
+  .pw:is(:hover, .focus) { transform: translateY(-2px); border-color: var(--pc); box-shadow: 0 0 0 1px var(--pc), 0 6px 20px -4px color-mix(in srgb, var(--pc) 70%, transparent); background: color-mix(in srgb, var(--pc) 24%, var(--background)); }
+  #tabs button:is(:hover, .focus) { padding-left: 20px; background: color-mix(in srgb, var(--tab, var(--accent)) 16%, var(--background)); box-shadow: inset 3px 0 0 var(--tab, var(--accent)); }
+  #tabs button { transition: padding 0.15s ease-out, background 0.15s, box-shadow 0.15s; }
+  :is(.btn, .item, .pw, .chips button, #tabs button):active:not(:disabled) { transform: scale(0.96); transition-duration: 0.05s; }
+  .modecard { transition: box-shadow 0.25s, transform 0.25s; }
+  .modecard:hover { box-shadow: -3px 0 0 var(--mc), 0 10px 30px -10px color-mix(in srgb, var(--mc) 60%, transparent); transform: translateX(-2px); }
+  #tbtns button:active, #tbtns button.down, #tpause:active { transform: scale(0.92); box-shadow: 0 0 18px var(--accent); }
+  /* in a match: an ability that comes off cooldown flashes once */
+  .slot.flash { animation: ready 0.45s ease-out; }
+  @keyframes ready { 0% { box-shadow: 0 0 0 2px var(--pc), 0 0 22px var(--pc); transform: scale(1.12); background: color-mix(in srgb, var(--pc) 45%, var(--background)); } 100% { transform: none; } }
+  .slot.used { animation: used 0.2s ease-out; }
+  @keyframes used { 0% { transform: scale(0.9); filter: brightness(1.8); } }
+  /* what's playing */
+  #nowplaying { position: absolute; left: 24px; bottom: 40px; font-size: 10px; letter-spacing: 0.28em; opacity: 0; display: flex; align-items: center; gap: 8px; color: var(--tab, var(--accent)); }
+  #nowplaying.show { animation: np 5s ease-out forwards; }
+  @keyframes np { 0% { opacity: 0; transform: translateX(-10px); } 10% { opacity: 0.9; transform: none; } 75% { opacity: 0.9; } 100% { opacity: 0.35; } }
+  #nowplaying .eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 10px; }
+  #nowplaying .eq i { width: 2px; background: currentColor; animation: eq 0.7s ease-in-out infinite alternate; }
+  #nowplaying .eq i:nth-child(2) { animation-delay: -0.25s; } #nowplaying .eq i:nth-child(3) { animation-delay: -0.5s; }
+  @keyframes eq { from { height: 2px; } to { height: 10px; } }
+  @media (prefers-reduced-motion: reduce) { .pane.enter > *, #panel.wipe::before, .pane.leave, #veilfade.go { animation: none !important; } }
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
   .ph { font-size: 12px; letter-spacing: 0.3em; color: var(--accent); margin: 6px 0 10px; display: flex; align-items: center; gap: 10px; }
   .ph::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--foreground) 20%, transparent); }
@@ -261,7 +310,7 @@
     <div class="sp"></div>
     <div class="note">1–7 tabs · arrows move · Enter picks · Backspace back<br><span class="leave">Esc back to Game Vibes</span></div>
   </nav>
-  <div id="stage"><div id="stagecap"></div></div>
+  <div id="stage"><div id="nowplaying"></div><div id="stagecap"></div></div>
   <div id="panel">
     <section class="pane on" data-pane="play"></section>
     <section class="pane" data-pane="loadout"></section>
@@ -271,6 +320,7 @@
     <section class="pane" data-pane="archive"></section>
     <section class="pane" data-pane="controls"></section>
   </div>
+  <div id="veilfade"></div>
   <div id="ticker"><span id="tickertext"></span></div>
 </div>
 <div id="search" hidden></div>
@@ -1988,6 +2038,7 @@ function loadProfile() {
   p.dev = !!p.dev;
   p.stats = fixStats(p.stats);
   p.server ??= '';
+  p.music = Number.isFinite(p.music) ? clamp(p.music, 0, 1) : 0.5;   // music volume, this device only
   return p;
 }
 const profile = loadProfile();
@@ -3345,7 +3396,14 @@ function drawHud(dt) {
     else if (ab.kind !== 'passive') { const cd = meS.cd[i], full = ab.cd * (1 - 0.03 * (V.roster.get(V.you)?.kit?.mastery?.[meS.power] ?? 0)); frac = cd > 0 ? Math.min(1, cd / Math.max(0.1, full)) : 0; txt = cd > 0.5 ? Math.ceil(cd) : ''; if (ab.charges) txt = `${meS.charges}×`; }
     el.querySelector('.cd').style.height = `${frac * 100}%`;
     el.querySelector('.t').textContent = txt;
-    el.classList.toggle('ready', frac === 0 && ab.kind !== 'passive');
+    const ready = frac === 0 && ab.kind !== 'passive', was = el.classList.contains('ready');
+    if (el.dataset.seen && ready !== was) {                         // off cooldown: flash; just used: a press
+      const cls = ready ? 'flash' : 'used';
+      el.classList.remove('flash', 'used'); void el.offsetWidth; el.classList.add(cls);
+      if (ready && ab.ult) sound(880, 0.25, 'triangle', 1320, 0.05);
+    }
+    el.dataset.seen = 1;
+    el.classList.toggle('ready', ready);
   });
   if (meS) {
     $('hpbar').querySelector('i').style.width = `${clamp(meS.hp / meS.maxHp, 0, 1) * 100}%`;
@@ -3430,6 +3488,193 @@ function checkLogs(me) {
       burst(m.position.x, m.position.y, m.position.z, PALETTE.cyan, 40, 3, 1);
     }
   }
+}
+
+// ---------------------------------------------------------------- music: a small synth and sequencer, one track per menu
+// Every menu has its own track, written as patterns over a chord progression in its own key, tempo and sound.
+// Moving between menus crossfades from one to the next; a match is silent apart from its effects.
+const SCALES = {
+  minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], phrygian: [0, 1, 3, 5, 7, 8, 10], lydian: [0, 2, 4, 6, 7, 9, 11],
+  mixolydian: [0, 2, 4, 5, 7, 9, 10], major: [0, 2, 4, 5, 7, 9, 11], harmonic: [0, 2, 3, 5, 7, 8, 11],
+};
+const _ = null;
+const TRACKS = {
+  // PLAY: the city still burning, and you on its roof. Driving, minor, half-time drums.
+  play: { name: 'Ashfall Skyline', bpm: 92, root: 50, scale: 'minor', prog: [0, 5, 2, 6],
+    pad: { wave: 'sawtooth', vol: 0.028, cutoff: 1100, sweep: 1.8, attack: 0.8, release: 1.4, detune: 9, send: 0.6, notes: 4 },
+    bass: { pat: 'x.x.x.x.x.x.x.o.', oct: -1, wave: 'sawtooth', vol: 0.07, cutoff: 420, len: 1.4 },
+    arp: { pat: '0.1.2.1.3.2.1.2.', oct: 1, wave: 'triangle', vol: 0.03, decay: 0.28, send: 0.35 },
+    lead: { notes: [7, _, _, _, 9, _, 8, _, 7, _, _, _, 4, _, _, _, 5, _, _, _, 4, _, 2, _, 4, _, _, _, _, _, _, _], oct: 1, wave: 'square', vol: 0.022, cutoff: 1800, len: 3, send: 0.5, attack: 0.02 },
+    drums: { k: 'x.......x.x.....', s: '....x.......x...', h: '..x...x...x...x.', vol: 0.55 } },
+  // LOADOUT: the forge. Phrygian, hammering sixteenths, metal.
+  loadout: { name: 'The Forge', bpm: 104, root: 52, scale: 'phrygian', prog: [0, 1, 0, 6],
+    pad: { wave: 'square', vol: 0.014, cutoff: 900, attack: 0.4, release: 0.8, send: 0.4, notes: 3 },
+    bass: { pat: 'x.xx.x.xx.x.xx.x', oct: -1, wave: 'square', vol: 0.05, cutoff: 600, len: 0.8 },
+    arp: { pat: '0123', oct: 1, wave: 'sawtooth', vol: 0.016, decay: 0.11, cutoff: 2600, send: 0.2 },
+    stab: { pat: 'x.......x..x....', oct: 0, wave: 'sawtooth', vol: 0.02, decay: 0.18, cutoff: 1600 },
+    drums: { k: 'x...x...x...x...', s: '....x.......x...', h: 'xxxxxxxxxxxxxxxx', hv: 0.45, hTone: 9000, vol: 0.55 } },
+  // QUESTS: the long road out. Dorian, warm plucks, a walking pace.
+  quests: { name: 'The Long Road', bpm: 78, root: 57, scale: 'dorian', prog: [0, 3, 4, 3],
+    pad: { wave: 'triangle', vol: 0.035, cutoff: 1800, attack: 1, release: 1.6, detune: 6, send: 0.7, notes: 3 },
+    bass: { pat: 'x.......x...o...', oct: -2, wave: 'sine', vol: 0.11, len: 3 },
+    arp: { pat: '0..2..1..3..2...', oct: 1, wave: 'triangle', vol: 0.04, decay: 0.55, send: 0.5 },
+    lead: { notes: [4, _, _, 5, 6, _, _, _, 4, _, 3, _, 2, _, _, _, 1, _, _, 2, 3, _, _, _, 2, _, _, _, _, _, _, _], oct: 1, wave: 'sine', vol: 0.035, len: 4, send: 0.6, attack: 0.03, octave: 0.3 },
+    drums: { k: 'x.........x.....', h: '....x.......x...', hv: 0.6, hTone: 5000, vol: 0.4 } },
+  // SHOP: the Chrome market. Mixolydian, syncopated bass, bells, a swing in it.
+  shop: { name: 'Chrome Market', bpm: 112, root: 53, scale: 'mixolydian', prog: [0, 6, 3, 0], swing: 0.14,
+    bass: { pat: 'x..x.ox..x.x.o..', oct: -1, wave: 'square', vol: 0.06, cutoff: 900, len: 0.7 },
+    arp: { pat: '..0..2..1..3..2.', oct: 2, wave: 'sine', vol: 0.04, decay: 0.45, send: 0.4, octave: 0.45 },
+    stab: { pat: '....x.......x...', oct: 0, wave: 'triangle', vol: 0.03, decay: 0.22, cutoff: 3000 },
+    drums: { k: 'x..x..x...x..x..', s: '....x.......x..x', h: 'x.x.x.x.x.x.x.x.', hv: 0.7, vol: 0.55 } },
+  // LOCKER: the mirror. Lydian, dreamy electric-piano stabs.
+  locker: { name: 'Mirror, Mirror', bpm: 90, root: 48, scale: 'lydian', prog: [0, 1, 4, 1],
+    pad: { wave: 'sine', vol: 0.03, attack: 0.6, release: 1.2, send: 0.8, notes: 4, oct: 1 },
+    stab: { pat: '..x...x...x..x..', oct: 0, wave: 'triangle', vol: 0.034, decay: 0.5, send: 0.4, octave: 0.25 },
+    bass: { pat: 'x.....x...x.....', oct: -2, wave: 'sine', vol: 0.1, len: 2 },
+    arp: { pat: '0.2.1.3.', oct: 2, wave: 'sine', vol: 0.014, decay: 0.3, send: 0.8 },
+    drums: { k: 'x.......x.......', s: '....x.......x...', h: '..x...x...x...x.', hv: 0.5, vol: 0.38 } },
+  // ARCHIVE: signal lost. Slow, no drums, a drone, bells and radio static.
+  archive: { name: 'Signal Lost', bpm: 60, root: 47, scale: 'minor', prog: [0, 5, 3, 4], crackle: 0.18,
+    pad: { wave: 'triangle', vol: 0.04, cutoff: 1300, attack: 2, release: 2.5, detune: 11, send: 0.9, notes: 3 },
+    drone: { wave: 'sawtooth', vol: 0.03, cutoff: 260, attack: 3, release: 3, send: 0.5, oct: -2 },
+    lead: { notes: [7, _, _, _, _, _, _, _, 6, _, _, _, 4, _, _, _, _, _, _, _, 3, _, _, _, 2, _, _, _, _, _, _, _], oct: 1, wave: 'sine', vol: 0.04, decay: 2.4, send: 0.9, octave: 0.5, every: 1, on: 0 } },
+  // CONTROLS: calibration. Fast, exact, blips on a grid.
+  controls: { name: 'Calibration', bpm: 124, root: 55, scale: 'minor', prog: [0, 0, 5, 6],
+    arp: { pat: '0.3.1.3.2.3.1.3.', oct: 1, wave: 'square', vol: 0.02, decay: 0.08, cutoff: 2200, send: 0.25 },
+    bass: { pat: 'x...x...x...x...', oct: -2, wave: 'sine', vol: 0.1, len: 1.5 },
+    pad: { wave: 'sine', vol: 0.018, attack: 0.5, release: 1, send: 0.5, notes: 2, oct: 1 },
+    drums: { k: 'x...x...x...x...', h: '..x...x...x...x.', hv: 0.8, hTone: 11000, vol: 0.45 } },
+  // RESULTS: after the fight. Major, slow and open.
+  results: { name: 'Aftermath', bpm: 84, root: 50, scale: 'major', prog: [0, 4, 5, 3],
+    pad: { wave: 'triangle', vol: 0.035, attack: 1.2, release: 2, detune: 7, send: 0.8, notes: 4 },
+    arp: { pat: '0...1...2...3...', oct: 1, wave: 'sine', vol: 0.035, decay: 0.9, send: 0.6, octave: 0.3 },
+    bass: { pat: 'x...............', oct: -2, wave: 'sine', vol: 0.1, len: 12 } },
+  // PAUSE: the fight held still. Harmonic minor, one held breath.
+  pause: { name: 'Held Breath', bpm: 70, root: 45, scale: 'harmonic', prog: [0, 5, 4, 4],
+    pad: { wave: 'sine', vol: 0.03, cutoff: 900, attack: 1.5, release: 2, send: 0.9, notes: 3 },
+    arp: { pat: '0.......2.......', oct: 1, wave: 'triangle', vol: 0.025, decay: 1.2, send: 0.8 } },
+};
+const MUSIC = { ready: false, players: [], want: null, cur: null, out: null, verb: null, nbuf: null, hoverT: 0 };
+const midiHz = m => 440 * 2 ** ((m - 69) / 12);
+const noteOf = (d, deg) => d.root + SCALES[d.scale][((deg % 7) + 7) % 7] + 12 * Math.floor(deg / 7);
+function musicInit() {
+  const ac = _audio;
+  MUSIC.out = ac.createGain(); MUSIC.out.gain.value = 0;
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3;
+  MUSIC.out.connect(comp).connect(ac.destination);
+  // a reverb made from decaying noise: the rooftop air every track sits in
+  const len = Math.floor(ac.sampleRate * 2.8), ir = ac.createBuffer(2, len, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2.6; }
+  MUSIC.verb = ac.createConvolver(); MUSIC.verb.buffer = ir;
+  const wet = ac.createGain(); wet.gain.value = 0.55;
+  MUSIC.verb.connect(wet).connect(MUSIC.out);
+  MUSIC.nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+  const nd = MUSIC.nbuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  MUSIC.ready = true;
+}
+function voice(p, midi, t, dur, o) {
+  const ac = _audio, f = midiHz(midi), g = ac.createGain(), flt = ac.createBiquadFilter();
+  flt.type = 'lowpass'; flt.frequency.value = o.cutoff ?? 5000; flt.Q.value = o.q ?? 0.8;
+  if (o.sweep) flt.frequency.linearRampToValueAtTime((o.cutoff ?? 5000) * o.sweep, t + dur);
+  const a = o.attack ?? 0.006, v = o.vol ?? 0.04, pluck = o.decay != null;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a);
+  let end;
+  if (pluck) { g.gain.exponentialRampToValueAtTime(0.0001, t + a + o.decay); end = t + a + o.decay + 0.05; }
+  else { const hold = Math.max(a, dur), r = o.release ?? 0.3; g.gain.setValueAtTime(v, t + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + hold + r); end = t + hold + r + 0.05; }
+  const oscs = (o.detune ? [-o.detune, o.detune] : [0]).map(det => { const osc = ac.createOscillator(); osc.type = o.wave ?? 'triangle'; osc.frequency.value = f; osc.detune.value = det; osc.connect(flt); return osc; });
+  if (o.octave) { const osc = ac.createOscillator(), og = ac.createGain(); osc.type = 'sine'; osc.frequency.value = f * 2; og.gain.value = o.octave; osc.connect(og).connect(flt); oscs.push(osc); }
+  for (const osc of oscs) { osc.start(t); osc.stop(end); }
+  flt.connect(g).connect(p.dry);
+  if (o.send) { const s = ac.createGain(); s.gain.value = o.send; g.connect(s).connect(p.wet); }
+}
+function hit(p, t, { tone = 2000, type = 'highpass', q = 0.8, vol = 0.1, decay = 0.05 }) {
+  const ac = _audio, src = ac.createBufferSource(), flt = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = MUSIC.nbuf; flt.type = type; flt.frequency.value = tone; flt.Q.value = q;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+  src.connect(flt).connect(g).connect(p.dry);
+  src.start(t, Math.random() * 0.8); src.stop(t + decay + 0.02);
+}
+function kick(p, t, vol) {
+  const ac = _audio, osc = ac.createOscillator(), g = ac.createGain();
+  osc.frequency.setValueAtTime(140, t); osc.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+  g.gain.setValueAtTime(0.32 * vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+  osc.connect(g).connect(p.dry); osc.start(t); osc.stop(t + 0.35);
+}
+function playStep(p, s, t) {
+  const d = p.def, sd = 60 / d.bpm / 4, i = s % 16, bar = Math.floor(s / 16);
+  const deg = d.prog[bar % d.prog.length], chord = [0, 2, 4, 6].map(k => noteOf(d, deg + k));
+  if (d.pad && i === 0) for (const n of chord.slice(0, d.pad.notes ?? 3)) voice(p, n + 12 * (d.pad.oct ?? 0), t, sd * 15, d.pad);
+  if (d.drone && s % 64 === 0) voice(p, noteOf(d, 0) + 12 * (d.drone.oct ?? -2), t, sd * 62, d.drone);
+  if (d.stab && d.stab.pat[i] === 'x') for (const n of chord.slice(0, 3)) voice(p, n + 12 * (d.stab.oct ?? 0), t, sd, d.stab);
+  if (d.bass) { const c = d.bass.pat[i]; if (c !== '.') voice(p, chord[0] + 12 * (d.bass.oct ?? -1) + (c === 'o' ? 12 : c === '5' ? 7 : 0), t, sd * (d.bass.len ?? 1.5), d.bass); }
+  if (d.arp) { const c = d.arp.pat[i % d.arp.pat.length]; if (c !== '.') { const k = Number(c); voice(p, (k === 3 ? chord[0] + 12 : chord[k]) + 12 * (d.arp.oct ?? 1), t, sd, d.arp); } }
+  if (d.lead && Math.floor(bar / 2) % (d.lead.every ?? 2) === (d.lead.on ?? 1)) { const n = d.lead.notes[(bar % 2) * 16 + i]; if (n != null) voice(p, noteOf(d, n) + 12 * (d.lead.oct ?? 1), t, sd * (d.lead.len ?? 3), d.lead); }
+  if (d.drums) {
+    const dr = d.drums, v = dr.vol ?? 0.5;
+    if (dr.k?.[i] === 'x') kick(p, t, v);
+    if (dr.s?.[i] === 'x') { hit(p, t, { tone: 1800, type: 'bandpass', q: 0.6, vol: 0.12 * v, decay: 0.16 }); hit(p, t, { tone: 300, type: 'lowpass', vol: 0.08 * v, decay: 0.08 }); }
+    if (dr.h?.[i] === 'x') hit(p, t, { tone: dr.hTone ?? 7000, vol: 0.05 * v * (dr.hv ?? 1) * (i % 4 === 2 ? 1 : 0.7), decay: 0.035 });
+  }
+  if (d.crackle && Math.random() < d.crackle) hit(p, t + Math.random() * sd, { tone: 1000 + Math.random() * 3000, type: 'bandpass', q: 4, vol: 0.02, decay: 0.02 + Math.random() * 0.05 });
+}
+// crossfade to another track (or to silence with null)
+function musicPlay(key) {
+  if (MUSIC.cur === key) return;
+  MUSIC.cur = key;
+  const ac = _audio, now = ac.currentTime;
+  for (const p of MUSIC.players) if (!p.dying) { p.dying = now + 1.8; for (const n of [p.dry, p.wet]) { n.gain.cancelScheduledValues(now); n.gain.setValueAtTime(n.gain.value, now); n.gain.linearRampToValueAtTime(0, now + 1.6); } }
+  if (!key || !TRACKS[key]) return;
+  const p = { def: TRACKS[key], key, step: 0, next: now + 0.08, dry: ac.createGain(), wet: ac.createGain(), dying: 0 };
+  p.dry.gain.setValueAtTime(0, now); p.dry.gain.linearRampToValueAtTime(1, now + 1.6);
+  p.wet.gain.setValueAtTime(0, now); p.wet.gain.linearRampToValueAtTime(1, now + 1.6);
+  p.dry.connect(MUSIC.out); p.wet.connect(MUSIC.verb);
+  MUSIC.players.push(p);
+  const np = $('nowplaying');
+  if (np) { np.innerHTML = `<span class="eq"><i></i><i></i><i></i></span> ${esc(TRACKS[key].name.toUpperCase())}`; np.classList.remove('show'); void np.offsetWidth; np.classList.add('show'); }
+}
+function musicTick() {
+  if (!_audio || _audio.state !== 'running') return;
+  if (!MUSIC.ready) musicInit();
+  const ac = _audio, now = ac.currentTime;
+  const vol = _muted || document.hidden ? 0 : (profile.music ?? 0.5) * 0.6;
+  MUSIC.out.gain.setTargetAtTime(vol, now, 0.25);
+  musicPlay(MUSIC.want);
+  for (const p of MUSIC.players) {
+    if (p.dying && now > p.dying) { p.dead = true; p.dry.disconnect(); p.wet.disconnect(); continue; }
+    if (p.next < now - 0.5) { p.next = now + 0.05; }                     // woke from a stall: don't machine-gun the missed notes
+    while (p.next < now + 0.18) {
+      playStep(p, p.step, p.next);
+      const sd = 60 / p.def.bpm / 4, sw = p.def.swing ?? 0;
+      p.next += sd * (p.step % 2 ? 1 - sw : 1 + sw);
+      p.step++;
+    }
+  }
+  MUSIC.players = MUSIC.players.filter(p => !p.dead);
+}
+setInterval(musicTick, 40);
+// which track the current screen wants
+function musicWant() {
+  if (state === 'paused') return 'pause';
+  if (state === 'over' || state === 'won') return 'results';
+  if (!cfg.started || state === 'title') return LOBBY.tab;
+  if (state === 'help') return MUSIC.want;
+  return null;                                                           // in a fight: just the fight
+}
+// interface sounds: a soft tick on hover, a whoosh between menus
+function uiTick() {
+  const now = performance.now();
+  if (now - MUSIC.hoverT < 45) return;
+  MUSIC.hoverT = now;
+  sound(2400, 0.025, 'sine', 2100, 0.018);
+}
+function uiWhoosh(up = true) {
+  if (_muted || _audio?.state !== 'running') return;
+  const ac = _audio, t = ac.currentTime, src = ac.createBufferSource(), flt = ac.createBiquadFilter(), g = ac.createGain();
+  if (!MUSIC.ready) musicInit();
+  src.buffer = MUSIC.nbuf; flt.type = 'bandpass'; flt.Q.value = 1.2;
+  flt.frequency.setValueAtTime(up ? 400 : 3000, t); flt.frequency.exponentialRampToValueAtTime(up ? 3000 : 400, t + 0.3);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+  src.connect(flt).connect(g).connect(ac.destination); src.start(t); src.stop(t + 0.36);
 }
 
 // ---------------------------------------------------------------- online: one websocket to server.mjs
@@ -3572,10 +3817,22 @@ function syncKit() { saveProfile(); if (NET.ws?.readyState === 1) netSend({ t: '
 const LOBBY = { tab: 'play', path: 'earth', sel: profile.kit.main, shopCat: 'killfx', lockerCat: 'hair', archive: 'world', maps: { siege: 'CINDER', duel: 'CROSSING', ffa: 'GLASS' }, host: { public: true, bots: true }, focus: null };
 const TABS = ['play', 'loadout', 'quests', 'shop', 'locker', 'archive', 'controls'];
 function pane(name) { return document.querySelector(`[data-pane="${name}"]`); }
+// each menu has its own colour, camera and track; moving between them is a short scene change
+const TAB_COLOR = { play: 'orange', loadout: 'red', quests: 'green', shop: 'yellow', locker: 'magenta', archive: 'cyan', controls: 'blue' };
+const tabColor = name => { const c = PALETTE[TAB_COLOR[name]] ?? PALETTE.accent; return DARK ? c : css(mix(c, PALETTE.foreground, 0.6)); };   // light themes: deeper, readable
+const restartAnim = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 function setTab(name) {
+  const prev = LOBBY.tab;
   LOBBY.tab = name;
+  $('title').style.setProperty('--tab', tabColor(name));
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === name);
-  for (const p of document.querySelectorAll('.pane')) p.classList.toggle('on', p.dataset.pane === name);
+  for (const p of document.querySelectorAll('.pane')) {
+    const on = p.dataset.pane === name;
+    if (!on && p.classList.contains('on') && prev !== name) { p.classList.add('leave'); clearTimeout(p._lt); p._lt = setTimeout(() => p.classList.remove('leave'), 170); }
+    p.classList.toggle('on', on);
+    if (on && prev !== name) { p.classList.remove('leave'); restartAnim(p, 'enter'); clearTimeout(p._et); p._et = setTimeout(() => p.classList.remove('enter'), 800); }
+  }
+  if (prev !== name) { restartAnim($('panel'), 'wipe'); restartAnim($('veilfade'), 'go'); uiWhoosh(TABS.indexOf(name) > TABS.indexOf(prev)); CAM.kick = 1; }
   renderPane();
   $('panel').scrollTop = 0;
 }
@@ -3720,6 +3977,7 @@ const CONTROLS = [['W A S D', 'Move'], ['Mouse', 'Aim (click the game to capture
   ['Esc / P', 'Pause (frees the mouse) · in the lobby: back to Game Vibes'], ['X', 'Paused: leave the match'], ['M', 'Sound on or off'], ['1 – 7', 'Lobby tabs'], ['Arrows + Enter', 'Move around the lobby'], ['Backspace', 'Back to the PLAY tab / lobby']];
 function renderControls(el) {
   el.innerHTML = `<div class="ph">CONTROLS</div><div class="box"><table class="ctl">${CONTROLS.map(([k, v]) => `<tr><td class="key">${k}</td><td>${v}</td></tr>`).join('')}</table></div>
+    <div class="box"><div class="row"><b>MUSIC</b> ${[0, 0.25, 0.5, 0.75, 1].map(v => `<button class="btn small ${profile.music === v ? 'primary' : ''}" data-act="music" data-vol="${v}">${v ? Math.round(v * 100) + '%' : 'OFF'}</button>`).join('')} <span class="dim" style="font-size:11px">every menu has its own track · M mutes all sound</span></div></div>
     <div class="box"><div class="row"><b>MOUSE SENSITIVITY</b> ${[0.5, 0.75, 1, 1.5, 2].map(s => `<button class="btn small ${(profile.sens ?? 1) === s ? 'primary' : ''}" data-act="sens" data-sens="${s}">${s}×</button>`).join('')}</div></div>
     <div class="box" style="font-size:12.5px;line-height:1.5">Counters: a power hits what it beats for 1.25× and takes 0.8× back from what beats it. Lightning and Storm fry implants (1.25×). Ultimates charge from damage dealt. Soaked targets freeze when hit by ice. Fall off the edge and you're out.</div>`;
 }
@@ -3771,6 +4029,7 @@ function act(el) {
     case 'equip': equip(ITEM[el.dataset.item]); break;
     case 'archive': LOBBY.archive = el.dataset.arch; break;
     case 'sens': profile.sens = Number(el.dataset.sens); saveProfile(); break;
+    case 'music': profile.music = Number(el.dataset.vol); saveProfile(); break;
     case 'login': case 'register': {
       const user = $('userfield')?.value ?? '', pass = $('passfield')?.value ?? '', devkey = $('devkeyfield')?.value || undefined;
       if (!user || !pass) { toast('Enter a name and a password.'); return; }
@@ -3801,6 +4060,11 @@ function lobbyBuild() {
   // leaving the page (Esc to Game Vibes, closing the window) keeps this match's playtime
   addEventListener('pagehide', () => saveProfile());
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveProfile(); });
+  document.addEventListener('pointerover', e => {
+    const b = e.target.closest?.('button, .modecard');
+    if (b && !b.disabled && !b.contains(e.relatedTarget) && (state !== 'playing' || b.closest('#tbtns'))) uiTick();
+  });
+  $('title').style.setProperty('--tab', tabColor(LOBBY.tab));
   $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) { setTab(b.dataset.tab); sound(600, 0.04, 'square', 800, 0.03); } });
   document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled && (state === 'title' || b.closest('#search'))) act(b); });
   // typing in a field: keep it from the game's keys
@@ -3822,6 +4086,7 @@ function setFocus(el) {
   LOBBY.focus = el ? [el.dataset.act ?? el.dataset.tab ?? el.id, el.dataset.mode ?? el.dataset.power ?? el.dataset.item ?? el.dataset.cat ?? ''].join(':') : null;
   if (!el) return;
   el.classList.add('focus');
+  uiTick();
   el.scrollIntoView({ block: 'nearest' });
 }
 function restoreFocus() {
@@ -3914,6 +4179,7 @@ function resized() { composer?.setSize(innerWidth, innerHeight); }
 
 function draw(dt) {
   const t = performance.now() / 1000;
+  MUSIC.want = musicWant();
   stepParticles(dt);
   for (const o of lightsFx) {
     if (o.userData.flicker) o.intensity = (DARK ? 40 : 15) * (0.75 + Math.random() * 0.5);
@@ -3931,13 +4197,11 @@ function draw(dt) {
   if (inLobby) {
     // the rooftop: your fighter, slowly circled by the camera, the city burning behind
     setSky('roof');
-    const a = t * 0.12;
-    poseAvatar(showAv, { x: 0, y: 0, z: 0, yaw: Math.PI + Math.sin(t * 0.4) * 0.3, pitch: 0, vx: 0, vz: 0, ground: true, alive: true, size: 1, cast: Math.sin(t * 0.7) > 0.93, castSlot: 0 }, dt, t);
+    const yaw = LOBBY.tab === 'locker' ? Math.PI + t * 0.6 : LOBBY.tab === 'archive' ? 0.25 + Math.sin(t * 0.3) * 0.1 : Math.PI + Math.sin(t * 0.4) * 0.3;
+    poseAvatar(showAv, { x: 0, y: 0, z: 0, yaw, pitch: 0, vx: 0, vz: 0, ground: true, alive: true, size: 1, cast: Math.sin(t * 0.7) > 0.93, castSlot: 0 }, dt, t);
     showAv.g.position.set(0, 0, 0);
     if (showAv.pet && showAv.pet.parent !== showroom) { scene.remove(showAv.pet); showroom.add(showAv.pet); }
-    const wide = innerWidth > 980;
-    camera.position.set(Math.sin(a) * 4.2 + (wide ? 1.6 : 0), 1.7, 400 + Math.cos(a) * 4.2 + 1.5);
-    camera.lookAt(wide ? 1.0 : 0, 1.15, 400);
+    showroomCamera(dt, t);
     sun.position.set(6, 15, 408); sun.target.position.set(0, 0, 400); sun.target.updateMatrixWorld();
     for (const l of showroom.userData.lights) if (l.isPointLight) l.intensity = (DARK ? 60 : 20) * (0.7 + Math.random() * 0.6);
     if (Math.random() < dt * 30) emit(-8 + rnd() * 30, 0, 380 + rnd() * 20, Math.random() < 0.5 ? PALETTE.orange : PALETTE.red, rnd(), 2 + Math.random() * 3, rnd(), 3, -0.3);
@@ -3957,6 +4221,30 @@ function draw(dt) {
   }
   if ((bannerT -= dt) <= 0) { $('banner').style.opacity = 0; $('sub').style.opacity = 0; }
   $('pauseonline').hidden = !cfg.online;
+}
+
+// ---------------------------------------------------------------- the rooftop camera: one shot per menu, eased between
+const CAM = { pos: new THREE.Vector3(), look: new THREE.Vector3(), set: false, kick: 0 };
+const _cp = new THREE.Vector3(), _cl = new THREE.Vector3();
+function showroomCamera(dt, t) {
+  const w = innerWidth > 980 ? 1 : 0, sway = Math.sin(t * 0.2) * 0.15;
+  const orbit = (ang, r, h, lx, ly) => { _cp.set(Math.sin(ang) * r + 1.6 * w, h, Math.cos(ang) * r + 1.5); _cl.set(lx * w, ly, 0); };
+  switch (LOBBY.tab) {
+    case 'loadout': orbit(0.55 + sway, 3.0, 1.15, 0.75, 1.35); break;            // low, heroic
+    case 'quests': _cp.set(3.4 + w, 3.3, 6.5); _cl.set(-5, 1.2, -24); break;      // over your shoulder, the road out of the city
+    case 'shop': orbit(-0.75 + sway, 3.4, 1.6, 0.85, 1.2); break;
+    case 'locker': orbit(sway * 0.3, 2.5, 1.3, 0.6, 1.0); break;                  // close, the fighter turning on the spot
+    case 'archive': _cp.set(2.4 + w * 1.2, 2.6, 4.6); _cl.set(-30, 16, -110); break;   // toward the spire where it began
+    case 'controls': _cp.set(0.9 * w, 6.2, 3.0); _cl.set(0.9 * w, 0, 0); break;   // straight down at the pad
+    default: orbit(t * 0.12, 4.2, 1.7, 1.0, 1.15);                               // play: the slow circle
+  }
+  _cp.z += 400; _cl.z += 400;
+  if (!CAM.set) { CAM.pos.copy(_cp); CAM.look.copy(_cl); CAM.set = true; }
+  const k = 1 - Math.exp(-dt * (CAM.kick > 0 ? 3.2 : 2.2));
+  CAM.kick = Math.max(0, CAM.kick - dt);
+  CAM.pos.lerp(_cp, k); CAM.look.lerp(_cl, k);
+  camera.position.copy(CAM.pos);
+  camera.lookAt(CAM.look);
 }
 // =============================================================================
 // THE FRAME, PART TWO: screens, rounds and the loop. Keep it.
