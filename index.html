@@ -58,6 +58,7 @@
   #stagecap { position: absolute; left: 24px; bottom: 18px; font-size: 11px; letter-spacing: 0.25em; opacity: 0.7; }
   #panel { grid-row: 2; grid-column: 3; overflow-y: auto; padding: 8px 22px 16px 6px; }
   .pane { display: none; }
+  .patch ul { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.5; }
   .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
   .stat { display: flex; flex-direction: column; padding: 6px 8px; border-left: 2px solid var(--tab, var(--accent)); background: color-mix(in srgb, var(--tab, var(--accent)) 8%, transparent); }
   .stat b { font-size: 20px; letter-spacing: 0.04em; } .stat span { font-size: 10px; letter-spacing: 0.14em; opacity: 0.7; }
@@ -2155,6 +2156,80 @@ const LORE = {
   },
 };
 const LOG_IDS = Object.keys(LORE.logs);
+// ---------------------------------------------------------------- patch notes
+// PATCHES-BEGIN: every update gets an entry at the TOP of this list before it ships (newest first).
+// changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
+// Plain data only (no code), so node can read it without running the game.
+const PATCHES = [
+  { v: '0.5.1', date: '2026-12-06', title: 'Patch notes and the framework guide', notes: [
+    'PATCH NOTES in the Archive: every update, from the first 2D build to now.',
+    'The lobby shows the version, and tells you once when the game has been updated.',
+    'CHANGELOG.md in the repo: these notes, plus a log line for every update pushed to GitHub.',
+    'FRAMEWORK.md in the repo: how the game is put together, for future updates.',
+  ] },
+  { v: '0.5.0', date: '2026-12-06', title: 'Every section, built out', notes: [
+    'Three new maps: The Undercroft (siege), Verdant Arcology (arena) and The Unwired Kiln (duel, over lava).',
+    'Public online rooms rotate to the next map of their mode after each match; the room list shows the map.',
+    '11 new lore logs (26 in all), and new Archive entries: Seren Adair, Rin Oda, The Unwired, The Undercroft.',
+    'QUESTS now has four parts: daily contracts, five quests per power, milestones and a career page.',
+    'Mastery 5 now needs four finished quests.',
+    "SHOP: Today's Market, four items a day at 30% off; new banners and titles from the new maps.",
+    'LOCKER: three saved outfits and a shuffle button.',
+    'CONTROLS: field of view, screen shake and glow settings.',
+  ] },
+  { v: '0.4.0', date: '2026-12-06', title: 'Menus with music', notes: [
+    'A different music track for every menu, the results screen and pause, all synthesised live and crossfaded.',
+    'Menu transitions: the panel wipes, sections rise in, and the rooftop camera moves to a shot for each menu.',
+    'Every menu has its own colour.',
+    'Buttons lift, glow and shine when hovered or picked with the arrow keys; abilities flash when ready.',
+    'Music volume on the CONTROLS tab.',
+  ] },
+  { v: '0.3.2', date: '2026-12-05', title: 'The live server, and fair progression', notes: [
+    'The public server went live at 76.164.197.228:3262; the game connects there by default.',
+    "Online, a power's mastery bonus only counts up to what your signed-in online playtime with it has earned.",
+    'Progress from two devices on one account now adds up instead of overwriting.',
+    'Late joiners get a share of the match reward; playtime saves every 30 seconds.',
+    'Your own fire no longer blinds you; the Glass Sea hill moved out of a building; leavers take their walls and turrets with them.',
+  ] },
+  { v: '0.3.1', date: '2026-12-05', title: '36 bug fixes', notes: [
+    'Dead players no longer come back online at 0 HP.',
+    'Blinks no longer leave you inside walls or drop you through the map.',
+    'Siege rounds can no longer last forever when the point is left empty.',
+    'Practice results now include the final round; old damaged saves load again.',
+    'Signing in no longer wipes progress earned offline.',
+    'The server can no longer be frozen by a flood of sign-ups or messages.',
+  ] },
+  { v: '0.3.0', date: '2026-12-05', title: 'Whats Left of Earth, in 3D', notes: [
+    'A full rewrite: a 3D third-person fighter.',
+    'SIEGE, 5 v 5: attackers capture and secure the point, defenders stop them. One side gets elements and the other implants, at random.',
+    'DUEL, 1 v 1, any power against any power; ARENA, free for all, with killstreaks and a moving King of the Hill.',
+    'Every power has four abilities, active or passive. New implants: Overclock, Aegis and Nanite.',
+    'Chrome: earned in matches, spent on kill and win effects, banners, titles, ability skins and clothes.',
+    'Mastery: upgrade a power with playtime, its own quests and Chrome.',
+    'Character customization: hair, hats, accessories, shirts, jackets, hoodies, pants, capes and mini pets.',
+    'The lore: four maps built on it, with messages between the people who ended the world hidden on them.',
+    'A seven-tab lobby on a burning rooftop; accounts that keep your progress on the server; a developer key.',
+  ] },
+  { v: '0.2.1', date: '2026-12-05', title: 'Hosting and automatic updates', notes: [
+    'The game server runs on Bloom Host, started by a small Java launcher that downloads Node.js.',
+    'Saving the game on the dev machine checks it, pushes it to GitHub and updates the live server.',
+  ] },
+  { v: '0.2.0', date: '2026-12-05', title: 'Online play', notes: [
+    'A game server: play from other devices in a browser.',
+    'A duel queue and a public free-for-all arena, with CPU fighters filling empty spots.',
+    'Rooms: host one (public or private), join by code or invite link.',
+    'Touch controls for phones; the game was renamed Whats Left of Earth.',
+  ] },
+  { v: '0.1.0', date: '2026-12-05', title: 'Ashfall', notes: [
+    'The first build: a 2D elemental PvP game set after technology ended the world.',
+    'Two paths. Earthbound pull elements out of the earth; the Augmented fight with surviving implants.',
+    'Elements: Fire, Water, Plant, Sand, Ice, Quake, Wind and Lightning, and blends of them. Implants: Blitz, Gorilla and more.',
+    'Counters between powers; developer content: String, Devastation and the developer weapons.',
+  ] },
+];
+// PATCHES-END
+const VERSION = PATCHES[0].v;
+
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
   ['m-first', 'First Blood', 'Finish your first match', p => p.stats.matches, 1, 100],
@@ -4035,7 +4110,7 @@ function renderProfile() {
   $('avatarbadge').textContent = profile.name[0] ?? '?';
   $('avatarbadge').style.color = PCSS[profile.kit.main];
   $('chromeamt').textContent = profile.chrome.toLocaleString();
-  $('stagecap').innerHTML = `${chip(profile.kit.main)} · ${MASTERY_LABEL(profile.kit.main)} · ${profile.logs.length}/${LOG_IDS.length} LOGS`;
+  $('stagecap').innerHTML = `${chip(profile.kit.main)} · ${MASTERY_LABEL(profile.kit.main)} · ${profile.logs.length}/${LOG_IDS.length} LOGS · v${VERSION}`;
 }
 const MASTERY_LABEL = n => `MASTERY ${profile.mastery[n] ?? 0}`;
 function renderPane() {
@@ -4192,7 +4267,7 @@ function renderLocker(el) {
 }
 function renderArchive(el) {
   const tab = LOBBY.archive;
-  const chipsHtml = `<div class="chips">${[['world', 'THE WORLD'], ['people', 'PEOPLE'], ['maps', 'PLACES'], ['logs', `LOGS ${profile.logs.length}/${LOG_IDS.length}`]].map(([k, l]) => `<button data-act="archive" data-arch="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const chipsHtml = `<div class="chips">${[['world', 'THE WORLD'], ['people', 'PEOPLE'], ['maps', 'PLACES'], ['logs', `LOGS ${profile.logs.length}/${LOG_IDS.length}`], ['patches', `PATCH NOTES · v${VERSION}`]].map(([k, l]) => `<button data-act="archive" data-arch="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   let body = '';
   if (tab === 'world') body = LORE.world.map(([t, b]) => `<div class="box log"><h3>${t}</h3><p>${esc(b)}</p></div>`).join('');
   if (tab === 'people') body = LORE.people.map(([t, b, c]) => `<div class="box log" style="border-left-color:${PALETTE[c]}"><h3 style="color:${PALETTE[c]}">${t}</h3><p>${esc(b)}</p></div>`).join('');
@@ -4201,6 +4276,7 @@ function renderArchive(el) {
     const [map, from, title, text] = LORE.logs[id], got = profile.logs.includes(id);
     return `<div class="box log ${got ? '' : 'locked'}"><h3>${got ? esc(title) : 'SIGNAL LOST'}</h3><div class="dim" style="font-size:11px">${got ? esc(from) : `somewhere in ${MAPS[map].name}`}</div>${got ? `<p>${esc(text)}</p>` : ''}</div>`;
   }).join('');
+  if (tab === 'patches') body = `<p class="dim" style="font-size:12px;margin-top:0">What changed in every update, newest first.</p>` + PATCHES.map((p, i) => `<div class="box log patch" style="${i ? '' : `border-left-color:${PALETTE.cyan}`}"><h3>v${esc(p.v)} · ${esc(p.title.toUpperCase())}${i ? '' : ' <span class="tag">LATEST</span>'}</h3><div class="dim" style="font-size:11px">${esc(p.date)}</div><ul>${p.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`).join('');
   el.innerHTML = `<div class="ph">ARCHIVE</div>${chipsHtml}${body}`;
 }
 const CONTROLS = [['W A S D', 'Move'], ['Mouse', 'Aim (click the game to capture it) · arrows also turn'], ['Left click / F', 'Ability on LMB: your main attack (hold)'], ['Right click / C', 'Ability on RMB (hold)'],
@@ -4420,6 +4496,10 @@ function build() {
     composer.addPass(new THREE.OutputPass());
   }
   renderAll();
+  if (saved.get('seenVersion', null) !== VERSION) {
+    if (saved.get('seenVersion', null)) setTimeout(() => toast(`Updated to v${VERSION}: ${PATCHES[0].title}. Notes in ARCHIVE › PATCH NOTES`), 1200);
+    saved.set('seenVersion', VERSION);
+  }
   const room = launchParam('room');
   if (room) setTimeout(() => joinRoom(room), 300);
   const pr = launchParam('practice');                 // #practice=siege|duel|ffa jumps straight into a match (testing)

@@ -18,3 +18,7 @@ for (const [name, map] of Object.entries(MAPS)) {
   }
 }
 console.log(`check ok: ${SIM.POWER_NAMES.length} powers, ${runs} bot matches across ${Object.keys(MAPS).length} maps`);
+
+// the patch notes (PATCHES in index.html) must read cleanly: changelog.mjs and the game both use them
+import { execFileSync } from 'node:child_process';
+process.stdout.write(execFileSync(process.execPath, [new URL('./changelog.mjs', import.meta.url).pathname, '--check'], { encoding: 'utf8' }));

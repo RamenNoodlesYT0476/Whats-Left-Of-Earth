@@ -1,0 +1,96 @@
+# Whats Left of Earth: changelog
+
+Written by `changelog.mjs`; do not edit by hand. Patch notes come from the `PATCHES` list in `index.html`
+(the same notes the game shows in ARCHIVE › PATCH NOTES). The update log lists every push to GitHub.
+How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
+
+## Patch notes
+
+### v0.5.1 · Patch notes and the framework guide (2026-12-06)
+
+- PATCH NOTES in the Archive: every update, from the first 2D build to now.
+- The lobby shows the version, and tells you once when the game has been updated.
+- CHANGELOG.md in the repo: these notes, plus a log line for every update pushed to GitHub.
+- FRAMEWORK.md in the repo: how the game is put together, for future updates.
+
+### v0.5.0 · Every section, built out (2026-12-06)
+
+- Three new maps: The Undercroft (siege), Verdant Arcology (arena) and The Unwired Kiln (duel, over lava).
+- Public online rooms rotate to the next map of their mode after each match; the room list shows the map.
+- 11 new lore logs (26 in all), and new Archive entries: Seren Adair, Rin Oda, The Unwired, The Undercroft.
+- QUESTS now has four parts: daily contracts, five quests per power, milestones and a career page.
+- Mastery 5 now needs four finished quests.
+- SHOP: Today's Market, four items a day at 30% off; new banners and titles from the new maps.
+- LOCKER: three saved outfits and a shuffle button.
+- CONTROLS: field of view, screen shake and glow settings.
+
+### v0.4.0 · Menus with music (2026-12-06)
+
+- A different music track for every menu, the results screen and pause, all synthesised live and crossfaded.
+- Menu transitions: the panel wipes, sections rise in, and the rooftop camera moves to a shot for each menu.
+- Every menu has its own colour.
+- Buttons lift, glow and shine when hovered or picked with the arrow keys; abilities flash when ready.
+- Music volume on the CONTROLS tab.
+
+### v0.3.2 · The live server, and fair progression (2026-12-05)
+
+- The public server went live at 76.164.197.228:3262; the game connects there by default.
+- Online, a power's mastery bonus only counts up to what your signed-in online playtime with it has earned.
+- Progress from two devices on one account now adds up instead of overwriting.
+- Late joiners get a share of the match reward; playtime saves every 30 seconds.
+- Your own fire no longer blinds you; the Glass Sea hill moved out of a building; leavers take their walls and turrets with them.
+
+### v0.3.1 · 36 bug fixes (2026-12-05)
+
+- Dead players no longer come back online at 0 HP.
+- Blinks no longer leave you inside walls or drop you through the map.
+- Siege rounds can no longer last forever when the point is left empty.
+- Practice results now include the final round; old damaged saves load again.
+- Signing in no longer wipes progress earned offline.
+- The server can no longer be frozen by a flood of sign-ups or messages.
+
+### v0.3.0 · Whats Left of Earth, in 3D (2026-12-05)
+
+- A full rewrite: a 3D third-person fighter.
+- SIEGE, 5 v 5: attackers capture and secure the point, defenders stop them. One side gets elements and the other implants, at random.
+- DUEL, 1 v 1, any power against any power; ARENA, free for all, with killstreaks and a moving King of the Hill.
+- Every power has four abilities, active or passive. New implants: Overclock, Aegis and Nanite.
+- Chrome: earned in matches, spent on kill and win effects, banners, titles, ability skins and clothes.
+- Mastery: upgrade a power with playtime, its own quests and Chrome.
+- Character customization: hair, hats, accessories, shirts, jackets, hoodies, pants, capes and mini pets.
+- The lore: four maps built on it, with messages between the people who ended the world hidden on them.
+- A seven-tab lobby on a burning rooftop; accounts that keep your progress on the server; a developer key.
+
+### v0.2.1 · Hosting and automatic updates (2026-12-05)
+
+- The game server runs on Bloom Host, started by a small Java launcher that downloads Node.js.
+- Saving the game on the dev machine checks it, pushes it to GitHub and updates the live server.
+
+### v0.2.0 · Online play (2026-12-05)
+
+- A game server: play from other devices in a browser.
+- A duel queue and a public free-for-all arena, with CPU fighters filling empty spots.
+- Rooms: host one (public or private), join by code or invite link.
+- Touch controls for phones; the game was renamed Whats Left of Earth.
+
+### v0.1.0 · Ashfall (2026-12-05)
+
+- The first build: a 2D elemental PvP game set after technology ended the world.
+- Two paths. Earthbound pull elements out of the earth; the Augmented fight with surviving implants.
+- Elements: Fire, Water, Plant, Sand, Ice, Quake, Wind and Lightning, and blends of them. Implants: Blitz, Gorilla and more.
+- Counters between powers; developer content: String, Devastation and the developer weapons.
+
+## Update log
+
+Every update pushed to GitHub (and from there to the live server), newest first.
+
+| When | Version | Commit | Update | Files |
+|---|---|---|---|---|
+| 2026-12-06 06:23 | 0.5.1 | this update | v0.5.1: Patch notes and the framework guide | FRAMEWORK.md, auto-sync.sh, changelog.mjs, check.mjs, index.html |
+| 2026-12-06 00:35 | 0.5.0 | `9bdeade` | Update 2026-12-06 00:35 | index.html |
+| 2026-12-06 00:09 | 0.4.0 | `7bd7f24` | Update 2026-12-06 00:09 | index.html |
+| 2026-12-05 22:52 | 0.3.2 | `0b377da` | Update 2026-12-05 22:52 | index.html, server.mjs, update-bloom.sh |
+| 2026-12-05 22:29 | 0.3.1 | `6c45066` | Update 2026-12-05 22:29 | index.html, server.mjs |
+| 2026-12-05 22:05 | 0.3.0 | `3a30346` | Update 2026-12-05 22:05 | .gitignore, check.mjs, index.html, server.mjs, update-bloom.sh |
+| 2026-12-05 21:12 | 0.2.1 | `6164448` | Auto-sync to GitHub and Bloom on change | auto-sync.sh |
+| 2026-12-05 21:11 | 0.1.0–0.2.1 | `74209fe` | Whats Left of Earth: game, online server, Bloom deploy | .gitignore, check.mjs, icon.svg, index.html, launcher/Launcher.java, make-deploy.sh, package.json, server.jar, server.mjs, three.min.js, update-bloom.sh, upload-to-bloom.sh |

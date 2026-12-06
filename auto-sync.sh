@@ -1,6 +1,7 @@
 #!/bin/bash
 # Run by the whats-left-of-earth-sync watcher whenever the game's files change:
-# check the game, commit, push to GitHub, then update the Bloom server.
+# check the game, log it in CHANGELOG.md, commit, push to GitHub, then update the Bloom server.
+# Before saving a change, add an entry to PATCHES in index.html (see FRAMEWORK.md).
 # Log: ~/.local/state/whats-left-of-earth/sync.log
 set -uo pipefail
 cd "$(dirname "$0")"
@@ -17,7 +18,11 @@ node check.mjs || fail "the game didn't pass its check (see $LOG), nothing was p
 node --check server.mjs || fail "server.mjs has a syntax error, nothing was pushed"
 git add -A
 if ! git diff --cached --quiet; then
-  git commit -q -m "Update $(date '+%F %H:%M')" || fail "git commit"
+  # CHANGELOG.md: the patch notes from index.html plus a line for this update; the commit is named after the newest patch
+  msg=$(node changelog.mjs) || fail "changelog.mjs couldn't read the patch notes, nothing was pushed"
+  git add CHANGELOG.md
+  git commit -q -m "$msg" || fail "git commit"
+  echo "$(date '+%F %T') committed: $msg"
 fi
 git push -q origin main || fail "push to GitHub"
 echo "$(date '+%F %T') pushed $(git rev-parse --short HEAD) to GitHub"

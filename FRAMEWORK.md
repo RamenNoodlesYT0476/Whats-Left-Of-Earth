@@ -1,0 +1,107 @@
+# Whats Left of Earth: framework
+
+How the game is put together, so the next update can start here instead of re-reading 4,000 lines.
+What changed and when: [CHANGELOG.md](CHANGELOG.md) (also in the game: ARCHIVE › PATCH NOTES).
+
+## The shape of it
+
+| File | What it is |
+|---|---|
+| `index.html` | The whole game: rules, 3D client, lobby, music, networking, patch notes. One file, no build step. |
+| `server.mjs` | The online server (plain Node, no dependencies). Serves `index.html`, runs every online match, keeps accounts. |
+| `check.mjs` | The pre-ship check: loads the rules and runs bot matches on every map, then checks the patch notes. |
+| `changelog.mjs` | Writes `CHANGELOG.md` from `PATCHES` + git history and prints the next commit message. |
+| `auto-sync.sh` | Run on every save: check → changelog → commit → push to GitHub → `update-bloom.sh`. |
+| `update-bloom.sh` | Uploads the game to the Bloom Host server through the panel API and restarts it. |
+| `launcher/Launcher.java` → `server.jar` | Bloom only runs Java: this downloads Node.js and starts `server.mjs`. |
+| `three.min.js` | three.js 0.180 (also loaded from `../three.min.js` inside Game Vibes). |
+| `icon.svg`, `package.json` | Game Vibes icon; minimal package file for the host. |
+| `make-deploy.sh`, `upload-to-bloom.sh` | Manual fallbacks: build `deploy.zip`, upload over SFTP. |
+| `data/` (gitignored) | Server-side accounts (`accounts.json`, scrypt hashes) and `devkey.txt`. Never committed or uploaded by sync. |
+
+The game lives in `~/Games/vibes/ashfall` (the folder name stays `ashfall` so saves keep) and is played from
+Game Vibes, or in any browser from the server. It follows the Game Vibes rules: Esc/P pause, Q quits from pause,
+colours only from `PALETTE`, `random()` from the frame, three.js from `../three.min.js`.
+
+## index.html, top to bottom
+
+1. **CSS and HTML**: the lobby (`#title` with the 7 tabs and their `.pane`s), HUD, results, pause, touch controls.
+2. **The Game Vibes frame**: `PALETTE`, `saved` (localStorage), `sound`/`noise`, `state`, the loop (`frame`, fixed 120 Hz `update`, `draw`).
+3. **`// SIM-BEGIN` … `// SIM-END`: the rules.** Pure JS with no DOM or three.js. Returns
+   `SIM = { POWERS, WEAPONS, MAPS, MODES, MASTERY, Match, cleanKit, randomKit, moveBody, … }`.
+   **`server.mjs` and `check.mjs` read this exact block out of `index.html` and run it**, so there is one copy of the
+   rules: change a rule here and both the client and the server pick it up (the server on restart).
+   - `POWERS`: 26 powers (Earthbound elements, Augmented implants, developer-only `STRING`/`DEVASTATION`).
+     Each has 4 abilities made with `A(key, name, kind, cd, desc, opts)` or a passive `P(...)`.
+     Kinds: bolt, beam, cone, nova, zone, wall, dash, leap, blink, buff, grapple, turret, passive. `R` = ultimate.
+     `beats` = counters (1.25× / 0.8×); `zapsTech` = 1.25× on implants.
+   - `WEAPONS`: developer weapons (SHAPESHIFTER, CYBERBLADE).
+   - `MAPS`: built with `mapMaker({ name, modes, size, sky, blurb, spawns, point | hills, floors?, build({ b, stairsX, stairsZ, walls }), logs, decor })`.
+     `b(x, z, w, d, h, y, material)` adds a box. `floors` (optional) are where there is ground; off them is a fall.
+     Optional `abyss` (a PALETTE colour for a glowing drop), `indoor` (no skyline).
+   - `MODES`: siege (5v5, rounds), duel (1v1, rounds), ffa (arena, moving hill, respawns).
+   - `class Match`: the authoritative fight. `add`, `fillBots`, `step(dt)`, `snapshot()`, `botThink`, events via `emit`.
+     Persistent (online) rooms roll into a new match and rotate to the next map of their mode.
+4. **Client data**: ability skins, `SHOP_CATS` + `ITEMS` (everything Chrome buys), `questsFor` (5 per power),
+   daily `CONTRACTS`, `LORE` (world, people, logs L1–L26), `MILESTONES`, **`PATCHES`** (the patch notes; `VERSION` = top entry).
+5. **The profile**: `loadProfile`, `saveProfile`, account sync (`pushProgress`, three-way `mergeProgress`,
+   `adoptProgress`). Synced keys are `PROGRESS_KEYS`; anything new that should follow the account must be added
+   there **and** given a merge rule in `mergeProgress`.
+6. **3D**: textures and `MAT` materials, `buildMap` (+ `decor` kinds), the rooftop showroom, avatars
+   (`makeAvatar`, `dressAvatar`, pets), particles, spell visuals.
+7. **A match on screen**: `V` view state, input (pointer lock, touch), client prediction (`PRED`, `reconcile`),
+   `drawMatch`, camera, `onEvent` (what each sim event looks and sounds like, rewards, quest/contract ticks),
+   `matchOver` (results and Chrome), the HUD, lore pickup (`checkLogs`).
+8. **Music**: a small synth + sequencer, one track per menu (`TRACKS`), crossfaded by `musicWant`.
+9. **Online**: `NET`, `netConnect`, `netMessage`. `DEFAULT_SERVER` is the public Bloom address.
+10. **The lobby**: `LOBBY` state, `setTab`, one `renderX` per tab (play, loadout, quests, shop, locker, archive,
+    controls), `act()` handles every `data-act` button, keyboard focus movement.
+11. **`build()`** (runs once), `draw()`, the rooftop camera, and the frame loop.
+
+## Online
+
+- WebSocket JSON messages. Client → server: `hello`, `register`/`login`/`auth`/`save`/`redeem`/`logout`, `queue`,
+  `cancel`, `leave`, `quick {mode}`, `create {mode, isPublic, bots, map}`, `join {code}`, `in` (inputs with
+  seq/edges/yaw/aim), `kit`, `ping`.
+  Server → client: `welcome`, `lobby`, `queued`, `match`, `s` (snapshot, 20/s), `end`, `account`, `saved`,
+  `conflict`, `auth`, `err`, `pong`.
+- The server runs matches at 60 Hz. Clients predict their own movement and reconcile; others are interpolated ~110 ms behind.
+- Accounts: `data/accounts.json`; progress is stored as an opaque blob with a revision, so new progress fields
+  need no server change. The name RAMENNOODLES needs the developer key; developer accounts get developer content online.
+- Env: `PORT`/`SERVER_PORT` (default 8420), `PUBLIC_ADDR`, `DEV=1`, `DEV_ACCOUNTS`, `DEV_KEY`, `DATA_DIR`.
+  On Bloom, `host.json` (written by `update-bloom.sh`) sets the port 3262 and public address `76.164.197.228:3262`.
+
+## Shipping an update
+
+1. Edit. For anything bigger than a line, work on a copy and put it back in one go: every save of a watched file
+   (`index.html`, `server.mjs`, `server.jar`, `icon.svg`, `package.json`, `check.mjs`) ships it to GitHub
+   **and restarts the live server**.
+2. **Add a `PATCHES` entry at the top** (new version, date, title, player-facing notes). Bump the patch number for
+   fixes, the minor number for features.
+3. `node check.mjs` must pass (rules load, bots play every map in every mode, patch notes read).
+4. Save. `auto-sync.sh` waits 20 s, checks, runs `changelog.mjs` (rewrites `CHANGELOG.md`, adds a line to its update
+   log), commits as `vX.Y.Z: title` (or `vX.Y.Z follow-up: files` if that version already shipped), pushes, and runs
+   `update-bloom.sh`. Log: `~/.local/state/whats-left-of-earth/sync.log`; a failure sends a desktop notification and ships nothing.
+5. Testing: `#practice=siege|duel|ffa` in the URL jumps into a practice match;
+   `omarchy agent look page index.html --keys "3"` screenshots a lobby tab and reports console errors.
+
+## Adding things
+
+- **A power**: add it to `POWERS` in the SIM block (path, group, color, beats, niche, 4 abilities). Quests,
+  shop skins and the loadout pick it up on their own. Bots use ability 0 and whatever fits.
+- **A map**: add a `mapMaker({...})` to `MAPS` with spawns, a `point` (siege) or `hills` (ffa), and lore `logs`
+  `[id, x, y, z]`; add the log text to `LORE.logs`. Check spawns and logs aren't inside boxes, and `node check.mjs`.
+  New materials go in `makeMaterials()`, new skies in `SKIES`, new decor kinds in `decor()`.
+- **A shop item**: `I(cat, id, name, price, colour, extra)` in `ITEMS`. Wearables also need drawing in `dressAvatar`;
+  banners, titles, kill/win effects with existing patterns work as data alone.
+- **A lobby feature**: render it in that tab's `renderX`, give buttons `data-act`, handle them in `act()`.
+- **Saved progress**: add to the profile in `loadProfile`; if it should follow the account, add it to `PROGRESS_KEYS`
+  and `mergeProgress`, and default it in `restoreGuest`.
+
+## Lore, in brief
+
+The Lattice (a society wired by implants, governed by the mind HALCYON) met Vael Orren, the first natural
+elemental. Director Kask wrote the Cinder Protocol to contain elementals; HALCYON carried it out on everyone.
+After the Burning, the Earthbound pull elements from the ash, the Augmented live on salvaged implants, and
+Chrome is currency. Vael took the Cyber Blade into the Spire and never came back. Key people: Dr. Amara Oyelaran,
+Mira Sol, Teodor Vance, Seren Adair, Rin Oda. Logs reveal the story map by map; keep new lore consistent with `LORE`.
