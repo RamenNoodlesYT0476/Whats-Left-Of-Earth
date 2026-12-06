@@ -2365,7 +2365,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = '3e381424ee';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = '335737e697';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -2742,14 +2742,12 @@ function buildShowroom() {
 
 // ---------------------------------------------------------------- characters: a body, clothes on it, a power in it
 const unitBox = new THREE.BoxGeometry(1, 1, 1);
-// Anti-flicker: parts that share a face plane z-fight. While PAD is set, every part grows by PAD plus a small step
-// that cycles, so no two faces ever coincide; outer layers (clothes over the body, hats over hair) get a bigger PAD.
-let PAD = 0, padN = 0;
-const pad = layer => { PAD = layer; padN = 0; };
-function part(parent, mat, w, h, d, x, y, z) { const e = PAD ? PAD + (padN++ % 4) * 0.0016 : 0; const m = new THREE.Mesh(unitBox, mat); m.scale.set(w + e, h + e, d + e); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
+// Anti-flicker: parts that share a face plane z-fight. Each outfit layer's materials get a polygon offset, so an
+// outer layer always draws over what's under it (clothes over skin, hats over hair) without changing any size.
+const layered = (mat, n) => { mat.polygonOffset = true; mat.polygonOffsetFactor = -n; mat.polygonOffsetUnits = -n * 3; return mat; };
+function part(parent, mat, w, h, d, x, y, z) { const m = new THREE.Mesh(unitBox, mat); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
 const itemColor = (id, fallback = 'muted') => colorOf(ITEM[id]?.col ?? fallback);
 function makeAvatar() {
-  pad(0.0016);
   const g = new THREE.Group(), body = new THREE.Group();
   g.add(body);
   const mats = {
@@ -2789,7 +2787,6 @@ function makeAvatar() {
   const slots = {};
   for (const k of ['hair', 'hat', 'acc', 'face', 'jacket', 'hoodie', 'cape']) { slots[k] = new THREE.Group(); (k === 'hair' || k === 'hat' || k === 'acc' || k === 'face' ? head : body).add(slots[k]); }
   const av = { g, body, mats, hips, legs, torso, head, skull, eyes, visor, arms, cyber, blade, bladeEdge: edge, ring, shieldBubble, ice, disguise, slots, look: null, power: null, walk: 0, armStretch: 0, swing: 0, pet: null, capeMesh: null };
-  pad(0);
   return av;
 }
 function clearGroup(gr) { while (gr.children.length) gr.remove(gr.children[0]); }
@@ -2804,14 +2801,12 @@ function dressAvatar(av, look = {}) {
   av.mats.pants.color.copy(itemColor(L.pants));
   const tank = ITEM[L.shirt]?.tank, shorts = ITEM[L.pants]?.shorts || ITEM[L.pants]?.kilt;
   for (const a of av.arms) a.sleeve.material = tank ? av.mats.skin : av.mats.shirt;
-  pad(0.008);
   av.kilt ??= part(av.body, av.mats.pants, 0.44, 0.34, 0.28, 0, 0.72, 0);
   av.kilt.visible = !!ITEM[L.pants]?.kilt;
   for (const l of av.legs) { l.leg.scale.y = shorts ? 0.36 : 0.74; l.leg.position.y = shorts ? -0.18 : -0.38; l.shin.visible = !!shorts; }
-  const hairMat = new THREE.MeshStandardMaterial({ color: itemColor(L.hairColor, 'background'), roughness: 0.9 });
+  const hairMat = layered(new THREE.MeshStandardMaterial({ color: itemColor(L.hairColor, 'background'), roughness: 0.9 }), 1);
   const S = av.slots;
   // hair
-  pad(0.008);
   clearGroup(S.hair);
   const h = L.hair;
   if (h === 'h-short' || h === 'h-swept') { part(S.hair, hairMat, 0.34, 0.1, 0.33, 0, 0.38, 0.01); part(S.hair, hairMat, 0.34, 0.2, 0.06, 0, 0.29, 0.15); if (h === 'h-swept') part(S.hair, hairMat, 0.2, 0.08, 0.3, 0.1, 0.42, -0.02).rotation.z = -0.3; }
@@ -2825,9 +2820,8 @@ function dressAvatar(av, look = {}) {
   if (h === 'h-undercut') { part(S.hair, hairMat, 0.2, 0.12, 0.33, 0.05, 0.4, 0.01); part(S.hair, hairMat, 0.33, 0.03, 0.32, 0, 0.35, 0); }
   if (h === 'h-braids') { part(S.hair, hairMat, 0.34, 0.1, 0.33, 0, 0.38, 0.01); for (const s of [-1, 1]) part(S.hair, hairMat, 0.07, 0.4, 0.07, s * 0.15, 0.1, 0.12); }
   // hats
-  pad(0.024);
   clearGroup(S.hat);
-  const hatMat = new THREE.MeshStandardMaterial({ color: itemColor(L.hat), roughness: 0.7, metalness: L.hat === 'ht-crown' ? 0.8 : 0.1 });
+  const hatMat = layered(new THREE.MeshStandardMaterial({ color: itemColor(L.hat), roughness: 0.7, metalness: L.hat === 'ht-crown' ? 0.8 : 0.1 }), 3);
   if (L.hat !== 'ht-none') S.hair.visible = !['ht-beanie', 'ht-hardhat', 'ht-tophat', 'ht-hood', 'ht-helm'].includes(L.hat); else S.hair.visible = true;
   if (L.hat === 'ht-beanie') { part(S.hat, hatMat, 0.36, 0.18, 0.35, 0, 0.42, 0); }
   if (L.hat === 'ht-cap') { part(S.hat, hatMat, 0.35, 0.1, 0.34, 0, 0.4, 0); part(S.hat, hatMat, 0.3, 0.03, 0.18, 0, 0.36, -0.22); }
@@ -2842,9 +2836,8 @@ function dressAvatar(av, look = {}) {
   if (L.hat === 'ht-hood') { part(S.hat, hatMat, 0.38, 0.1, 0.36, 0, 0.39, 0.02); part(S.hat, hatMat, 0.05, 0.36, 0.34, -0.18, 0.2, 0.03); part(S.hat, hatMat, 0.05, 0.36, 0.34, 0.18, 0.2, 0.03); part(S.hat, hatMat, 0.38, 0.4, 0.05, 0, 0.18, 0.18); }
   if (L.hat === 'ht-helm') { const hm = new THREE.MeshStandardMaterial({ color: mix(PALETTE.background, PALETTE.muted, 0.35), metalness: 0.7, roughness: 0.35 }); part(S.hat, hm, 0.38, 0.4, 0.37, 0, 0.2, 0.01); part(S.hat, glowMat(PALETTE.red, 3), 0.1, 0.06, 0.02, 0, 0.21, -0.19); part(S.hat, hm, 0.06, 0.12, 0.3, 0, 0.45, 0.02); }
   // accessories
-  pad(0.032);
   clearGroup(S.acc);
-  const accMat = new THREE.MeshStandardMaterial({ color: itemColor(L.acc), roughness: 0.6 });
+  const accMat = layered(new THREE.MeshStandardMaterial({ color: itemColor(L.acc), roughness: 0.6 }), 4);
   if (L.acc === 'a-goggles') { part(S.acc, accMat, 0.34, 0.05, 0.33, 0, 0.3, 0); for (const s of [-1, 1]) part(S.acc, glowMat(PALETTE.orange, 1), 0.1, 0.08, 0.04, s * 0.08, 0.3, -0.17); }
   if (L.acc === 'a-scarf') { const t = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.05, 6, 16), accMat); t.rotation.x = Math.PI / 2; t.position.y = 0.0; S.acc.add(t); part(S.acc, accMat, 0.08, 0.25, 0.05, 0.08, -0.12, 0.12); }
   if (L.acc === 'a-mask') part(S.acc, accMat, 0.26, 0.12, 0.06, 0, 0.1, -0.17);
@@ -2857,10 +2850,9 @@ function dressAvatar(av, look = {}) {
   if (L.acc === 'a-shades') { part(S.acc, accMat, 0.32, 0.06, 0.03, 0, 0.22, -0.17); part(S.acc, accMat, 0.34, 0.02, 0.3, 0, 0.23, 0); }
   if (L.acc === 'a-earring') { const r = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 12), new THREE.MeshStandardMaterial({ color: itemColor(L.acc), metalness: 0.9, roughness: 0.2 })); r.position.set(0.165, 0.1, 0); r.rotation.y = Math.PI / 2; S.acc.add(r); }
   // face
-  pad(0.004);
   clearGroup(S.face);
-  const fm = ITEM[L.face]?.glow ? glowMat(itemColor(L.face), 1.6) : new THREE.MeshStandardMaterial({ color: itemColor(L.face), roughness: 0.9 });
-  if (L.face === 'fc-stubble') part(S.face, new THREE.MeshStandardMaterial({ color: itemColor(L.hairColor, 'background'), roughness: 1, transparent: true, opacity: 0.55 }), 0.3, 0.1, 0.02, 0, 0.07, -0.158);
+  const fm = layered(ITEM[L.face]?.glow ? glowMat(itemColor(L.face), 1.6) : new THREE.MeshStandardMaterial({ color: itemColor(L.face), roughness: 0.9 }), 2);
+  if (L.face === 'fc-stubble') part(S.face, layered(new THREE.MeshStandardMaterial({ color: itemColor(L.hairColor, 'background'), roughness: 1, transparent: true, opacity: 0.55 }), 2), 0.3, 0.1, 0.02, 0, 0.07, -0.158);
   if (L.face === 'fc-beard') { part(S.face, hairMat, 0.32, 0.14, 0.06, 0, 0.06, -0.16); part(S.face, hairMat, 0.16, 0.1, 0.06, 0, -0.04, -0.15); }
   if (L.face === 'fc-warpaint') { part(S.face, fm, 0.33, 0.035, 0.015, 0, 0.21, -0.16); for (const s of [-1, 1]) part(S.face, fm, 0.03, 0.1, 0.015, s * 0.1, 0.12, -0.16); }
   if (L.face === 'fc-ash') { part(S.face, fm, 0.09, 0.05, 0.015, -0.08, 0.13, -0.16); part(S.face, fm, 0.06, 0.04, 0.015, 0.1, 0.3, -0.16); }
@@ -2873,12 +2865,11 @@ function dressAvatar(av, look = {}) {
   for (const e of av.eyes) e.material = em;
   // gloves
   const gv = ITEM[L.gloves];
-  const gm = !gv || L.gloves === 'gl-none' ? av.mats.skin : gv.glow ? glowMat(itemColor(L.gloves), 1.2) : new THREE.MeshStandardMaterial({ color: itemColor(L.gloves), roughness: gv.metal ? 0.25 : 0.8, metalness: gv.metal ? 0.85 : 0 });
+  const gm = !gv || L.gloves === 'gl-none' ? av.mats.skin : layered(gv.glow ? glowMat(itemColor(L.gloves), 1.2) : new THREE.MeshStandardMaterial({ color: itemColor(L.gloves), roughness: gv.metal ? 0.25 : 0.8, metalness: gv.metal ? 0.85 : 0 }), 1);
   for (const a of av.arms) a.fist.material = gm;
   // shoes
-  pad(0.008);
   const sh = ITEM[L.shoes] ?? ITEM['sh-worn'];
-  const sm = sh.glow ? glowMat(itemColor(L.shoes), 1.4) : new THREE.MeshStandardMaterial({ color: itemColor(L.shoes ?? 'sh-worn'), roughness: sh.metal ? 0.25 : 0.8, metalness: sh.metal ? 0.85 : 0 });
+  const sm = layered(sh.glow ? glowMat(itemColor(L.shoes), 1.4) : new THREE.MeshStandardMaterial({ color: itemColor(L.shoes ?? 'sh-worn'), roughness: sh.metal ? 0.25 : 0.8, metalness: sh.metal ? 0.85 : 0 }), 1);
   for (const l of av.legs) {
     l.foot.material = sm;
     l.foot.scale.y = sh.low ? 0.05 : 0.1; l.foot.position.y = sh.low ? -0.815 : -0.79;
@@ -2887,11 +2878,10 @@ function dressAvatar(av, look = {}) {
     if (sh.glow) part(l.shoeExtra, new THREE.MeshStandardMaterial({ color: mix(PALETTE.background, '#000000', 0.2) }), 0.2, 0.05, 0.29, 0, -0.76, -0.03);
   }
   // jackets and hoodies
-  pad(0.012);
   clearGroup(S.jacket); clearGroup(S.hoodie);
   const jk = ITEM[L.jacket];
   if (L.jacket !== 'j-none' && jk) {
-    const jm = new THREE.MeshStandardMaterial({ color: itemColor(L.jacket), roughness: jk.plate ? 0.4 : 0.85, metalness: jk.plate ? 0.6 : 0 });
+    const jm = layered(new THREE.MeshStandardMaterial({ color: itemColor(L.jacket), roughness: jk.plate ? 0.4 : 0.85, metalness: jk.plate ? 0.6 : 0 }), 2);
     part(S.jacket, jm, 0.2, 0.62, 0.3, -0.14, 1.15, 0); part(S.jacket, jm, 0.2, 0.62, 0.3, 0.14, 1.15, 0); part(S.jacket, jm, 0.5, 0.62, 0.08, 0, 1.15, 0.12);
     part(S.jacket, jm, 0.5, 0.08, 0.32, 0, 1.44, 0);
     if (jk.long) { part(S.jacket, jm, 0.5, 0.45, 0.3, 0, 0.66, 0.02); }
@@ -2901,24 +2891,22 @@ function dressAvatar(av, look = {}) {
     if (!jk.vest) for (const a of av.arms) a.sleeve.material = jm;
   }
   if (L.hoodie !== 'hd-none' && ITEM[L.hoodie]) {
-    pad(0.02);
-    const hm = new THREE.MeshStandardMaterial({ color: itemColor(L.hoodie), roughness: 0.95 });
+    const hm = layered(new THREE.MeshStandardMaterial({ color: itemColor(L.hoodie), roughness: 0.95 }), 3);
     part(S.hoodie, hm, 0.5, 0.63, 0.3, 0, 1.15, 0); part(S.hoodie, hm, 0.3, 0.12, 0.04, 0, 1.0, -0.16);
     part(S.hoodie, hm, 0.36, 0.3, 0.14, 0, 1.55, 0.2);
     for (const a of av.arms) a.sleeve.material = hm;
   }
   // cape
-  pad(0.012);
   clearGroup(S.cape);
   av.capeMesh = null;
   if (L.cape !== 'c-none' && ITEM[L.cape]) {
     const cm = L.cape === 'c-circuit' || L.cape === 'c-spire' ? glowMat(itemColor(L.cape), L.cape === 'c-spire' ? 1.1 : 0.6) : new THREE.MeshStandardMaterial({ color: itemColor(L.cape), roughness: 0.9, side: THREE.DoubleSide });
+    layered(cm, 2);
     const pivot = new THREE.Group(); pivot.position.set(0, 1.42, 0.15);
     part(pivot, cm, 0.52, 1.0, 0.03, 0, -0.5, 0);
     S.cape.add(pivot);
     av.capeMesh = pivot;
   }
-  pad(0);
   // pet
   if (av.pet) { av.pet.parent?.remove(av.pet); av.pet = null; }
   if (L.pet !== 'pt-none' && ITEM[L.pet]) av.pet = makePet(L.pet);
@@ -2956,7 +2944,7 @@ function powerAvatar(av, power, skin, weapon, wskin) {
   av.blade.visible = weapon === 'CYBERBLADE';
   if (av.blade.visible) { const bc = powerColor('CYBERBLADE', wskin); av.bladeEdge.material.color.copy(bc); av.bladeEdge.material.emissive.copy(bc); }
   const big = power === 'GORILLA' ? 1.7 : power === 'TITAN' ? 1.35 : 1;
-  for (const a of av.arms) { a.fore.scale.set(0.12 * big, 0.32, 0.13 * big); a.fist.scale.setScalar(0.13 * big); }
+  for (const a of av.arms) { a.fore.scale.set(0.12 * big, 0.32, 0.13 * big); a.fist.scale.set(0.137 * big, 0.135 * big, 0.143 * big); }   // never flush with the forearm
   av.torso.scale.x = power === 'TITAN' ? 0.56 : 0.46;
   av.color = col;
 }
