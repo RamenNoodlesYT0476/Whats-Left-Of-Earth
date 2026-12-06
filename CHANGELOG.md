@@ -131,7 +131,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 07:36 | 0.5.7 | this update | v0.5.7 follow-up: index.html | index.html |
+| 2026-12-06 07:50 | 0.5.7 | this update | v0.5.7 follow-up: index.html | index.html |
+| 2026-12-06 07:36 | 0.5.7 | `51e544f` | v0.5.7 follow-up: index.html | index.html |
 | 2026-12-06 07:34 | 0.5.7 | `f36cbfb` | v0.5.7: Loading screens and bigger ultimates | index.html |
 | 2026-12-06 07:32 | 0.5.6 | `c1a84d8` | v0.5.6 follow-up: FRAMEWORK.md, index.html, update-client.sh | FRAMEWORK.md, index.html, update-client.sh |
 | 2026-12-06 07:29 | 0.5.6 | `ca0dd2d` | v0.5.6: Live updates | auto-sync.sh, index.html, server.mjs, stamp-build.mjs, update-client.sh |
