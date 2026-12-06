@@ -29,7 +29,7 @@ colours only from `PALETTE`, `random()` from the frame, three.js from `../three.
 
 1. **CSS and HTML**: the lobby (`#title` with the 7 tabs and their `.pane`s), HUD, results, pause, touch controls.
    `#home` is the home screen over the lobby (`showHome`/`hideHome`, panorama strips from `drawPanorama()`, scrolled by
-   `homeTick`); any key or click goes in, the logo (`logoSvg()`, also in `#brand`) or Backspace on Play comes back.
+   `homeTick`); any key or click goes in, the name in the top bar (`#brand`) or Backspace on Play comes back. The logo (`logoSvg()`, a plain script right after `#boot`) is on the boot screen; `icon.svg` is the same drawing.
 2. **The Game Vibes frame**: `PALETTE`, `saved` (localStorage), `sound`/`noise`, `state`, the loop (`frame`, fixed 120 Hz `update`, `draw`).
 3. **`// SIM-BEGIN` … `// SIM-END`: the rules.** Pure JS with no DOM or three.js. Returns
    `SIM = { POWERS, WEAPONS, MAPS, MODES, MASTERY, Match, cleanKit, randomKit, moveBody, … }`.
