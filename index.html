@@ -228,6 +228,7 @@
   #spec { position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%); font-size: 13px; letter-spacing: 0.1em; }
   #logfound { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); max-width: 520px; padding: 12px 18px; background: color-mix(in srgb, var(--background) 92%, transparent); border-left: 3px solid var(--cyan); font-size: 13px; display: none; }
   #veil { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s; z-index: 1; background: radial-gradient(ellipse at center, transparent 45%, color-mix(in srgb, var(--magenta) 40%, transparent) 100%); }
+  #limitveil { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 1; transition: opacity 0.3s; }
   #hurtveil { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 1; background: radial-gradient(ellipse at center, transparent 55%, color-mix(in srgb, var(--red) 55%, transparent) 100%); }
   #lockhint { position: absolute; left: 50%; top: 60%; transform: translateX(-50%); font-size: 13px; padding: 6px 12px; background: color-mix(in srgb, var(--background) 80%, transparent); }
 
@@ -267,7 +268,7 @@
 <body>
 <div id="tags"></div>
 <div id="veil"></div>
-<div id="hurtveil"></div>
+<div id="hurtveil"></div><div id="limitveil"></div>
 
 <div id="hud">
   <div id="cross"></div>
@@ -739,8 +740,8 @@ const SIM = (() => {
       A('LMB', 'Flicker Strike', 'cone', 0.24, 'Strike so fast it lands before they see you move.', { dmg: 18, range: 3.4, angle: 0.6 }),
       A('RMB', 'Time Step', 'blink', 2.5, 'Step between moments.', { dist: 9 }),
       A('E', 'Dilation', 'zone', 10, 'Everyone and everything near you slows to a crawl for 5 seconds.', { at: 'self', follow: true, radius: 9, dur: 5, slowmo: 0.3, fx: 'dilation' }),
-      P('Perception', 'You move 25% faster, enemy projectiles near you slow to half, and the implant fry cannot touch you.', { speed: 1.25, perceive: true }),
-    ] },
+      A('R', 'The Limit', 'buff', 1, 'Push past it: for 10 seconds every ability hits twice as hard, cooldowns all but vanish and Time Step reaches twice as far. Your health and your vision fall apart fast while it lasts. Every KO adds 2 seconds and wins back some health and sight.', { ult: true, dur: 10, dmgMul: 2, cdMul: 0, minCd: 0.2, limit: true }),
+    ], perk: P('Perception', 'You move 25% faster, enemy projectiles near you slow to half, and the implant fry cannot touch you.', { speed: 1.25, perceive: true }) },
   };
   // Developer weapons: carried on top of any power, used with V.
   const WEAPONS = {
@@ -755,7 +756,7 @@ const SIM = (() => {
       ab.range = ab.kind === 'bolt' ? ab.speed * (ab.life ?? 1.6) : ab.kind === 'beam' ? ab.range : ab.kind === 'cone' ? ab.range : ab.kind === 'nova' ? ab.radius
         : ab.kind === 'zone' ? (ab.at === 'self' ? ab.radius : ab.range) : ab.kind === 'dash' ? ab.dist : ab.kind === 'leap' ? (ab.fwd ?? 4) + 3 : ab.kind === 'blink' ? ab.dist : ab.range ?? 10;
     });
-    pw.passive = pw.abilities.find(a => a.key === 'P')?.mods ?? {};
+    pw.passive = (pw.abilities.find(a => a.key === 'P') ?? pw.perk)?.mods ?? {};   // a perk: a passive on top of four abilities
     pw.slotOf = Object.fromEntries(pw.abilities.map((a, i) => [a.key, i]));
   }
   const KEYS = ['LMB', 'RMB', 'E', 'R'];
@@ -1271,6 +1272,8 @@ const SIM = (() => {
         killer.ult = Math.min(100, killer.ult + 15);
         if (POWERS[killer.power].passive.killReset) killer.charges = POWERS[killer.power].abilities.find(a => a.charges)?.charges ?? 0;
         if ([3, 5, 8, 12].includes(killer.streak)) this.emit('streak', killer.id, killer.streak);
+        const lim = killer.alive && killer.buffs?.find(b => b.limit);
+        if (lim) { lim.until += 2; killer.hp = Math.min(killer.maxHp, killer.hp + 20); this.emit('limit', killer.id); }
       }
       this.emit('ko', t.id, killer?.id ?? 0, killer && ab && !ab.weapon ? POWER_NAMES.indexOf(killer.power) * 4 + ab.slot : weaponCode(ab, killer), Math.round(t.x * 10) / 10, Math.round(t.y * 10) / 10, Math.round(t.z * 10) / 10);
       t.resp = this.mode === 'ffa' ? this.cfg.respawn : 0;
@@ -1314,7 +1317,7 @@ const SIM = (() => {
       } else {
         if (p.cd[slot] > 0) return false;
         if (ab.ult) { if (p.ult < 100) return false; p.ult = 0; p.cd[slot] = 1; }
-        else p.cd[slot] = ab.cd * this.cdMul(p);
+        else p.cd[slot] = Math.max(this.buffVal(p, 'minCd', Math.max, 0), ab.cd * this.cdMul(p));
       }
       if (!(ab.kind === 'buff' && ab.invis)) { if (p.invis > 0) { p.invis = 0; p.cloakBonus = true; } }
       if (p.form) { p.form = 0; p.copy = 0; this.emit('shift', p.id, 0); }
@@ -1400,7 +1403,8 @@ const SIM = (() => {
           const fx = p.x, fz = p.z, [W, D] = this.map.size;
           const fits = (x, z) => Math.abs(x) < W / 2 - R && Math.abs(z) < D / 2 - R && !this.solids().some(b => x + R > b.x0 && x - R < b.x1 && z + R > b.z0 && z - R < b.z1 && p.y + H > b.y0 && p.y + 0.05 < b.y1);
           let t = 0;
-          for (let s = 0.25; s <= ab.dist; s += 0.25) { if (!fits(fx + hd[0] * s, fz + hd[2] * s)) break; t = s; }
+          const reach = ab.dist * (p.buffs.some(b => b.limit) ? 2 : 1);
+          for (let s = 0.25; s <= reach; s += 0.25) { if (!fits(fx + hd[0] * s, fz + hd[2] * s)) break; t = s; }
           p.x = fx + hd[0] * t; p.z = fz + hd[2] * t;
           this.emit('blink', p.id, Math.round(fx * 10) / 10, Math.round(fz * 10) / 10, code);
           break;
@@ -1409,7 +1413,7 @@ const SIM = (() => {
           if (ab.cleanse) Object.assign(p, { burn: 0, slow: 0, root: 0, stun: 0, freeze: 0, emp: 0, soak: 0, mark: 0 });
           if (ab.shield) { p.shield = Math.max(p.shield, ab.shield); p.shieldT = ab.dur; }
           if (ab.invis) p.invis = ab.dur;
-          p.buffs.push({ until: this.time + ab.dur, code, speed: ab.speed, armor: ab.armor, dmgMul: ab.dmgMul, cdMul: ab.cdMul, jump: ab.jump, size: ab.size, reflect: ab.reflect });
+          p.buffs.push({ until: this.time + ab.dur, code, speed: ab.speed, armor: ab.armor, dmgMul: ab.dmgMul, cdMul: ab.cdMul, minCd: ab.minCd, limit: ab.limit, jump: ab.jump, size: ab.size, reflect: ab.reflect });
           break;
         }
         case 'grapple': {
@@ -1578,6 +1582,7 @@ const SIM = (() => {
       p.wcd = Math.max(0, p.wcd - pdt);
       for (let i = 0; i < 4; i++) p.cd[i] = Math.max(0, p.cd[i] - pdt);
       p.buffs = p.buffs.filter(b => b.until > this.time);
+      if (p.buffs.some(b => b.limit) && this.phase === 'fight') p.hp = Math.max(1, p.hp - 9 * dt);   // The Limit: the body pays for it
       p.lastHitT += dt;
       if (p.burn > 0) { p.burnT = (p.burnT ?? 0) + dt; if (p.burnT >= 0.5) { p.burnT = 0; this.hurt(p.burnBy, p, 4, null); if (!p.alive) return; } }
       if (mods.regen && p.lastHitT > 3) this.heal(null, p, mods.regen * dt);
@@ -1944,7 +1949,7 @@ const SIM = (() => {
       const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
       const flags = p => (p.alive ? 1 : 0) | (p.dashT > 0 ? 2 : 0) | (p.slow > 0 ? 4 : 0) | (p.burn > 0 ? 8 : 0) | (p.root > 0 ? 16 : 0) | (p.stun > 0 ? 32 : 0)
         | (p.freeze > 0 ? 64 : 0) | (p.soak > 0 ? 128 : 0) | (p.emp > 0 ? 256 : 0) | (p.invis > 0 ? 512 : 0) | (p.dilated ? 2048 : 0) | (p.ground ? 4096 : 0)
-        | (p.shield > 0 ? 8192 : 0) | (p.glide > 0 ? 32768 : 0) | (p.buffs?.length ? 65536 : 0) | (p.grapple ? 131072 : 0) | (p.castT > 0 ? 262144 : 0) | (p.spawnT > 0 ? 524288 : 0);
+        | (p.shield > 0 ? 8192 : 0) | (p.glide > 0 ? 32768 : 0) | (p.buffs?.length ? 65536 : 0) | (p.grapple ? 131072 : 0) | (p.castT > 0 ? 262144 : 0) | (p.spawnT > 0 ? 524288 : 0) | (p.buffs?.some(b => b.limit) ? 1048576 : 0);
       const ev = this.ev;
       this.ev = [];
       return {
@@ -2966,7 +2971,7 @@ function parseSnap(m) {
     const [id, x, y, z, yaw, pitch, hp, maxHp, shield, fl, kills, deaths, ult, c0, c1, c2, c3, resp, form, copy, charges, score, hillTime, pwIdx, size, castSlot, seq, vx, vy, vz] = a;
     players.set(id, { id, x, y, z, yaw, pitch, hp, maxHp, shield, kills, deaths, ult, cd: [c0, c1, c2, c3], resp, form, copy, charges, score, hillTime, power: POWER_NAMES[pwIdx], size, castSlot, seq, vx, vy, vz,
       alive: !!(fl & 1), dash: !!(fl & 2), slow: !!(fl & 4), burn: !!(fl & 8), root: !!(fl & 16), stun: !!(fl & 32), freeze: !!(fl & 64), soak: !!(fl & 128), emp: !!(fl & 256), invis: !!(fl & 512),
-      dilated: !!(fl & 2048), ground: !!(fl & 4096), shielded: !!(fl & 8192), glide: !!(fl & 32768), buffed: !!(fl & 65536), grapple: !!(fl & 131072), cast: !!(fl & 262144), spawn: !!(fl & 524288) });
+      dilated: !!(fl & 2048), ground: !!(fl & 4096), shielded: !!(fl & 8192), glide: !!(fl & 32768), buffed: !!(fl & 65536), grapple: !!(fl & 131072), cast: !!(fl & 262144), spawn: !!(fl & 524288), limit: !!(fl & 1048576) });
   }
   return { ...m, players };
 }
@@ -3105,7 +3110,7 @@ function predStep(dt, inp, s) {
     const sn = Math.sin(inp.yaw), cs = Math.cos(inp.yaw);
     let wx = inp.mx * cs - inp.mz * sn, wz = -inp.mx * sn - inp.mz * cs;
     const l = Math.hypot(wx, wz); if (l > 1) { wx /= l; wz /= l; }
-    const sp = SIM.SPEED * (pw?.passive.speed ?? 1) * (s.slow && !pw?.passive.slowImmune ? 0.55 : 1) * (s.buffed ? 1.15 : 1);
+    const sp = SIM.SPEED * (pw?.passive.speed ?? 1) * (s.slow && !pw?.passive.slowImmune ? 0.55 : 1) * (s.buffed && !s.limit ? 1.15 : 1);
     const k = 1 - Math.exp(-(PRED.ground ? 14 : 4) * dt);
     PRED.vx += (wx * sp - PRED.vx) * k; PRED.vz += (wz * sp - PRED.vz) * k;
     if (inp.jump && PRED.ground) { PRED.vy = SIM.JUMP; PRED.ground = false; }
@@ -3150,6 +3155,7 @@ function reset() {
 }
 const statOf = p => ({ id: p.id, name: p.name, team: p.team, kills: p.kills, deaths: p.deaths, score: p.score, dmg: Math.round(p.dmgDone ?? 0), power: p.power, bot: !!p.bot });
 function clearMatchView() {
+  V.limitFog = 0; V.fogShown = 0; $('limitveil').style.opacity = 0; renderer.domElement.style.filter = '';   // no Limit haze left in the lobby
   for (const [, b] of V.bodies) { removeAvatar(b.av); b.tag.remove(); }
   V.bodies.clear();
   for (const coll of [V.proj, V.walls, V.zones, V.turrets, V.traps]) { for (const [, o] of coll) scene.remove(o.mesh ?? o); coll.clear(); }
@@ -3515,6 +3521,7 @@ function onEvent([kind, ...a]) {
     case 'use': {
       const [id, code] = a, { power, ab } = decode(code), s = P3(id);
       if (!ab || !s) break;
+      if (ab.limit) { addRing(s.x, s.y, s.z, 4, PALETTE.red, 0.5); sound(70, 0.8, 'sawtooth', 30, 0.09); if (id === me) banner('THE LIMIT', PALETTE.red, 1.4, 'every KO buys more time'); }
       const col = css(powerColor(power, V.roster.get(id)?.kit?.skins?.[power]));
       const f = SIM.aimDir(s.yaw, 0);
       const hx = s.x + f[0] * 0.6 + Math.cos(s.yaw) * 0.3, hz = s.z + f[2] * 0.6 - Math.sin(s.yaw) * 0.3;
@@ -3587,6 +3594,11 @@ function onEvent([kind, ...a]) {
       break;
     }
     case 'freeze': { const s = P3(a[0]); if (s) burst(s.x, s.y + 1, s.z, PALETTE.cyan, 40, 3, 1); sound(2000, 0.3, 'triangle', 400, 0.06); break; }
+    case 'limit': {
+      const s = P3(a[0]); if (s) burst(s.x, s.y + 1, s.z, PALETTE.red, 30, 3, 0.8);
+      if (a[0] === me) { V.limitFog = Math.max(0, (V.limitFog ?? 0) - 0.25); banner('+2s', PALETTE.red, 0.8, 'health and sight back'); }
+      break;
+    }
     case 'emp': { const s = P3(a[0]); if (s) burst(s.x, s.y + 1, s.z, PCSS.CYBERBLADE, 30, 4, 1, 0.5); sound(90, 0.4, 'square', 40, 0.07); break; }
     case 'snare': { const [id, x, z] = a; burst(x, 0.5, z, PCSS.STRING, 40, 5, 1); sound(180, 0.3, 'sawtooth', 90, 0.07); break; }
     case 'reflect': { const s = P3(a[0]); if (s) burst(s.x, s.y + 1.2, s.z, PALETTE.foreground, 20, 3, 0.6); sound(2400, 0.08, 'sine', 1800, 0.05); break; }
@@ -3741,7 +3753,7 @@ function drawHud(dt) {
     sh.style.left = `${clamp(meS.hp / meS.maxHp, 0, 1) * 100}%`; sh.style.width = `${clamp(meS.shield / meS.maxHp, 0, 1) * 100}%`;
     $('hptext').innerHTML = meS.alive ? `${meS.hp} / ${meS.maxHp}${meS.shield ? ` <span style="color:${PALETTE.cyan}">+${meS.shield}</span>` : ''}` : (meS.resp ? `back in ${meS.resp}s` : 'down until next round');
     const st = [];
-    for (const [k, label] of [['burn', 'BURNING'], ['soak', 'SOAKED'], ['slow', 'SLOWED'], ['root', 'ROOTED'], ['stun', 'STUNNED'], ['freeze', 'FROZEN'], ['emp', 'IMPLANTS OFFLINE'], ['dilated', 'TIME-SLOWED'], ['invis', 'CLOAKED'], ['buffed', 'EMPOWERED']]) if (meS[k]) st.push(label);
+    for (const [k, label] of [['burn', 'BURNING'], ['soak', 'SOAKED'], ['slow', 'SLOWED'], ['root', 'ROOTED'], ['stun', 'STUNNED'], ['freeze', 'FROZEN'], ['emp', 'IMPLANTS OFFLINE'], ['dilated', 'TIME-SLOWED'], ['invis', 'CLOAKED'], ['limit', 'AT THE LIMIT'], ['buffed', 'EMPOWERED']]) if (meS[k]) st.push(label);
     if (meS.form) st.push(meS.form === 1 ? 'DISGUISED' : 'MIMIC');
     $('status').textContent = st.join(' · ');
   }
@@ -3794,6 +3806,15 @@ function drawHud(dt) {
   $('cross').classList.toggle('hit', hitmarkT > 0);
   V.hurt = Math.max(0, V.hurt - dt * 0.8);
   $('hurtveil').style.opacity = V.hurt;
+  // The Limit: sight closes in and greys out the longer it runs; KOs win some back (the 'limit' event)
+  V.limitFog = mySnapState()?.limit ? Math.min(0.92, (V.limitFog ?? 0) + dt * 0.09) : Math.max(0, (V.limitFog ?? 0) - dt * 0.7);
+  const fog = Math.round(V.limitFog * 100) / 100;
+  if (fog !== V.fogShown) {
+    V.fogShown = fog;
+    $('limitveil').style.opacity = fog ? 1 : 0;
+    $('limitveil').style.background = `radial-gradient(circle at center, transparent ${Math.round(62 - fog * 52)}%, color-mix(in srgb, var(--background) ${Math.round(40 + fog * 58)}%, transparent) ${Math.round(100 - fog * 30)}%)`;
+    renderer.domElement.style.filter = fog ? `grayscale(${fog}) blur(${(fog * 2.5).toFixed(2)}px)` : '';
+  }
   $('veil').style.opacity = meS?.dilated ? 0.5 : 0;
   $('lockhint').hidden = touchMode || pointerLocked || usedMouse;
   $('touch').hidden = !(touchMode && state === 'playing');
@@ -4228,7 +4249,7 @@ function renderRooms() {
 }
 function abilityHtml(n) {
   const pw = POWERS[n], col = PCSS[n];
-  return pw.abilities.map(ab => `<div class="abil" style="--pc:${col}"><div class="k ${ab.kind === 'passive' ? 'p' : ''}">${ab.key === 'P' ? 'PASS' : ab.key}</div><div><b>${esc(ab.name)}</b>${ab.ult ? ' <span class="tag">ULTIMATE</span>' : ''}${ab.kind !== 'passive' && !ab.ult ? ` <span class="dim">${ab.cd}s</span>` : ''}<br>${esc(ab.desc)}</div></div>`).join('');
+  return [...pw.abilities, ...(pw.perk ? [pw.perk] : [])].map(ab => `<div class="abil" style="--pc:${col}"><div class="k ${ab.kind === 'passive' ? 'p' : ''}">${ab.key === 'P' ? 'PASS' : ab.key}</div><div><b>${esc(ab.name)}</b>${ab.ult ? ' <span class="tag">ULTIMATE</span>' : ''}${ab.kind !== 'passive' && !ab.ult ? ` <span class="dim">${ab.cd}s</span>` : ''}<br>${esc(ab.desc)}</div></div>`).join('');
 }
 // mastery and ability skins for a power or a developer weapon
 function progressHtml(n) {
