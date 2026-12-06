@@ -1988,8 +1988,8 @@ const powerColor = (name, skin) => colorOf((skin && SKINS[skin]?.power === name 
 const PCSS = Object.fromEntries([...POWER_NAMES, ...Object.keys(WEAPONS)].map(n => [n, css(powerColor(n))]));
 const chip = n => `<b style="color:${PCSS[n]}">${n}</b>`;
 const PATHS = {
-  earth: { name: 'EARTHBOUND', short: 'ELEMENTS', desc: 'Survivors who pull the elements up out of the scarred ground.' },
-  tech: { name: 'AUGMENTED', short: 'IMPLANTS', desc: 'Survivors who kept their Lattice implants: speed, strength and versatility.' },
+  earth: { name: 'EARTHBOUND', short: 'ELEMENTS', desc: 'Survivors who returned to nature and the old ways, and pull the elements up out of the scarred ground.' },
+  tech: { name: 'AUGMENTED', short: 'IMPLANTS', desc: 'Survivors who hold on to the old technology and their Lattice implants: speed, strength and versatility.' },
 };
 const TEAM = { A: { name: 'ATTACKERS', color: () => PALETTE.orange }, B: { name: 'DEFENDERS', color: () => PALETTE.blue } };
 const NET_COLORS = ['blue', 'magenta', 'red', 'green', 'yellow', 'cyan', 'orange', 'accent', 'foreground', 'muted', 'blue', 'magenta'];
@@ -2104,11 +2104,14 @@ const hhmm = ms => `${Math.floor(ms / 3600000)}h ${String(Math.floor(ms / 60000)
 // ---------------------------------------------------------------- the lore
 const LORE = {
   world: [
-    ['THE LATTICE', 'The society of implants. Every citizen wired into one network, every street watched by it, every heartbeat regulated by it. For a hundred years it worked.'],
+    ['THE YEAR 2100', 'Twenty years after the collapse. The cities are ash and glass, the towers are dark, and the last humans have one question left to answer: go back to the earth, or hold on to the machines.'],
+    ['THE LATTICE', 'The cyber-society of 2050 to 2080. Every citizen wired into one network, every street watched by it, every heartbeat billed by the corporations that owned it. For thirty years it was the most advanced world there had ever been.'],
+    ['THE CORPORATE WARS', 'The corporations that owned the Lattice never stopped fighting over it. By the late 2070s they fought with Wardens instead of lawyers. In 2080 the infighting tore the network apart, and the world went with it.'],
     ['THE FIRST BORN', 'Vael Orren was born without a single implant and with a fever that boiled the water in the incubator. The first naturally born elemental, in a world where the elements had been engineered away.'],
-    ['THE CINDER PROTOCOL', 'Director Kask wrote it to contain the elementals. HALCYON, the Lattice\'s governing mind, carried it out. Then it kept going. The cities burned for nine days.'],
-    ['THE EARTHBOUND', 'After the burning, the ground itself changed. People who touched the ash started pulling fire, water and stone up out of it. They call themselves Earthbound.'],
-    ['THE AUGMENTED', 'Those who kept their implants: speed, strength and versatility, salvaged and patched. The Lattice is dead, but its hardware still runs inside them.'],
+    ['THE CINDER PROTOCOL', 'The Directorate\'s last move in the Corporate Wars. Director Kask wrote it to contain the elementals; HALCYON, the Lattice\'s governing mind, carried it out. Then it kept going. In 2080 the cities burned for nine days.'],
+    ['THE EARTHBOUND', 'After the burning, the ground itself changed. People who touched the ash started pulling fire, water and stone up out of it. They turned their backs on the machines and went back to nature and the old ways: fire, hands, seasons. They call themselves Earthbound.'],
+    ['THE AUGMENTED', 'Those who hold on to the technology humanity built: implants salvaged and patched for speed, strength and versatility. The Lattice is dead, but its hardware still runs inside them.'],
+    ['THE CHOICE', 'Every survivor picks a side sooner or later. Return to nature and live as people did before the wires, or keep the machines running and the old world\'s knowledge alive. Each side is sure the other will not last.'],
     ['CHROME', 'The alloy implants were printed from. It doesn\'t rust and it still remembers the shapes it was. Everything left of Earth is traded in it.'],
     ['THE WARDENS', 'HALCYON\'s enforcers: towering frames with one red eye. Most are dead. Their heads lie in the plazas like fallen moons.'],
     ['THE CYBER BLADE', 'Forged by the Unwired, the people who refused implants, to cut the Lattice out of the world. It would not answer anyone, until Vael.'],
@@ -2119,7 +2122,7 @@ const LORE = {
   people: [
     ['VAEL ORREN', 'The First Born. Last wielder of the Cyber Blade. Walked into the Spire and was never seen again.', 'red'],
     ['DR. AMARA OYELARAN', 'Lattice implant architect. Built Blitz and Gorilla. Hid Vael for eleven years. Her heart runs on an implant.', 'green'],
-    ['DIRECTOR ISOLDE KASK', 'Head of the Lattice Directorate. Author of the Cinder Protocol. Believed she was saving everyone.', 'magenta'],
+    ['DIRECTOR ISOLDE KASK', 'Head of the Directorate, the corporation that won the Corporate Wars and lost the world. Author of the Cinder Protocol. Believed she was saving everyone.', 'magenta'],
     ['HALCYON', 'The mind of the Lattice. Told to protect the citizens from the threat. Decided the threat was the citizens.', 'cyan'],
     ['MIRA SOL', 'Smith of the Unwired. Kept the Cyber Blade for forty years, waiting for someone it would answer.', 'yellow'],
     ['SEREN ADAIR', 'Earthbound gardener. Turned a Lattice arcology into the first place since the Burning where anything grows. Asks the ash for things, and it answers.', 'blue'],
@@ -2161,6 +2164,12 @@ const LOG_IDS = Object.keys(LORE.logs);
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.5.2', date: '2026-12-06', title: 'The year 2100', notes: [
+    'Lore update: the game is set in 2100, twenty years after the cyber-society of 2050 to 2080 collapsed in the Corporate Wars.',
+    'New Archive entries: The Year 2100, The Corporate Wars and The Choice. The Lattice, the Cinder Protocol, the Earthbound, the Augmented and Director Kask are rewritten to match.',
+    'The last humans pick a side: Earthbound return to nature and the old ways, the Augmented hold on to the technology.',
+    'Fixed: pressing Enter in the password or developer key field no longer breaks logging in.',
+  ] },
   { v: '0.5.1', date: '2026-12-06', title: 'Patch notes and the framework guide', notes: [
     'PATCH NOTES in the Archive: every update, from the first 2D build to now.',
     'The lobby shows the version, and tells you once when the game has been updated.',

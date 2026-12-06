@@ -6,6 +6,13 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.5.2 · The year 2100 (2026-12-06)
+
+- Lore update: the game is set in 2100, twenty years after the cyber-society of 2050 to 2080 collapsed in the Corporate Wars.
+- New Archive entries: The Year 2100, The Corporate Wars and The Choice. The Lattice, the Cinder Protocol, the Earthbound, the Augmented and Director Kask are rewritten to match.
+- The last humans pick a side: Earthbound return to nature and the old ways, the Augmented hold on to the technology.
+- Fixed: pressing Enter in the password or developer key field no longer breaks logging in.
+
 ### v0.5.1 · Patch notes and the framework guide (2026-12-06)
 
 - PATCH NOTES in the Archive: every update, from the first 2D build to now.
@@ -86,7 +93,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 06:43 | 0.5.1 | this update | v0.5.1 follow-up: index.html | index.html |
+| 2026-12-06 06:46 | 0.5.2 | this update | v0.5.2: The year 2100 | index.html |
+| 2026-12-06 06:43 | 0.5.1 | `a11c197` | v0.5.1 follow-up: index.html | index.html |
 | 2026-12-06 06:23 | 0.5.1 | `9a4aec6` | v0.5.1: Patch notes and the framework guide | FRAMEWORK.md, auto-sync.sh, changelog.mjs, check.mjs, index.html |
 | 2026-12-06 00:35 | 0.5.0 | `9bdeade` | Update 2026-12-06 00:35 | index.html |
 | 2026-12-06 00:09 | 0.4.0 | `7bd7f24` | Update 2026-12-06 00:09 | index.html |
