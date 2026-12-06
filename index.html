@@ -2365,7 +2365,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = 'a25d3cd9cf';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = '3345af5618';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -2850,7 +2850,7 @@ const unitBox = new THREE.BoxGeometry(1, 1, 1);
 // Anti-flicker: parts that share a face plane z-fight. Each outfit layer's materials get a polygon offset, so an
 // outer layer always draws over what's under it (clothes over skin, hats over hair) without changing any size.
 const layered = (mat, n) => { mat.polygonOffset = true; mat.polygonOffsetFactor = -n; mat.polygonOffsetUnits = -n * 3; return mat; };
-function part(parent, mat, w, h, d, x, y, z) { const m = new THREE.Mesh(unitBox, mat); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
+function part(parent, mat, w, h, d, x, y, z) { const m = new THREE.Mesh(unitBox, mat); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = Math.max(w, h, d) > 0.12; parent.add(m); return m; }   // small details cast no shadow
 const itemColor = (id, fallback = 'muted') => colorOf(ITEM[id]?.col ?? fallback);
 // ---- Detailed gear: the Cyber Blade, the Shapeshifter necklace, every implant and every element's hands ----
 const GXC = {};
