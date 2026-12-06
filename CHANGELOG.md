@@ -6,6 +6,12 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.5.5 · Ultimates with style (2026-12-06)
+
+- Every ultimate now has its own activation: a signature pose (arms to the sky, a chest beat, a kneel, a spin, a float) and an effect to match.
+- Inferno raises a pillar of fire, Cyclone spins up a helix, Overcharge calls lightning down, Volcano slams and erupts, Execute crouches into an implosion, Primal Overdrive beats its chest in shockwaves, and so on for all 19.
+- Skins colour the ultimate effects too.
+
 ### v0.5.4 · Dress for the end of the world (2026-12-06)
 
 - Devastation is renamed Devastator. Mastery, quests, skins and playtime carry over.
@@ -114,7 +120,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 07:18 | 0.5.4 | this update | v0.5.4: Dress for the end of the world | index.html |
+| 2026-12-06 07:22 | 0.5.5 | this update | v0.5.5: Ultimates with style | index.html |
+| 2026-12-06 07:18 | 0.5.4 | `3ca8299` | v0.5.4: Dress for the end of the world | index.html |
 | 2026-12-06 07:17 | 0.5.3 | `6cdb53e` | v0.5.3 follow-up: FRAMEWORK.md, index.html, server.mjs | FRAMEWORK.md, index.html, server.mjs |
 | 2026-12-06 07:16 | 0.5.3 | `c7e04f8` | v0.5.3 follow-up: FRAMEWORK.md, index.html | FRAMEWORK.md, index.html |
 | 2026-12-06 07:15 | 0.5.3 | `d729b11` | v0.5.3 follow-up: index.html | index.html |

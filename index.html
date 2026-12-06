@@ -2225,6 +2225,11 @@ const LOG_IDS = Object.keys(LORE.logs);
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.5.5', date: '2026-12-06', title: 'Ultimates with style', notes: [
+    'Every ultimate now has its own activation: a signature pose (arms to the sky, a chest beat, a kneel, a spin, a float) and an effect to match.',
+    'Inferno raises a pillar of fire, Cyclone spins up a helix, Overcharge calls lightning down, Volcano slams and erupts, Execute crouches into an implosion, Primal Overdrive beats its chest in shockwaves, and so on for all 19.',
+    'Skins colour the ultimate effects too.',
+  ] },
   { v: '0.5.4', date: '2026-12-06', title: 'Dress for the end of the world', notes: [
     'Devastation is renamed Devastator. Mastery, quests, skins and playtime carry over.',
     'Four new kinds of things to wear: Shoes, Gloves, Eyes and Face (beards, war paint, scars, glowing tattoos), in the Shop and the Locker.',
@@ -2930,6 +2935,74 @@ function poseAvatar(av, s, dt, t) {
     av.pet.visible = av.g.visible;
   }
 }
+// ---------------------------------------------------------------- ultimates: a signature pose and effect for each
+// [pose, seconds]. Poses blend over the normal walk/aim pose; the effect runs every frame while the pose plays.
+const ULT_STYLE = {
+  FIRE: ['raise', 1.1], PLANT: ['kneel', 1.2], SAND: ['spin', 1.1], ICE: ['cross', 1.0], WIND: ['spin', 1.2], LIGHTNING: ['raise', 1.0],
+  MAGMA: ['slam', 1.1], STORM: ['float', 1.3], BLIZZARD: ['spread', 1.2], GLASS: ['punch', 0.9], PHANTOM: ['crouch', 0.8], GORILLA: ['flex', 1.2],
+  GRAPPLE: ['crouch', 0.8], SWARM: ['spread', 1.2], OVERCLOCK: ['flex', 1.0], AEGIS: ['slam', 1.1], NANITE: ['kneel', 1.2], STRING: ['spread', 1.1], DEVASTATOR: ['float', 1.2],
+};
+const P2 = Math.PI * 2;
+// signature effects: (x, y, z) the fighter's feet, k 0..1 through the animation, c its colour (skin-aware)
+const ULT_FX = {
+  FIRE: (x, y, z, k, c) => { for (let i = 0; i < 6; i++) { const a = Math.random() * P2, r = Math.random() * 1.1; emit(x + Math.cos(a) * r, y + 0.2, z + Math.sin(a) * r, i % 2 ? PALETTE.orange : c, rnd(), 7 + Math.random() * 5, rnd(), 0.6); } },
+  PLANT: (x, y, z, k, c) => { for (let i = 0; i < 3; i++) { const a = k * 18 + i * 2.1, r = 0.5 + k * 2.5; emit(x + Math.cos(a) * r, y + 0.1, z + Math.sin(a) * r, i ? c : PALETTE.yellow, 0, 2.5 + Math.random() * 2, 0, 0.8); } },
+  SAND: (x, y, z, k, c) => { for (let i = 0; i < 5; i++) { const a = k * 30 + i * 1.26, r = 0.6 + i * 0.25; emit(x + Math.cos(a) * r, y + 0.2 + i * 0.35, z + Math.sin(a) * r, c, -Math.sin(a) * 6, 1.5, Math.cos(a) * 6, 0.5); } },
+  ICE: (x, y, z, k, c) => { if (k > 0.45) for (let i = 0; i < 8; i++) { const a = Math.random() * P2; emit(x, y + 1.1, z, i % 3 ? c : PALETTE.foreground, Math.cos(a) * 12, rnd() * 2, Math.sin(a) * 12, 0.45); } },
+  WIND: (x, y, z, k, c) => { for (let i = 0; i < 4; i++) { const a = k * 40 + i * 1.57, h = (k * 3 + i * 0.6) % 3; emit(x + Math.cos(a) * (0.6 + h * 0.5), y + h, z + Math.sin(a) * (0.6 + h * 0.5), i % 2 ? c : PALETTE.foreground, -Math.sin(a) * 5, 3, Math.cos(a) * 5, 0.5); } },
+  LIGHTNING: (x, y, z, k, c) => { if (Math.random() < 0.5) { const ox = x + rnd() * 3, oz = z + rnd() * 3; for (let h = 6; h > 0; h -= 0.4) emit(ox + rnd() * 0.4, y + h, oz + rnd() * 0.4, h % 1.2 < 0.4 ? PALETTE.foreground : c, 0, 0, 0, 0.18); } },
+  MAGMA: (x, y, z, k, c) => { if (k > 0.5) for (let i = 0; i < 7; i++) emit(x + rnd() * 1.5, y + 0.3, z + rnd() * 1.5, i % 2 ? PALETTE.red : c, rnd() * 8, 8 + Math.random() * 6, rnd() * 8, 1.1, 14); },
+  STORM: (x, y, z, k, c) => { for (let i = 0; i < 4; i++) { const a = Math.random() * P2, r = 1 + Math.random() * 2; emit(x + Math.cos(a) * r, y + 3.2 + rnd() * 0.4, z + Math.sin(a) * r, i ? c : PALETTE.muted, -Math.sin(a) * 4, 0, Math.cos(a) * 4, 0.7); } if (Math.random() < 0.15) for (let h = 3.2; h > 0; h -= 0.3) emit(x + rnd() * 2, y + h, z + rnd() * 2, PALETTE.yellow, 0, 0, 0, 0.15); },
+  BLIZZARD: (x, y, z, k, c) => { for (let i = 0; i < 6; i++) emit(x + rnd() * 6, y + 4 + Math.random(), z + rnd() * 6, i % 2 ? PALETTE.foreground : c, rnd() * 2, -5, rnd() * 2, 0.9); },
+  GLASS: (x, y, z, k, c) => { const cols = [PALETTE.red, PALETTE.yellow, PALETTE.green, PALETTE.cyan, PALETTE.blue, PALETTE.magenta]; for (let i = 0; i < 6; i++) { const a = i / 6 * P2 + k * 8, r = 2.2 * (1 - k); emit(x + Math.cos(a) * r, y + 1.3, z + Math.sin(a) * r, cols[i], 0, 0, 0, 0.25); } },
+  PHANTOM: (x, y, z, k, c) => { for (let i = 0; i < 5; i++) { const a = Math.random() * P2, r = 2.5; emit(x + Math.cos(a) * r, y + 0.4 + Math.random() * 1.4, z + Math.sin(a) * r, i % 2 ? c : PALETTE.background, -Math.cos(a) * 7, 0, -Math.sin(a) * 7, 0.35); } },
+  GORILLA: (x, y, z, k, c) => { if (Math.floor(k * 6) !== Math.floor((k - 0.016) * 6)) { addRing(x, y, z, 3 + k * 3, c, 0.4); for (let i = 0; i < 12; i++) emit(x, y + 1.2, z, c, rnd() * 10, 1, rnd() * 10, 0.35); } },
+  GRAPPLE: (x, y, z, k, c) => { for (let i = 0; i < 4; i++) emit(x + rnd() * 0.6, y + 0.2, z + rnd() * 0.6, i % 2 ? PALETTE.yellow : c, rnd() * 9, Math.random() * 3, rnd() * 9, 0.3, 10); },
+  SWARM: (x, y, z, k, c) => { for (let i = 0; i < 6; i++) { const a = k * 25 + i * 1.05, r = 1.1 + Math.sin(k * 20 + i) * 0.5; emit(x + Math.cos(a) * r, y + 1 + Math.sin(a * 2) * 0.6, z + Math.sin(a) * r, c, 0, 0, 0, 0.2); } },
+  OVERCLOCK: (x, y, z, k, c) => { for (let i = 0; i < 4; i++) { const a = Math.random() * P2; emit(x + Math.cos(a) * 0.7, y + Math.random() * 0.3, z + Math.sin(a) * 0.7, i % 2 ? PALETTE.foreground : c, 0, 11, 0, 0.35); } },
+  AEGIS: (x, y, z, k, c) => { if (k > 0.45) for (let i = 0; i < 10; i++) { const a = i / 10 * P2 + k * 3; emit(x + Math.cos(a) * 2.4, y + k * 2.2, z + Math.sin(a) * 2.4, c, 0, 1.5, 0, 0.4); } },
+  NANITE: (x, y, z, k, c) => { const out = k > 0.6; for (let i = 0; i < 5; i++) { const a = Math.random() * P2, r = out ? 0.3 : 2.4; emit(x + Math.cos(a) * r, y + 0.3 + Math.random() * 1.5, z + Math.sin(a) * r, i % 2 ? PALETTE.foreground : c, Math.cos(a) * (out ? 7 : -6), out ? 2 : 0, Math.sin(a) * (out ? 7 : -6), 0.4); } },
+  STRING: (x, y, z, k, c) => { for (let i = 0; i < 8; i++) { const a = i / 8 * P2, r = Math.random() * 3.5 * k; emit(x + Math.cos(a) * r, y + 1.2, z + Math.sin(a) * r, c, 0, 0, 0, 0.3); } },
+  DEVASTATOR: (x, y, z, k, c) => { for (let i = 0; i < 5; i++) { const a = Math.random() * P2; emit(x + Math.cos(a) * 2, y + Math.random() * 2, z + Math.sin(a) * 2, i % 2 ? PALETTE.magenta : PALETTE.red, -Math.cos(a) * 8, rnd() * 3, -Math.sin(a) * 8, 0.25); } },
+};
+function startUlt(id, power, s, col) {
+  const body = V.bodies.get(id), style = ULT_STYLE[power];
+  if (!body || !style) return;
+  body.av.ult = { pose: style[0], dur: style[1], t: 0, power, col };
+  addRing(s.x, s.y, s.z, 2.5, col, 0.6);
+}
+// each pose: where arms (x forward swing, z out to the side), legs, body lift / dip / turn go at full strength
+const ULT_POSES = {
+  raise:  k => ({ arm: [-2.9, 0.25], lift: 0.15 }),
+  spread: k => ({ arm: [-0.2, 1.45], lift: 0.25 }),
+  float:  k => ({ arm: [-0.4, 0.9], lift: 0.55, legs: [0.25, -0.15] }),
+  spin:   k => ({ arm: [-0.1, 1.5], turn: k * P2 * 2 }),
+  cross:  k => k < 0.45 ? { arm: [-1.5, -0.7] } : { arm: [-0.6, 1.4], lift: 0.1 },
+  punch:  k => ({ arm: [-1.6, -0.25], legs: [-0.5, 0.4] }),
+  kneel:  k => ({ arm: [-0.5, 0.2], arm1: [0.4, 0.1], dip: 0.32, legs: [-1.4, 1.2] }),
+  crouch: k => k < 0.6 ? { arm: [0.6, 0.5], dip: 0.38, legs: [-0.9, -0.9] } : { arm: [-2.6, 0.4], lift: 0.4 },
+  slam:   k => k < 0.45 ? { arm: [-3, 0.1], lift: 0.25 } : { arm: [-0.9, 0.2], dip: 0.3, legs: [-0.7, 0.5] },
+  flex:   k => ({ arm: [-1.2 - Math.sin(k * 30) * 0.5, 1.2], lift: 0.05 }),
+};
+function animateUlt(av, ps, dt, hidden) {
+  const u = av.ult;
+  if (!u) return;
+  u.t += dt;
+  const k = u.t / u.dur;
+  if (k >= 1 || !ps.alive) { av.ult = null; av.body.rotation.y = 0; return; }
+  const e = Math.min(1, k / 0.15, (1 - k) / 0.25);                 // ease in fast, hold, ease out
+  const P = ULT_POSES[u.pose](k), mixTo = (cur, to) => cur + (to - cur) * e;
+  for (const a of av.arms) {
+    const [rx, rz] = (a.s < 0 && P.arm1) ? P.arm1 : P.arm;
+    a.pivot.rotation.x = mixTo(a.pivot.rotation.x, rx);
+    a.pivot.rotation.z = mixTo(a.pivot.rotation.z, a.s * rz);
+  }
+  if (P.legs) av.legs.forEach((l, i) => { l.pivot.rotation.x = mixTo(l.pivot.rotation.x, P.legs[i]); });
+  av.body.position.y += ((P.lift ?? 0) - (P.dip ?? 0)) * e;
+  av.body.rotation.y = P.turn ?? 0;
+  if (hidden) return;                                                  // a cloaked enemy gives nothing away
+  ULT_FX[u.power]?.(ps.x, ps.y, ps.z, k, u.col);
+}
 function removeAvatar(av) { scene.remove(av.g); if (av.pet) scene.remove(av.pet); }
 
 // ---------------------------------------------------------------- particles
@@ -3343,6 +3416,7 @@ function drawMatch(dt) {
     av.shieldBubble.visible = ps.shielded && ps.alive;
     av.ice.visible = ps.freeze && ps.alive;
     poseAvatar(av, { ...ps, size: ps.size }, dt, t);
+    animateUlt(av, ps, dt, hidden);
     if (ps.invis && !enemyView) av.body.traverse(o => { if (o.material && o.material.transparent !== undefined) o.material.opacity = 0.35; });
     // The Limit: moving leaves afterimages behind, about one per 0.7 m
     if (ps.limit && ps.alive && !hidden) {
@@ -3632,6 +3706,7 @@ function onEvent([kind, ...a]) {
     case 'use': {
       const [id, code] = a, { power, ab } = decode(code), s = P3(id);
       if (!ab || !s) break;
+      if (ab.ult) startUlt(id, power, s, col);
       if (ab.limit) { addRing(s.x, s.y, s.z, 4, PALETTE.red, 0.5); sound(70, 0.8, 'sawtooth', 30, 0.09); if (id === me) banner('THE LIMIT', PALETTE.red, 1.4, 'every KO buys more time'); }
       const col = css(powerColor(power, V.roster.get(id)?.kit?.skins?.[power]));
       const f = SIM.aimDir(s.yaw, 0);
