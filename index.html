@@ -248,6 +248,12 @@
   #hptext { font-size: 12px; margin-top: 3px; }
   #status { font-size: 11px; letter-spacing: 0.1em; color: var(--yellow); min-height: 14px; }
   #abilities { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 8px; }
+  #bladebar { position: absolute; left: 50%; bottom: 92px; width: 320px; transform: translateX(-50%); font-size: 10.5px; font-weight: bold; letter-spacing: 0.1em; text-align: center; color: var(--foreground); text-shadow: 0 0 3px var(--background), 0 0 3px var(--background); }
+  #bladebar div { position: relative; height: 9px; margin-top: 4px; background: color-mix(in srgb, var(--background) 75%, transparent); border: 1px solid color-mix(in srgb, var(--pc) 60%, var(--foreground)); }
+  #bladebar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, var(--pc), var(--cyan)); }
+  #bladebar u { position: absolute; left: 25%; top: 0; bottom: 0; width: 1px; background: var(--foreground); }
+  #bladebar.full div { animation: pulse 0.35s infinite alternate; }
+  #bladebar.no { color: var(--red); }
   .slot { position: relative; width: 74px; height: 64px; overflow: hidden; background: color-mix(in srgb, var(--background) 80%, transparent); border: 1px solid color-mix(in srgb, var(--pc) 60%, transparent); text-align: center; }
   .slot .k { position: absolute; left: 4px; top: 3px; font-size: 10px; font-weight: bold; color: var(--pc); }
   .slot .n { position: absolute; left: 2px; right: 2px; bottom: 5px; font-size: 9.5px; letter-spacing: 0.02em; line-height: 1.1; }
@@ -337,6 +343,7 @@
     <div id="hpbar"><i></i><u></u></div>
     <div id="hptext"></div>
   </div>
+  <div id="bladebar" hidden><span></span><div><i></i><u></u></div></div>
   <div id="abilities"></div>
   <div id="spec" hidden></div>
   <div id="lockhint" hidden>Click to aim with the mouse · arrows also turn</div>
@@ -925,7 +932,7 @@ const SIM = (() => {
   // Developer weapons: carried on top of any power, used with V.
   const WEAPONS = {
     SHAPESHIFTER: { color: ['magenta', 'green', 0.4], cd: 1.2, desc: 'Shift into a common object of the map (enemies lose you), then into a copy of the nearest rival, then back. Attacking or getting hit breaks it.' },
-    CYBERBLADE: { color: ['cyan', 'yellow', 0.35], cd: 0.55, reach: 3.6, dmg: 30, emp: 2.5, overload: 6.5, desc: 'The blade made to end the age of implants: slashes overload implants (2× and shuts them off) and cut through walls; every third slash discharges a storm that levels everything near. Its last wielder was the first naturally born elemental.' },
+    CYBERBLADE: { color: ['cyan', 'yellow', 0.35], cd: 0.5, reach: 3.6, dmg: 30, emp: 2.5, min: 25, arcs: 12, arcLen: 39, desc: 'The blade made to end the age of implants. Drawn, it takes over your hands: LMB slashes (2× on implants, shuts them off, cuts through raised walls) and every hit charges the blade; RMB discharges what it holds (25% or more) around you. At maximum the discharge cannot be controlled: lightning tears out across the map in every direction, leaps to implants and stuns them, smashes cover and leaves the ground live. V sheathes it to use your own LMB and RMB. Its last wielder was the first naturally born elemental.' },
   };
   const POWER_NAMES = Object.keys(POWERS);
   for (const [name, pw] of Object.entries(POWERS)) {
@@ -956,6 +963,13 @@ const SIM = (() => {
     const walls = (W, D, h, m) => { b(0, -D / 2, W, 1, h, 0, m); b(0, D / 2, W, 1, h, 0, m); b(-W / 2, 0, 1, D, h, 0, m); b(W / 2, 0, 1, D, h, 0, m); };
     def.build({ b, stairsX, stairsZ, walls });
     def.boxes = boxes.map(([x, y, z, w, h, d, m]) => ({ x0: x - w / 2, x1: x + w / 2, y0: y, y1: y + h, z0: z - d / 2, z1: z + d / 2, m }));
+    // cover that uncontrolled lightning can smash: low, loose things with nothing standing on them
+    def.boxes.forEach((q, i) => {
+      const w = q.x1 - q.x0, h = q.y1 - q.y0, d = q.z1 - q.z0;
+      q.i = i;
+      q.brk = ['crate', 'barrier', 'rust', 'glass', 'rubble'].includes(q.m) && q.y0 < 0.1 && h >= 0.7 && h <= 3.3 && w * d <= 14
+        && !def.boxes.some(o => o !== q && Math.abs(o.y0 - q.y1) < 0.3 && o.x0 < q.x1 && o.x1 > q.x0 && o.z0 < q.z1 && o.z1 > q.z0);
+    });
     def.floors ??= [[-def.size[0] / 2, -def.size[1] / 2, def.size[0] / 2, def.size[1] / 2]];
     delete def.build;
     return def;
@@ -1218,7 +1232,7 @@ const SIM = (() => {
     full() { return this.humans() >= this.cap; }
     teamOf(p) { return p.team; }
     enemy(a, b) { return a !== b && (this.mode === 'ffa' ? true : a.team !== b.team); }
-    solids() { return this._solids ??= [...this.map.boxes, ...this.walls]; }
+    solids() { return this._solids ??= [...(this.broken?.size ? this.map.boxes.filter(b => !this.broken.has(b.i)) : this.map.boxes), ...this.walls]; }
     emit(...e) { this.ev.push(e); }
 
     newMatch() {
@@ -1235,7 +1249,7 @@ const SIM = (() => {
       this.timeLeft = this.cfg.time ?? 0;
       this.hill = 0; this.hillT = this.cfg.hillTime ?? 0; this.hillOwner = 0;
       for (const p of this.players) { p.kills = 0; p.deaths = 0; p.score = 0; p.streak = 0; p.hillTime = 0; p.dmgDone = 0; p.roundsWon = 0; p.ult = 0; p.cloakBonus = 0; }
-      this.proj = []; this.walls = []; this.zones = []; this.turrets = []; this.traps = []; this._solids = null;
+      this.proj = []; this.walls = []; this.zones = []; this.turrets = []; this.traps = []; this.broken = new Map(); this._solids = null;
       if (this.mode === 'ffa') { this.phase = 'fight'; for (const p of this.players) this.spawn(p); }
       else this.newRound();
     }
@@ -1245,7 +1259,7 @@ const SIM = (() => {
       this.phaseT = this.cfg.pick;
       this.timeLeft = this.cfg.roundTime;
       this.capture = 0; this.established = false; this.secureT = this.cfg.secure ?? 0;
-      this.proj = []; this.walls = []; this.zones = []; this.turrets = []; this.traps = []; this._solids = null;
+      this.proj = []; this.walls = []; this.zones = []; this.turrets = []; this.traps = []; this.broken = new Map(); this._solids = null;
       for (const p of this.players) this.spawn(p);
       this.emit('round', this.round);
     }
@@ -1334,7 +1348,7 @@ const SIM = (() => {
         hp: p.maxHp, shield: 0, shieldT: 0, alive: true, resp: 0, ult: this.mode === 'ffa' ? 20 : (p.ult ?? 0) * 0.5,
         burn: 0, burnBy: null, soak: 0, slow: 0, slowMul: 1, root: 0, stun: 0, freeze: 0, emp: 0, mark: 0, knockT: 0,
         dashT: 0, dashDir: null, dashAb: null, dashHit: null, glide: 0, grapple: null, slam: null, buffs: [], invis: 0,
-        lastHitT: 9, lastBy: null, cloakBonus: 0, form: 0, copy: 0, slashes: 0, wcd: 0, castT: 0, castSlot: -1, dilated: 0, guard: 0, spawnT: 0.8, jumped: false,
+        lastHitT: 9, lastBy: null, cloakBonus: 0, form: 0, copy: 0, charge: 0, wcd: 0, castT: 0, castSlot: -1, dilated: 0, guard: 0, spawnT: 0.8, jumped: false,
       });
       if (p.bot) Object.assign(p, { thinkT: 0, target: null, strafe: this.rand() < 0.5 ? 1 : -1, stuckT: 0, lastX: x, lastZ: z, sideT: 0, wander: null });
     }
@@ -1642,6 +1656,14 @@ const SIM = (() => {
       }
     }
 
+    smash(x, z, r) {   // break loose cover within r
+      for (const b of this.map.boxes) {
+        if (!b.brk || this.broken.has(b.i) || Math.hypot(x - clamp(x, b.x0, b.x1), z - clamp(z, b.z0, b.z1)) > r) continue;
+        this.broken.set(b.i, this.time + 30); this._solids = null;
+        this.emit('smash', b.i);
+      }
+    }
+
     // ---- the step
     step(dt) {
       this.time += dt;
@@ -1659,6 +1681,12 @@ const SIM = (() => {
       this.walls = this.walls.filter(w => { w.life -= dt; if (w.life <= 0 || w.hp <= 0) { this.emit('wallgone', w.id, Math.round((w.x0 + w.x1) * 5) / 10, Math.round((w.z0 + w.z1) * 5) / 10, w.code); return false; } return true; });
       if (this.walls.length !== before) this._solids = null;
       this.traps = this.traps.filter(t => (t.life -= dt) > 0);
+      // the arena never resets between rounds, so its smashed cover comes back (once nobody is standing in it)
+      if (this.mode === 'ffa') for (const [i, at] of this.broken) {
+        const b = this.map.boxes[i];
+        if (at > this.time || this.players.some(p => p.alive && p.x + R > b.x0 && p.x - R < b.x1 && p.z + R > b.z0 && p.z - R < b.z1 && p.y < b.y1)) continue;
+        this.broken.delete(i); this._solids = null;
+      }
     }
 
     stepMode(dt) {
@@ -1759,6 +1787,7 @@ const SIM = (() => {
       for (const k of ['burn', 'soak', 'slow', 'root', 'stun', 'freeze', 'emp', 'mark', 'knockT', 'invis', 'glide', 'spawnT', 'castT', 'shieldT']) if (p[k] > 0) p[k] = Math.max(0, p[k] - pdt);
       if (p.shieldT <= 0) p.shield = Math.max(0, p.shield - 30 * dt);
       p.wcd = Math.max(0, p.wcd - pdt);
+      if (this.phase === 'fight' && this.bladeOut(p)) p.charge = Math.min(100, p.charge + dt * 1.5);
       for (let i = 0; i < 4; i++) p.cd[i] = Math.max(0, p.cd[i] - pdt);
       p.buffs = p.buffs.filter(b => b.until > this.time);
       if (p.buffs.some(b => b.limit) && this.phase === 'fight') p.hp = Math.max(1, p.hp - 9 * dt);   // The Limit: the body pays for it
@@ -1778,8 +1807,13 @@ const SIM = (() => {
       const held = this.canAct(p);
       // abilities: held buttons fire as soon as they're ready; edge presses come in as wantN
       if (held) {
-        if (inp.f0 || p.want0) this.use(p, 0);
-        if (inp.f1 || p.want1) this.use(p, 1);
+        if (this.bladeOut(p)) {                       // the Cyber Blade takes both mouse buttons; a discharge needs a fresh press
+          if (inp.f0 || p.want0) this.slash(p);
+          if (p.want1) this.discharge(p);
+        } else {
+          if (inp.f0 || p.want0) this.use(p, 0);
+          if (inp.f1 || p.want1) this.use(p, 1);
+        }
         if (p.want2) this.use(p, 2);
         if (p.want3) this.use(p, 3);
         if (p.wantWeapon) this.useWeapon(p);
@@ -1849,31 +1883,93 @@ const SIM = (() => {
         this.emit('shift', p.id, p.form);
         return;
       }
-      // the Cyber Blade
-      p.slashes = (p.slashes + 1) % 3;
-      const overload = p.slashes === 0;
+      p.drawn = p.drawn === false; p.wcd = 0.2;       // the Cyber Blade: V draws or sheathes it
+      this.emit('draw', p.id, p.drawn ? 1 : 0);
+    }
+    bladeOut(p) { return p.kit.weapon === 'CYBERBLADE' && p.drawn !== false; }
+    isImplant(q) { return POWERS[q.power].path === 'tech' && !POWERS[q.power].insulated; }
+    slash(p) {
+      const w = WEAPONS.CYBERBLADE;
+      if (p.wcd > 0) return;
+      p.wcd = w.cd; p.castT = 0.25; p.castSlot = 2; p.invis = 0;
       const fwd = [-Math.sin(p.yaw), 0, -Math.cos(p.yaw)];
-      const ab = { dmg: w.dmg, knock: 9, slot: 3, weapon: true };
       p.weaponHit = true;
+      let gain = 2;
       for (const q of this.players) {
         if (!q.alive || !this.enemy(p, q)) continue;
         const dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz);
         if (l > w.reach + R || Math.abs(q.y - p.y) > 2.2) continue;
         if (l > 1 && (dx * fwd[0] + dz * fwd[2]) / l < 0.3) continue;
-        this.land(p, q, ab, p);
-        if (POWERS[q.power].path === 'tech' && !POWERS[q.power].insulated) { q.emp = Math.max(q.emp, w.emp); this.emit('emp', q.id); }
-      }
-      this.wreck(p.x + fwd[0] * 2, p.z + fwd[2] * 2, 2.5, 500, p);
-      if (overload) {
-        for (const q of this.players) {
-          if (!q.alive || !this.enemy(p, q) || Math.hypot(q.x - p.x, q.z - p.z) > w.overload) continue;
-          this.land(p, q, { dmg: 40, knock: 16, lift: 6, slot: 3, weapon: true }, p);
-          if (POWERS[q.power].path === 'tech' && !POWERS[q.power].insulated) { q.emp = Math.max(q.emp, w.emp * 1.6); this.emit('emp', q.id); }
-        }
-        this.wreck(p.x, p.z, w.overload, 9999, p);
+        if (!(q.spawnT > 0)) gain += this.isImplant(q) ? 24 : 16;   // implants feed it faster
+        this.land(p, q, { dmg: w.dmg, knock: 6, emp: w.emp, slot: 3, weapon: true }, p);
       }
       p.weaponHit = false;
-      this.emit('slash', p.id, Math.round(fwd[0] * 100) / 100, Math.round(fwd[2] * 100) / 100, overload ? 1 : 0);
+      p.charge = Math.min(100, p.charge + gain);
+      this.wreck(p.x + fwd[0] * 2, p.z + fwd[2] * 2, 2.5, 500, p);
+      this.emit('slash', p.id, Math.round(fwd[0] * 100) / 100, Math.round(fwd[2] * 100) / 100);
+    }
+    discharge(p) {
+      const w = WEAPONS.CYBERBLADE, k = p.charge / 100;
+      if (p.charge < w.min) { this.emit('fizzle', p.id); return; }
+      p.charge = 0; p.wcd = 0.6; p.castT = 0.4; p.castSlot = 2; p.invis = 0;
+      const full = k >= 1, r = full ? 9 : 3.5 + k * 3.5, struck = new Set();
+      const zap = (q, dmg, stun, emp, knock, from) => {
+        struck.add(q);
+        this.land(p, q, { dmg, knock, lift: knock / 3, emp, stun: this.isImplant(q) ? stun : 0, slot: 3, weapon: true }, from);
+      };
+      p.weaponHit = true;
+      for (const q of this.players) if (q.alive && this.enemy(p, q) && Math.hypot(q.x - p.x, q.z - p.z) < r && Math.abs(q.y - p.y) < 5) zap(q, full ? 40 : 14 + 20 * k, full ? 2.4 : 0.5 + 0.7 * k, full ? 5 : w.emp + k, full ? 16 : 10, p);
+      this.wreck(p.x, p.z, r, 9999, p);
+      this.smash(p.x, p.z, full ? r : 2.5);
+      if (full) this.storm(p, struck, zap);
+      else this.emit('discharge', p.id, Math.round(r * 10) / 10);
+      p.weaponHit = false;
+    }
+    // Maximum potential: arcs wander out across the map, glance off whatever is too heavy to break, leap to implants
+    // near them, smash cover, turrets and traps on the way, and leave live current where they strike.
+    storm(p, struck, zap) {
+      const w = WEAPONS.CYBERBLADE, STEP = 3, ay = p.y + 1.1, [W, D] = this.map.size, r1 = v => Math.round(v * 10) / 10;
+      const heavy = this.map.boxes.filter(b => !b.brk && b.y0 < ay && b.y1 > ay), paths = [], jolts = [];
+      const clear = (x, z, a) => { let t = STEP; for (const b of heavy) t = Math.min(t, rayBox(x, ay, z, Math.cos(a), 0, Math.sin(a), b)); return t; };
+      const live = (x, z) => {
+        const y = ay - this.rayWorld([x, ay, z], [0, -1, 0], 12);
+        if (y < -0.5 || !this.players.includes(p)) return;
+        this.zones.push({ id: this.nextEnt++, owner: p, team: p.team, ab: { radius: 2.2, dps: 10, slow: 0.7, dur: 6, slot: 3, weapon: true }, code: weaponCode({ weapon: true }, p), x, y: Math.max(0, y), z, life: 5 + this.rand() * 2, delay: 0, tick: 0 });
+      };
+      const spin = this.rand() * TAU;
+      for (let n = 0; n < w.arcs; n++) {
+        let x = p.x, z = p.z, a = spin + (n + (this.rand() - 0.5) * 0.7) / w.arcs * TAU;
+        const path = [r1(x), r1(z)];
+        for (let s = 0; s < w.arcLen / STEP; s++) {
+          let t = clear(x, z, a);
+          if (t < 0.6) {                                // up against something heavy: glance off in the most open direction tried
+            let best = a, far = t;
+            for (let c = 0; c < 6; c++) { const b = this.rand() * TAU, f = clear(x, z, b); if (f > far) { far = f; best = b; } }
+            a = best; t = far;
+            if (t < 0.6) break;
+          }
+          const go = t < STEP ? Math.max(0.3, t - 0.3) : STEP;
+          x += Math.cos(a) * go; z += Math.sin(a) * go;
+          if (Math.abs(x) > W / 2 || Math.abs(z) > D / 2) { x = clamp(x, -W / 2, W / 2); z = clamp(z, -D / 2, D / 2); s = 99; }
+          path.push(r1(x), r1(z));
+          this.smash(x, z, 1.8);
+          this.wreck(x, z, 1.8, 9999, p);
+          this.turrets = this.turrets.filter(u => !u.owner || !this.enemy(p, u.owner) || Math.hypot(u.x - x, u.z - z) > 3);
+          this.traps = this.traps.filter(u => !u.owner || !this.enemy(p, u.owner) || Math.hypot(u.x - x, u.z - z) > 3);
+          for (const q of this.players) {
+            if (!q.alive || struck.has(q) || !this.enemy(p, q) || Math.abs(q.y + 1.1 - ay) > 6) continue;
+            const reach = this.isImplant(q) ? 8 : 2, from = { x, y: ay - EYE, z };
+            if (Math.hypot(q.x - x, q.z - z) > reach || !this.los(from, q)) continue;
+            jolts.push([r1(x), r1(z), r1(q.x), r1(q.y + 1.1), r1(q.z), path.length / 2 - 2]);
+            zap(q, 26, 2.2, 5, 8, from);
+          }
+          a += (this.rand() - 0.5) * 0.9;
+        }
+        if (path.length > 2) live(x, z);
+        if (n % 3 === 0 && path.length > 8) live(path[6], path[7]);   // and partway along some of them
+        paths.push(path);
+      }
+      this.emit('storm', p.id, r1(p.y), paths, jolts);
     }
 
     stepProjectiles(dt) {
@@ -2136,7 +2232,8 @@ const SIM = (() => {
         cap: this.mode === 'siege' ? [r2(this.capture), this.established ? 1 : 0, Math.ceil(this.secureT), this.atkOn ?? 0, this.defOn ?? 0] : null,
         hill: this.mode === 'ffa' ? [this.hill, this.hillOwner, Math.ceil(this.hillT)] : null,
         p: this.players.map(p => [p.id, r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), r2(p.pitch), Math.ceil(p.hp), p.maxHp, Math.ceil(p.shield), flags(p), p.kills, p.deaths, Math.floor(p.ult),
-          ...p.cd.map(r1), Math.ceil(p.resp ?? 0), p.form ?? 0, p.copy ?? 0, p.charges ?? 0, p.score, r1(p.hillTime ?? 0), POWER_NAMES.indexOf(p.power), Math.round(this.buffVal(p, 'size') * 10) / 10, p.castSlot ?? -1, p.input?.seq ?? 0, r2(p.vx ?? 0), r2(p.vy ?? 0), r2(p.vz ?? 0), p.kit?.weapon ? 1 : 0]),
+          ...p.cd.map(r1), Math.ceil(p.resp ?? 0), p.form ?? 0, p.copy ?? 0, p.charges ?? 0, p.score, r1(p.hillTime ?? 0), POWER_NAMES.indexOf(p.power), Math.round(this.buffVal(p, 'size') * 10) / 10, p.castSlot ?? -1, p.input?.seq ?? 0, r2(p.vx ?? 0), r2(p.vy ?? 0), r2(p.vz ?? 0), Math.floor(p.charge ?? 0), p.drawn === false ? 0 : 1]),
+        br: [...this.broken.keys()],
         pr: this.proj.map(pr => [pr.id, r1(pr.x), r1(pr.y), r1(pr.z), pr.code, r1(pr.vx), r1(pr.vy), r1(pr.vz)]),
         wl: this.walls.map(w => [w.id, r2(w.x0), r2(w.y0), r2(w.z0), r2(w.x1), r2(w.y1), r2(w.z1), w.code]),
         zn: this.zones.map(z => [z.id, r1(z.x), r1(z.y), r1(z.z), z.code, r1(z.ab.radius ?? z.ab.r), z.delay > 0 ? 1 : 0, r1(z.life)]),
@@ -2404,6 +2501,12 @@ const LOG_IDS = Object.keys(LORE.logs);
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.7.0', date: '2026-12-06', title: 'Maximum discharge', notes: [
+    'The Cyber Blade now uses the mouse while it is drawn: left click slashes, right click discharges. V sheathes it to get your own LMB and RMB abilities back.',
+    'The blade has a charge bar. Slashes fill it, hits on implants fill it fastest. From 25% you can discharge it around you, stunning implant users; this replaces the old third-slash overload.',
+    'At 100% the discharge is uncontrolled: lightning tears across the map in every direction, glances off walls, leaps to implant users to stun them and shut them off, and leaves live current on the ground.',
+    'Crates, barriers, wrecks, glass and rubble can now be smashed by a discharge. Broken cover comes back next round, or after 30 seconds in the arena.',
+  ] },
   { v: '0.6.1', date: '2026-12-06', title: 'Update fixes', notes: [
     'Copies with an older update-client.sh no longer report the wrong version number when they update.',
     'update-client.sh counts the updates it brought in from the patch list itself.',
@@ -2533,7 +2636,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = '9ce1af6fbd';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = '3248d59248';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -2788,13 +2891,34 @@ function spire(group, x, z, s = 1) {
   lightsFx.push(crown);
 }
 const glowMat = (c, k = 1.6) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: DARK ? k : k * 0.4 });
+// Cover smashed by the Cyber Blade: hide the box and what was fixed to it, leave a heap; put it back when the rules do.
+let boxMeshes = [], boxParts = [], brokenShown = new Map();
+const _gone = new THREE.Matrix4().makeScale(0, 0, 0), heapGeo = new THREE.DodecahedronGeometry(0.5);
+function syncBroken(list = []) {
+  if (list.length === brokenShown.size && list.every(i => brokenShown.has(i))) return;
+  const set = (i, on) => { boxMeshes[i].visible = on; for (const [im, k, m] of boxParts[i] ?? []) { im.setMatrixAt(k, on ? m : _gone); im.instanceMatrix.needsUpdate = true; } };
+  for (const [i, heap] of brokenShown) if (!list.includes(i)) { set(i, true); mapGroup.remove(heap); brokenShown.delete(i); }
+  for (const i of list) {
+    const b = MAPS[mapName].boxes[i];
+    if (!b || !boxMeshes[i] || brokenShown.has(i)) continue;
+    set(i, false);
+    const heap = new THREE.Group(), w = b.x1 - b.x0, d = b.z1 - b.z0, n = Math.min(14, 6 + Math.round(w * d));
+    for (let k = 0; k < n; k++) {
+      const c = new THREE.Mesh(heapGeo, boxMeshes[i].material), q = 0.2 + Math.random() * 0.4;
+      c.scale.set(q, q * 0.5, q * (0.6 + Math.random() * 0.6)); c.rotation.set(Math.random(), Math.random() * 6, Math.random());
+      c.position.set(b.x0 + Math.random() * w, b.y0 + q * 0.15, b.z0 + Math.random() * d); c.castShadow = c.receiveShadow = true;
+      heap.add(c);
+    }
+    mapGroup.add(heap); brokenShown.set(i, heap);
+  }
+}
 function buildMap(name) {
   if (mapName === name && mapGroup) return;
-  if (mapGroup) { scene.remove(mapGroup); mapGroup.traverse(o => { if (o.geometry && o.geometry !== unitBox) o.geometry.dispose(); }); }
+  if (mapGroup) { scene.remove(mapGroup); mapGroup.traverse(o => { if (o.geometry && o.geometry !== unitBox && o.geometry !== heapGeo) o.geometry.dispose(); }); }
   mapName = name;
   const map = MAPS[name];
   mapGroup = new THREE.Group();
-  lightsFx = []; emitters = []; logMeshes = [];
+  lightsFx = []; emitters = []; logMeshes = []; boxMeshes = []; boxParts = []; brokenShown = new Map();
   setSky(map.sky);
   const [W, D] = map.size;
   // ground: one slab per floor, with cliffs under it where there's a chasm
@@ -2838,6 +2962,7 @@ function buildMap(name) {
     mesh.castShadow = h > 0.6 && b.m !== 'glasswall';
     mesh.receiveShadow = true;
     mapGroup.add(mesh);
+    boxMeshes[b.i] = mesh;
     if (b.m === 'vat') { const top = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.1, 16), glowMat(PALETTE.green, 2)); top.position.set(mesh.position.x, b.y1 + 0.05, mesh.position.z); mapGroup.add(top); }
     if (b.m === 'warden') { const eye = new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 0.5, 0.1), glowMat(PALETTE.red, 2.5)); eye.position.set(mesh.position.x, b.y0 + h * 0.6, b.z1 + 0.06); mapGroup.add(eye); lightsFx.push(eye); }
   }
@@ -2885,12 +3010,14 @@ function detailMap(map, name) {
   let seed = [...name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 2147483647, 7) || 1;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), EU = new THREE.Euler(), V = new THREE.Vector3(), SC = new THREE.Vector3();
-  const lists = {}, put = (k, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => (lists[k] ??= []).push(M4.compose(V.set(x, y, z), Q.setFromEuler(EU.set(rx, ry, rz)), SC.set(sx, sy, sz)).clone());
+  let fixedTo = -1;   // the breakable box the details being placed belong to
+  const lists = {}, put = (k, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => { const m = M4.compose(V.set(x, y, z), Q.setFromEuler(EU.set(rx, ry, rz)), SC.set(sx, sy, sz)).clone(); m.fixedTo = k === 'rubble' || k === 'drift' ? -1 : fixedTo; (lists[k] ??= []).push(m); };
   const blocked = (x, z, p = 0) => map.boxes.some(b => b.y0 < 1.2 && x > b.x0 - p && x < b.x1 + p && z > b.z0 - p && z < b.z1 + p);
   const onFloor = (x, z) => map.floors.some(([x0, z0, x1, z1]) => x > x0 + 0.3 && x < x1 - 0.3 && z > z0 + 0.3 && z < z1 - 0.3);
   const sky = map.sky, green = sky === 'bloom' || sky === 'smog', sandy = sky === 'dusk', hot = sky === 'forge';
   map.boxes.forEach((b, i) => {
     const w = b.x1 - b.x0, h = b.y1 - b.y0, d = b.z1 - b.z0, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, cz = (b.z0 + b.z1) / 2, k = b.m;
+    fixedTo = b.brk ? b.i : -1;
     const solid = !['glasswall', 'glass', 'leaves', 'conveyor', 'catwalk'].includes(k);
     // rubble and sand piled at the foot of walls
     if (b.y0 < 0.3 && h > 0.9 && solid) {
@@ -2931,6 +3058,7 @@ function detailMap(map, name) {
       put('vine', x, vh / 2, z, side < 2 ? 0.35 : 0.06, vh, side < 2 ? 0.06 : 0.35);
     }
   });
+  fixedTo = -1;
   // litter across the open ground
   for (const [x0, z0, x1, z1] of map.floors) {
     const n = Math.min(520, ((x1 - x0) * (z1 - z0) * 0.11) | 0);
@@ -2956,12 +3084,12 @@ function detailMap(map, name) {
   };
   for (const [k, arr] of Object.entries(lists)) {
     const im = new THREE.InstancedMesh(GEO[k], MATS[k] ?? MAT.concrete, arr.length);
-    arr.forEach((m, i) => im.setMatrixAt(i, m));
+    arr.forEach((m, i) => { im.setMatrixAt(i, m); if (m.fixedTo >= 0) (boxParts[m.fixedTo] ??= []).push([im, i, m]); });
     im.receiveShadow = true; im.castShadow = ['trim', 'girder', 'rubble', 'strap'].includes(k);
     g.add(im);
   }
   // cables slung between tall structures
-  const tall = map.boxes.filter(b => b.y1 - b.y0 > 3 && !['glasswall', 'glass', 'leaves'].includes(b.m));
+  const tall = map.boxes.filter(b => b.y1 - b.y0 > 3 && !b.brk && !['glasswall', 'glass', 'leaves'].includes(b.m));
   const cable = std({ color: mix(PALETTE.background, '#000000', 0.4), roughness: 0.6 });
   let n = 0;
   for (let a = 0; a < tall.length && n < 9; a++) for (let c = a + 1; c < tall.length && n < 9; c++) {
@@ -3883,7 +4011,7 @@ let cfg = { online: false, mode: 'siege' };       // the match being played (or 
 let local = null, meLocal = null;
 const V = { ghosts: [], ultMarks: [], fovKick: 0,
   mode: 'siege', you: 0, roster: new Map(), snap: null, snaps: [], bodies: new Map(), proj: new Map(), walls: new Map(), zones: new Map(), turrets: new Map(), traps: new Map(),
-  beams: [], rings: [], room: null, cat: { A: 'earth', B: 'tech' }, started: 0, spectate: 0, lastHit: 0, hurt: 0, ended: false, earned: [], kills: 0, rewardLog: [],
+  beams: [], rings: [], storms: [], scorch: [], room: null, cat: { A: 'earth', B: 'tech' }, started: 0, spectate: 0, lastHit: 0, hurt: 0, ended: false, earned: [], kills: 0, rewardLog: [],
 };
 const look = { yaw: 0, pitch: -0.1 };
 const mouseHeld = new Set();
@@ -3927,8 +4055,8 @@ const isEnemy = r => r && r.id !== V.you && (V.mode === 'ffa' || r.team !== myTe
 function parseSnap(m) {
   const players = new Map();
   for (const a of m.p) {
-    const [id, x, y, z, yaw, pitch, hp, maxHp, shield, fl, kills, deaths, ult, c0, c1, c2, c3, resp, form, copy, charges, score, hillTime, pwIdx, size, castSlot, seq, vx, vy, vz] = a;
-    players.set(id, { id, x, y, z, yaw, pitch, hp, maxHp, shield, kills, deaths, ult, cd: [c0, c1, c2, c3], resp, form, copy, charges, score, hillTime, power: POWER_NAMES[pwIdx], size, castSlot, seq, vx, vy, vz,
+    const [id, x, y, z, yaw, pitch, hp, maxHp, shield, fl, kills, deaths, ult, c0, c1, c2, c3, resp, form, copy, charges, score, hillTime, pwIdx, size, castSlot, seq, vx, vy, vz, charge, drawn] = a;
+    players.set(id, { id, x, y, z, yaw, pitch, hp, maxHp, shield, kills, deaths, ult, cd: [c0, c1, c2, c3], resp, form, copy, charges, score, hillTime, power: POWER_NAMES[pwIdx], size, castSlot, seq, vx, vy, vz, charge: charge ?? 0, drawn: !!drawn,
       alive: !!(fl & 1), dash: !!(fl & 2), slow: !!(fl & 4), burn: !!(fl & 8), root: !!(fl & 16), stun: !!(fl & 32), freeze: !!(fl & 64), soak: !!(fl & 128), emp: !!(fl & 256), invis: !!(fl & 512),
       dilated: !!(fl & 2048), ground: !!(fl & 4096), shielded: !!(fl & 8192), glide: !!(fl & 32768), buffed: !!(fl & 65536), grapple: !!(fl & 131072), cast: !!(fl & 262144), spawn: !!(fl & 524288), limit: !!(fl & 1048576) });
   }
@@ -3990,7 +4118,8 @@ function currentSolids() {
   const map = MAPS[mapName];
   if (!map) return [];
   const walls = local ? local.walls : [...V.walls.values()].map(w => w.box);
-  return walls.length ? [...map.boxes, ...walls] : map.boxes;
+  const br = V.snap?.br, boxes = br?.length ? map.boxes.filter(b => !br.includes(b.i)) : map.boxes;
+  return walls.length ? [...boxes, ...walls] : boxes;
 }
 // Aim assist for touch and keyboard-only play: a gentle pull toward the enemy nearest the crosshair.
 function aimAssist(dt, me) {
@@ -4122,6 +4251,8 @@ function clearMatchView() {
   for (const coll of [V.proj, V.walls, V.zones, V.turrets, V.traps]) { for (const [, o] of coll) scene.remove(o.mesh ?? o); coll.clear(); }
   for (const b of V.beams) scene.remove(b.mesh);
   for (const r of V.rings) scene.remove(r.mesh);
+  for (const m of V.scorch) { scene.remove(m.mesh); m.mesh.material.dispose(); }
+  V.storms = []; V.scorch = []; V.bladeFull = false; if (mapGroup) syncBroken([]);
   V.beams = []; V.rings = []; V.snap = null; V.snaps = []; V.roster = new Map();
   for (const [, l] of grappleLines) scene.remove(l.mesh);
   grappleLines.clear();
@@ -4210,7 +4341,7 @@ function drawMatch(dt) {
     body.s = ps;
     const r = body.r, av = body.av;
     const copy = ps.form === 2 ? V.roster.get(ps.copy) : null;
-    powerAvatar(av, copy ? (s.players.get(ps.copy)?.power ?? ps.power) : ps.power, (copy ?? r).kit?.skins?.[ps.power], r.kit?.weapon, r.kit?.skins?.[r.kit?.weapon]);
+    powerAvatar(av, copy ? (s.players.get(ps.copy)?.power ?? ps.power) : ps.power, (copy ?? r).kit?.skins?.[ps.power], r.kit?.weapon === 'CYBERBLADE' && !ps.drawn ? null : r.kit?.weapon, r.kit?.skins?.[r.kit?.weapon]);
     if (copy) dressAvatar(av, copy.kit?.look ?? {}); else dressAvatar(av, r.kit?.look ?? {});
     const enemyView = isEnemy(r);
     const hidden = !ps.alive || (ps.invis && enemyView);
@@ -4235,6 +4366,11 @@ function drawMatch(dt) {
       if (ps.burn && Math.random() < dt * 25) emit(ps.x + rnd() * 0.5, ps.y + 0.4 + Math.random() * 1.2, ps.z + rnd() * 0.5, PALETTE.orange, 0, 1.6, 0, 0.5);
       if (ps.soak && Math.random() < dt * 12) emit(ps.x + rnd() * 0.5, ps.y + 1.6, ps.z + rnd() * 0.5, PALETTE.blue, 0, -2, 0, 0.5, 4);
       if (ps.emp && Math.random() < dt * 30) emit(ps.x + rnd() * 0.8, ps.y + 1 + Math.random(), ps.z + rnd() * 0.8, PCSS.CYBERBLADE, rnd() * 3, 1, rnd() * 3, 0.25);
+      if (r.kit?.weapon === 'CYBERBLADE' && ps.drawn && !ps.invis && ps.charge >= 25 && Math.random() < dt * (ps.charge >= 100 ? 70 : ps.charge * 0.15)) {   // the charge shows: a full blade crackles
+        const bc = weaponCss(id, 'CYBERBLADE'), aa = Math.random() * 6.28, d = 0.5 + Math.random() * 0.5, x = ps.x + Math.cos(aa) * d, z = ps.z + Math.sin(aa) * d, y = ps.y + 0.3 + Math.random() * 1.6;
+        emit(x, y, z, bc, rnd() * 3, 1, rnd() * 3, 0.25);
+        if (ps.charge >= 100 && Math.random() < 0.3) addBeam(x, y, z, x + rnd() * 1.4, y + rnd() * 1.4, z + rnd() * 1.4, bc, 0.014, 0.1);
+      }
       if (ps.stun && Math.random() < dt * 20) emit(ps.x + Math.cos(t * 8) * 0.4, ps.y + 2.1, ps.z + Math.sin(t * 8) * 0.4, PALETTE.yellow, 0, 0, 0, 0.3);
       if (ps.dash && Math.random() < dt * 60) emit(ps.x, ps.y + 1, ps.z, css(av.color ?? C(PALETTE.accent)), 0, 0.2, 0, 0.35);
       if (POWERS[ps.power]?.path === 'earth' && Math.random() < dt * 6 && !ps.invis) emit(ps.x + rnd() * 0.8, ps.y + 0.1, ps.z + rnd() * 0.8, css(av.color ?? C(PALETTE.accent)), 0, 1.2, 0, 0.8);
@@ -4246,6 +4382,8 @@ function drawMatch(dt) {
   drawEntities(s, dt, k, a, b);
   drawObjective(s, t);
   stepRings(dt);
+  stepStorms(dt);
+  syncBroken(V.snap?.br);
   stepGhosts(dt);
   stepUltMarks(dt);
 }
@@ -4327,6 +4465,48 @@ function addRing(x, y, z, r, color, life = 0.5) {
   scene.add(mesh);
   V.rings.push({ mesh, t: life, life, r });
 }
+// A full Cyber Blade discharge racing outward: each segment appears when the front reaches it, with a scorch under it.
+const scorchGeo = new THREE.CircleGeometry(1, 14);
+function addScorch(x, y, z, r) {
+  const i = V.scorchN = ((V.scorchN ?? 0) + 1) % 60;
+  const mesh = new THREE.Mesh(scorchGeo, new THREE.MeshBasicMaterial({ color: mix(PALETTE.background, '#000000', 0.7), transparent: true, opacity: 0.6, depthWrite: false }));
+  mesh.rotation.set(-Math.PI / 2, 0, Math.random() * 6); mesh.scale.set(r, r * (0.5 + Math.random() * 0.5), 1); mesh.position.set(x, y + 0.02 + i * 0.0006, z);
+  scene.add(mesh);
+  V.scorch.push({ mesh, t: 18 });
+  if (V.scorch.length > 60) { const old = V.scorch.shift(); scene.remove(old.mesh); old.mesh.material.dispose(); }
+}
+function floorUnder(x, y, z) {   // null over a drop
+  let g = SIM.onFloor(MAPS[mapName], x, z) ? 0 : null;
+  for (const b of currentSolids()) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y && b.y1 > (g ?? -1)) g = b.y1;
+  return g;
+}
+function bolt(x0, y0, z0, x1, y1, z1, col, w, life, kinks = 1) {   // a jagged line, so it reads as lightning
+  let x = x0, y = y0, z = z0;
+  const j = Math.min(1.6, Math.hypot(x1 - x0, y1 - y0, z1 - z0) * 0.4);
+  for (let k = 1; k <= kinks + 1; k++) {
+    const f = k / (kinks + 1), o = k > kinks ? 0 : j, nx = x0 + (x1 - x0) * f + rnd() * o, ny = y0 + (y1 - y0) * f + rnd() * o, nz = z0 + (z1 - z0) * f + rnd() * o;
+    addBeam(x, y, z, nx, ny, nz, col, w, life); x = nx; y = ny; z = nz;
+  }
+}
+function stepStorms(dt) {
+  V.scorch = V.scorch.filter(m => { m.t -= dt; m.mesh.material.opacity = Math.min(0.6, m.t * 0.1); if (m.t <= 0) { scene.remove(m.mesh); m.mesh.material.dispose(); return false; } return true; });
+  V.storms = V.storms.filter(st => {
+    st.t += dt;
+    for (; st.at < 14 && st.at * 0.035 <= st.t; st.at++) {
+      const j = st.at;
+      for (const p of st.paths) {
+        if (p[j * 2 + 3] === undefined) continue;
+        const [x0, z0, x1, z1] = p.slice(j * 2, j * 2 + 4), h = k => st.y + 1.1 + (k ? Math.sin(k * 5 + x0) * 0.4 : 0);
+        bolt(x0, h(j), z0, x1, h(j), z1, [PALETTE.cyan, st.hot, st.col, st.hot][(j + (x0 * 10 | 0) & 3)], 0.045, 0.32, 3);
+        for (let i = 0; i < 4; i++) emit(x1, h(j), z1, i % 2 ? PALETTE.cyan : PALETTE.yellow, rnd() * 8, 1 + Math.random() * 4, rnd() * 8, 0.5, 9);
+        const g = j % 2 ? null : floorUnder(x1, st.y + 1.5, z1);
+        if (g !== null) { addScorch(x1, g, z1, 0.5 + Math.random() * 0.7); addBeam(x1, h(j), z1, x1 + rnd(), g, z1 + rnd(), st.col, 0.03, 0.25); }
+      }
+      for (const [x, z, tx, ty, tz, s] of st.jolts) if (s === j) { bolt(x, st.y + 1.1, z, tx, ty, tz, st.hot, 0.05, 0.5, 3); burst(tx, ty, tz, st.col, 30, 5, 1, 0.6); }
+    }
+    return st.at < 14;
+  });
+}
 function stepRings(dt) {
   V.beams = V.beams.filter(b => { b.t -= dt; b.mesh.material.opacity = Math.max(0, b.t / b.life); if (b.t <= 0) { scene.remove(b.mesh); b.mesh.material.dispose(); return false; } return true; });
   V.rings = V.rings.filter(r => { r.t -= dt; const k = 1 - r.t / r.life; r.mesh.scale.setScalar(0.2 + k * r.r); r.mesh.material.opacity = Math.max(0, r.t / r.life); if (r.t <= 0) { scene.remove(r.mesh); r.mesh.material.dispose(); return false; } return true; });
@@ -4380,8 +4560,8 @@ function drawEntities(s, dt, k) {
     o.box = { x0: e[1], y0: e[2], z0: e[3], x1: e[4], y1: e[5], z1: e[6] };
   });
   syncColl(V.zones, s.zn, e => {
-    const { power, ab } = decode(e[4]);
-    const col = powerColor(power, ownerSkin(e[4]));
+    const { power, ab } = decode(e[4]), wpn = WEAPON_NAMES[-2 - e[4]];
+    const col = wpn ? C(PALETTE.cyan) : powerColor(power, ownerSkin(e[4]));
     const g = new THREE.Group();
     const disc = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
     disc.rotation.x = -Math.PI / 2;
@@ -4390,13 +4570,14 @@ function drawEntities(s, dt, k) {
     g.add(disc, ring);
     if (ab?.fx === 'dome' || ab?.fx === 'dilation' || ab?.fx === 'tempest') { const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide })); g.add(dome); }
     scene.add(g);
-    return { mesh: g, col: css(col), fx: ab?.fx ?? 'fire', disc, ring };
+    return { mesh: g, col: css(col), fx: wpn ? 'current' : ab?.fx ?? 'fire', disc, ring };
   }, (o, e) => {
     const r = e[5];
     o.mesh.position.set(e[1], e[3] === undefined ? 0 : e[2] + 0.06, e[3]);
     o.mesh.scale.set(r, r, r);
     o.disc.material.opacity = e[6] ? 0.1 + Math.sin(performance.now() / 60) * 0.08 : 0.22;
-    const n = e[6] ? 0 : dt * r * r * 3;
+    if (o.fx === 'current' && Math.random() < dt * 9) { const a = Math.random() * 6.28, q = a + 1 + Math.random() * 3, y = e[2] + 0.12; bolt(e[1] + Math.cos(a) * r, y, e[3] + Math.sin(a) * r, e[1] + Math.cos(q) * r * 0.7, y + Math.random() * 0.5, e[3] + Math.sin(q) * r * 0.7, o.col, 0.018, 0.12); }
+    const n = e[6] ? 0 : dt * r * r * (o.fx === 'current' ? 1 : 3);
     for (let i = 0; i < n; i++) {
       const ang = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * r;
       const x = e[1] + Math.cos(ang) * d, z = e[3] + Math.sin(ang) * d, y = e[2] + 0.1;
@@ -4543,7 +4724,7 @@ function onEvent([kind, ...a]) {
       const [tid, sid, dmg, code, x, y, z] = a;
       const { power } = code >= 0 ? decode(code) : {}, wpn = WEAPON_NAMES[-2 - code];
       burst(x, y, z, power ? css(powerColor(power)) : wpn ? weaponCss(sid, wpn) : PALETTE.orange, Math.min(18, 4 + dmg / 3), 2.4, 0.6, 0.45);
-      if (sid === me && tid !== me) { hitmarkT = 0.15; sound(1300, 0.04, 'square', 900, 0.04); if (code >= 0) { questTick('hit', code % 4, power); questTick('dmg', code % 4, power, dmg); } if (wpn) { questTick('hit', 0, wpn); questTick('dmg', 0, wpn, dmg); } profile.stats.dmg += dmg; contractTick('dmg', dmg); }
+      if (sid === me && tid !== me) { hitmarkT = 0.15; sound(1300, 0.04, 'square', 900, 0.04); if (code >= 0) { questTick('hit', code % 4, power); questTick('dmg', code % 4, power, dmg); } if (wpn) { if (dmg >= 10) questTick('hit', 0, wpn); questTick('dmg', 0, wpn, dmg); } profile.stats.dmg += dmg; contractTick('dmg', dmg); }
       if (tid === me) { V.hurt = Math.min(0.7, V.hurt + dmg / 60); shake = Math.max(shake, Math.min(0.35, dmg / 70)); }
       break;
     }
@@ -4608,12 +4789,41 @@ function onEvent([kind, ...a]) {
     case 'reflect': { const s = P3(a[0]); if (s) burst(s.x, s.y + 1.2, s.z, PALETTE.foreground, 20, 3, 0.6); sound(2400, 0.08, 'sine', 1800, 0.05); break; }
     case 'shift': { const s = P3(a[0]); if (s) burst(s.x, s.y + 1, s.z, weaponCss(a[0], 'SHAPESHIFTER'), 36, 4, 1); if (a[0] === me && a[1]) questTick('shift', a[1], 'SHAPESHIFTER'); sound(a[1] ? 300 : 700, 0.2, 'sine', a[1] ? 900 : 300, 0.05); break; }
     case 'slash': {
-      const [id, fx, fz, overload] = a, s = P3(id), bc = weaponCss(id, 'CYBERBLADE');
+      const [id, fx, fz] = a, s = P3(id), bc = weaponCss(id, 'CYBERBLADE');
       if (!s) break;
       const base = Math.atan2(fz, fx);
       for (let k = 0; k < 30; k++) { const ang = base + (k / 29 - 0.5) * 2.4, d = 1 + Math.random() * 2.5; emit(s.x + Math.cos(ang) * d, s.y + 1.1, s.z + Math.sin(ang) * d, bc, Math.cos(ang) * 4, 0.5, Math.sin(ang) * 4, 0.3); }
-      if (overload) { addRing(s.x, s.y, s.z, 6.5, bc, 0.6); for (let k = 0; k < 100; k++) { const ang = Math.random() * 6.3, d = Math.random() * 6.5; emit(s.x + Math.cos(ang) * d, s.y + 0.2 + Math.random() * 4, s.z + Math.sin(ang) * d, k % 2 ? bc : PALETTE.yellow, 0, 3, 0, 0.6); } banner('OVERLOAD', bc, 0.9); shake = Math.max(shake, 0.5); noise(0.8, 0.3, 2500); }
-      sound(overload ? 120 : 2000, overload ? 0.5 : 0.12, 'sawtooth', overload ? 2400 : 600, 0.07);
+      sound(2000, 0.12, 'sawtooth', 600, id === me ? 0.07 : 0.03);
+      break;
+    }
+    case 'draw': { const s = P3(a[0]); if (s) burst(s.x, s.y + 1.1, s.z, weaponCss(a[0], 'CYBERBLADE'), 14, 2, 0.5, 0.3); if (a[0] === me) sound(a[1] ? 900 : 1600, 0.15, 'triangle', a[1] ? 2200 : 500, 0.05); break; }
+    case 'fizzle': if (a[0] === me) { sound(160, 0.1, 'square', 90, 0.05); V.bladeNo = 0.35; } break;
+    case 'discharge': {
+      const [id, r] = a, s = P3(id), bc = weaponCss(id, 'CYBERBLADE');
+      if (!s) break;
+      addRing(s.x, s.y, s.z, r, bc, 0.45);
+      for (let k = 0; k < 9; k++) { const ang = (k + Math.random() * 0.6) / 9 * 6.28; bolt(s.x, s.y + 1.1, s.z, s.x + Math.cos(ang) * r, s.y + 0.2 + Math.random() * 1.6, s.z + Math.sin(ang) * r, k % 2 ? bc : PALETTE.cyan, 0.03, 0.28, 3); }
+      if (id === me) shake = Math.max(shake, 0.25);
+      sound(140, 0.3, 'sawtooth', 1400, id === me ? 0.07 : 0.04); noise(0.3, 0.15, 2500);
+      break;
+    }
+    case 'storm': {
+      const [id, y, paths, jolts] = a, bc = weaponCss(id, 'CYBERBLADE'), [x, z] = paths[0], m = P3(me);
+      V.storms.push({ t: 0, at: 0, y, paths, jolts, col: bc, hot: css(mix(PALETTE.cyan, DARK ? '#ffffff' : PALETTE.blue, 0.75)) });
+      addRing(x, y, z, 9, bc, 0.6); addRing(x, y, z, 30, bc, 1.1);
+      for (let k = 0; k < 4; k++) addBeam(x, y, z, x + rnd() * 5, y + 26, z + rnd() * 5, k ? bc : PALETTE.foreground, 0.12, 0.5);
+      burst(x, y + 1, z, bc, 90, 9, 1, 0.8);
+      banner('MAXIMUM DISCHARGE', PALETTE.cyan, 1.4, id === me ? `${jolts.length ? `${jolts.length} struck by stray lightning` : 'uncontrolled'}` : nameOf(id));
+      shake = Math.max(shake, m && Math.hypot(m.x - x, m.z - z) < 20 ? 0.7 : 0.35);
+      sound(60, 1.2, 'sawtooth', 2600, 0.09); sound(2400, 0.7, 'square', 50, 0.04); noise(1.4, 0.35, 2200);
+      break;
+    }
+    case 'smash': {
+      const b = MAPS[mapName]?.boxes[a[0]];
+      if (!b) break;
+      const x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2, z = (b.z0 + b.z1) / 2;
+      burst(x, y, z, PALETTE.muted, 26, 6, 1, 0.9, 12); burst(x, y, z, PALETTE.orange, 12, 5, 1, 0.6);
+      noise(0.4, 0.1, 500);
       break;
     }
     case 'wallgone': { const [, x, z, code] = a; burst(x, 1, z, css(powerColor(decode(code).power)), 25, 3, 0.6); break; }
@@ -4720,9 +4930,11 @@ function buildHud() {
   const power = meS?.power ?? (V.mode === 'siege' ? profile.kit[V.cat[myTeam()] ?? 'earth'] : profile.kit.main);
   const pw = POWERS[power];
   if (!pw) return;
-  const col = PCSS[power];
-  $('abilities').innerHTML = pw.abilities.map((ab, i) => `<div class="slot ${ab.kind === 'passive' ? 'passive' : ''} ${ab.ult ? 'ult' : ''}" style="--pc:${col}" id="slot${i}"><span class="k">${ab.key === 'P' ? 'PASSIVE' : ab.key}</span><span class="t"></span><span class="n">${esc(ab.name)}</span><span class="cd"></span></div>`).join('')
-    + (V.roster.get(V.you)?.kit?.weapon ? `<div class="slot" style="--pc:${PCSS[V.roster.get(V.you).kit.weapon]}" id="slotw"><span class="k">V</span><span class="n">${V.roster.get(V.you).kit.weapon}</span></div>` : '');
+  const wpn = V.roster.get(V.you)?.kit?.weapon, blade = wpn === 'CYBERBLADE' && meS?.drawn !== false;
+  const out = ['Slash', 'Discharge'].map((name, i) => ({ name, key: KEYS[i], col: weaponCss(V.you, 'CYBERBLADE') }));   // the drawn blade's LMB and RMB
+  $('abilities').innerHTML = pw.abilities.map((ab, i) => blade && i < 2 ? { ...out[i], kind: 'blade' } : { ...ab, col: PCSS[power] }).map(({ col, ...ab }, i) => `<div class="slot ${ab.kind === 'passive' ? 'passive' : ''} ${ab.ult ? 'ult' : ''}" style="--pc:${col}" id="slot${i}"><span class="k">${ab.key === 'P' ? 'PASSIVE' : ab.key}</span><span class="t"></span><span class="n">${esc(ab.name)}</span><span class="cd"></span></div>`).join('')
+    + (wpn ? `<div class="slot" style="--pc:${weaponCss(V.you, wpn)}" id="slotw"><span class="k">V</span><span class="n">${wpn === 'CYBERBLADE' ? (blade ? 'Sheathe blade' : 'Draw blade') : wpn}</span></div>` : '');
+  V.hudBlade = blade;
   $('mename').textContent = profile.name;
   $('mepower').innerHTML = `${chip(power)} <span class="dim">${PATHS[pw.path].name}</span>`;
   V.hudPower = power;
@@ -4730,18 +4942,32 @@ function buildHud() {
 function drawHud(dt) {
   const s = V.snap, meS = mySnapState();
   if (!s) return;
-  if (meS && meS.power !== V.hudPower) buildHud();
+  const armed = V.roster.get(V.you)?.kit?.weapon === 'CYBERBLADE', blade = armed && !!meS?.drawn;
+  if (meS && (meS.power !== V.hudPower || blade !== V.hudBlade)) buildHud();
+  const bar = $('bladebar');
+  bar.hidden = !blade || !meS.alive;
+  if (!bar.hidden) {
+    const c = meS.charge, full = c >= 100, need = WEAPONS.CYBERBLADE.min;
+    V.bladeNo = Math.max(0, (V.bladeNo ?? 0) - dt);
+    bar.style.setProperty('--pc', weaponCss(V.you, 'CYBERBLADE'));
+    bar.classList.toggle('full', full); bar.classList.toggle('no', V.bladeNo > 0);
+    bar.querySelector('i').style.width = `${c}%`;
+    bar.querySelector('span').textContent = full ? 'MAXIMUM POTENTIAL · RMB TO RELEASE' : V.bladeNo > 0 ? `NEEDS ${need}% TO DISCHARGE` : `CYBER BLADE ${c}%`;
+    if (full && !V.bladeFull) { banner('MAXIMUM POTENTIAL', PALETTE.cyan, 1.2, 'the next discharge cannot be controlled'); sound(300, 0.6, 'sawtooth', 2400, 0.06); }
+    V.bladeFull = full;
+  }
   const pw = POWERS[meS?.power];
   // abilities and their cooldowns
   if (meS && pw) pw.abilities.forEach((ab, i) => {
     const el = $('slot' + i);
     if (!el) return;
     let frac = 0, txt = '';
-    if (ab.ult) { frac = 1 - meS.ult / 100; txt = meS.ult >= 100 ? '' : `${meS.ult}%`; }
+    if (blade && i < 2) frac = i && meS.charge < WEAPONS.CYBERBLADE.min ? 1 - meS.charge / WEAPONS.CYBERBLADE.min : 0;
+    else if (ab.ult) { frac = 1 - meS.ult / 100; txt = meS.ult >= 100 ? '' : `${meS.ult}%`; }
     else if (ab.kind !== 'passive') { const cd = meS.cd[i], full = ab.cd * (1 - 0.03 * (V.roster.get(V.you)?.kit?.mastery?.[meS.power] ?? 0)); frac = cd > 0 ? Math.min(1, cd / Math.max(0.1, full)) : 0; txt = cd > 0.5 ? Math.ceil(cd) : ''; if (ab.charges) txt = `${meS.charges}×`; }
     el.querySelector('.cd').style.height = `${frac * 100}%`;
     el.querySelector('.t').textContent = txt;
-    const ready = frac === 0 && ab.kind !== 'passive', was = el.classList.contains('ready');
+    const ready = frac === 0 && (ab.kind !== 'passive' || (blade && i < 2)), was = el.classList.contains('ready');
     if (el.dataset.seen && ready !== was) {                         // off cooldown: flash; just used: a press
       const cls = ready ? 'flash' : 'used';
       el.classList.remove('flash', 'used'); void el.offsetWidth; el.classList.add(cls);
@@ -5429,7 +5655,7 @@ function renderArchive(el) {
   el.innerHTML = `<div class="ph">ARCHIVE</div>${chipsHtml}${body}`;
 }
 const CONTROLS = [['W A S D', 'Move'], ['Mouse', 'Aim (click the game to capture it) · arrows also turn'], ['Left click / F', 'Ability on LMB: your main attack (hold)'], ['Right click / C', 'Ability on RMB (hold)'],
-  ['E', 'Ability on E'], ['R', 'Ultimate (charges as you deal damage)'], ['Space', 'Jump'], ['Shift', 'Dodge dash'], ['V', 'Developer weapon'], ['K', 'Switch power between rounds / while down'], ['Tab', 'Scoreboard'],
+  ['E', 'Ability on E'], ['R', 'Ultimate (charges as you deal damage)'], ['Space', 'Jump'], ['Shift', 'Dodge dash'], ['V', 'Developer weapon: shift shape, or draw / sheathe the Cyber Blade (drawn: LMB slash, RMB discharge)'], ['K', 'Switch power between rounds / while down'], ['Tab', 'Scoreboard'],
   ['Esc / P', 'Pause (frees the mouse) · in the lobby: back to Game Vibes'], ['X', 'Paused: leave the match'], ['M', 'Sound on or off'], ['1 – 7', 'Lobby tabs'], ['Arrows + Enter', 'Move around the lobby'], ['Backspace', 'Back to the PLAY tab / lobby']];
 function renderControls(el) {
   el.innerHTML = `<div class="ph">CONTROLS</div><div class="box"><table class="ctl">${CONTROLS.map(([k, v]) => `<tr><td class="key">${k}</td><td>${v}</td></tr>`).join('')}</table></div>

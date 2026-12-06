@@ -40,6 +40,9 @@ colours only from `PALETTE`, `random()` from the frame, three.js from `../three.
      Kinds: bolt, beam, cone, nova, zone, wall, dash, leap, blink, buff, grapple, turret, passive. `R` = ultimate.
      `beats` = counters (1.25× / 0.8×); `zapsTech` = 1.25× on implants.
    - `WEAPONS`: developer weapons (SHAPESHIFTER, CYBERBLADE).
+     A drawn Cyber Blade (`bladeOut`) takes LMB (`slash`, fills `p.charge`) and RMB (`discharge`; at 100 it becomes `storm`).
+   - Breakable cover: `mapMaker` marks loose boxes `brk`; `smash` puts them in `match.broken` (snapshot `br`), the client
+     hides them in `syncBroken`. They return each round, or after 30 s in the arena.
    - `MAPS`: built with `mapMaker({ name, modes, size, sky, blurb, spawns, point | hills, floors?, build({ b, stairsX, stairsZ, walls }), logs, decor })`.
      `b(x, z, w, d, h, y, material)` adds a box. `floors` (optional) are where there is ground; off them is a fall.
      Optional `abyss` (a PALETTE colour for a glowing drop), `indoor` (no skyline).

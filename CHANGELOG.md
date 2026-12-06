@@ -6,6 +6,13 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.7.0 · Maximum discharge (2026-12-06)
+
+- The Cyber Blade now uses the mouse while it is drawn: left click slashes, right click discharges. V sheathes it to get your own LMB and RMB abilities back.
+- The blade has a charge bar. Slashes fill it, hits on implants fill it fastest. From 25% you can discharge it around you, stunning implant users; this replaces the old third-slash overload.
+- At 100% the discharge is uncontrolled: lightning tears across the map in every direction, glances off walls, leaps to implant users to stun them and shut them off, and leaves live current on the ground.
+- Crates, barriers, wrecks, glass and rubble can now be smashed by a discharge. Broken cover comes back next round, or after 30 seconds in the arena.
+
 ### v0.6.1 · Update fixes (2026-12-06)
 
 - Copies with an older update-client.sh no longer report the wrong version number when they update.
@@ -157,7 +164,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 08:27 | 0.6.1 | this update | v0.6.1: Update fixes | index.html |
+| 2026-12-06 09:38 | 0.7.0 | this update | v0.7.0: Maximum discharge | FRAMEWORK.md, index.html |
+| 2026-12-06 08:27 | 0.6.1 | `76c6910` | v0.6.1: Update fixes | index.html |
 | 2026-12-06 08:25 | 0.6.0 | `bd0a220` | v0.6.0 follow-up: server.mjs, update-client.sh | server.mjs, update-client.sh |
 | 2026-12-06 08:24 | 0.6.0 | `97c3d1d` | v0.6.0: Catch up on everything | FRAMEWORK.md, index.html, update-client.sh |
 | 2026-12-06 08:22 | 0.5.9 | `9c92742` | v0.5.9 follow-up: index.html | index.html |
