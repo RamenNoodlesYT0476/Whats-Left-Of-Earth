@@ -6,6 +6,15 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.5.8 · Detailed models, no more flicker (2026-12-06)
+
+- No more flickering on characters or maps: clothes, hats and armour no longer fight with what is under them, and walls that touch no longer shimmer.
+- The Cyber Blade, rebuilt: a black blade sealed in diamond and obsidian, a wide engraved gold crossguard with a jewel at its heart whose forked ends spit lightning, on a long bandaged, insulated hilt.
+- Devastator is now a spine implant: armoured vertebrae with pulsing discs, wired into the skull. The Shapeshifter is a pendant worn on a chain, its core always changing shape.
+- Every implant has its own look (calf pistons, heat sinks, hydraulic forearms, pauldrons, hive pods, wrist launchers, nanite veins...) and every element lives in your hands: flames, water rings, vines, frost, rock, wind, coils and arcs.
+- Clothes have stitched-on detail: belts and buckles, lapels, zips, pockets, laces and soles, drawstrings, prints, clasps and hat trims. Pets got faces, legs, wings and a little life.
+- The maps are dressed: rubble and sand at the foot of walls, rims and plinths, rebar out of broken tops, girders under walkways, grass, planks, puddles and cables slung between buildings.
+
 ### v0.5.7 · Loading screens and bigger ultimates (2026-12-06)
 
 - A loading screen while the game starts, and one before every match: the map, the mode, the place's story and a tip. Duels show who is facing who.
@@ -131,7 +140,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 08:15 | 0.5.7 | this update | v0.5.7 follow-up: index.html | index.html |
+| 2026-12-06 08:18 | 0.5.8 | this update | v0.5.8: Detailed models, no more flicker | FRAMEWORK.md, index.html |
+| 2026-12-06 08:15 | 0.5.7 | `92ed48e` | v0.5.7 follow-up: index.html | index.html |
 | 2026-12-06 08:10 | 0.5.7 | `9c89424` | v0.5.7 follow-up: index.html | index.html |
 | 2026-12-06 08:08 | 0.5.7 | `26ff486` | v0.5.7 follow-up: index.html | index.html |
 | 2026-12-06 08:05 | 0.5.7 | `b394025` | v0.5.7 follow-up: index.html | index.html |

@@ -49,8 +49,13 @@ colours only from `PALETTE`, `random()` from the frame, three.js from `../three.
 5. **The profile**: `loadProfile`, `saveProfile`, account sync (`pushProgress`, three-way `mergeProgress`,
    `adoptProgress`). Synced keys are `PROGRESS_KEYS`; anything new that should follow the account must be added
    there **and** given a merge rule in `mergeProgress`.
-6. **3D**: textures and `MAT` materials, `buildMap` (+ `decor` kinds), the rooftop showroom, avatars
-   (`makeAvatar`, `dressAvatar`, pets), particles, spell visuals.
+6. **3D**: textures and `MAT` materials, `buildMap` (+ `decor` kinds, + `detailMap`: seeded, instanced, visual-only
+   rubble/trims/rebar/girders/litter/cables), the rooftop showroom, avatars (`makeAvatar`, `dressAvatar`, pets),
+   particles, spell visuals. Gear models: `buildCyberBlade`, `buildNecklace` (Shapeshifter), `buildGear` (one implant
+   look per tech power, living hands per element); animated bits push a `fx(t)` into `av.fx`, run by `poseAvatar`.
+   Pets animate through `g.userData.anim(t, moving)`.
+   **No flicker rule**: two faces must never share a plane. Avatar outfit layers use `layered(mat, n)` (polygon
+   offset; a higher `n` draws on top), map boxes grow by the smallest step that clears every face already placed.
 7. **A match on screen**: `V` view state, input (pointer lock, touch), client prediction (`PRED`, `reconcile`),
    `drawMatch`, camera, `onEvent` (what each sim event looks and sounds like, rewards, quest/contract ticks),
    `matchOver` (results and Chrome), the HUD, lore pickup (`checkLogs`).

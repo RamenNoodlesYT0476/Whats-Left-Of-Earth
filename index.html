@@ -42,8 +42,26 @@
   #title.show { display: grid; grid-template-columns: 210px 1fr minmax(420px, 46%); grid-template-rows: auto 1fr auto; }
   #title::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, transparent 0 2px, color-mix(in srgb, var(--foreground) 3%, transparent) 2px 3px); }
   #topbar { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: 14px 22px; background: linear-gradient(180deg, color-mix(in srgb, var(--background) 92%, transparent), transparent); }
-  #brand { font-size: 26px; font-weight: 900; letter-spacing: 0.16em; line-height: 0.95; }
-  #brand small { display: block; font-size: 10px; letter-spacing: 0.5em; color: var(--accent); font-weight: normal; margin-top: 4px; }
+  #brand { width: 58px; height: 58px; flex-shrink: 0; cursor: pointer; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 35%, transparent)); transition: transform 0.2s; }
+  #brand:hover { transform: rotate(-8deg) scale(1.06); }
+  #brand svg, .logo svg { width: 100%; height: 100%; display: block; }
+  /* ---------- the home screen: the title over a drifting panorama of what is left */
+  #home { position: fixed; inset: 0; z-index: 20; overflow: hidden; display: grid; place-items: center; text-align: center; cursor: pointer;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--background) 70%, var(--red)) 0%, color-mix(in srgb, var(--background) 55%, var(--orange)) 58%, var(--background) 100%); transition: opacity 0.6s, transform 0.6s; }
+  #home.gone { opacity: 0; pointer-events: none; transform: scale(1.04); }
+  #home .sun { position: absolute; left: 62%; top: 30%; width: 34vh; height: 34vh; border-radius: 50%; transform: translate(-50%, -50%);
+    background: radial-gradient(circle, color-mix(in srgb, var(--orange) 85%, var(--yellow)) 0 38%, color-mix(in srgb, var(--orange) 40%, transparent) 40%, transparent 70%); opacity: 0.8; }
+  #home .pano { position: absolute; left: 0; right: 0; bottom: 0; background-repeat: repeat-x; background-size: auto 100%; background-position-y: bottom; pointer-events: none; }
+  #home .haze { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, color-mix(in srgb, var(--background) 85%, transparent) 0%, transparent 35%), repeating-linear-gradient(0deg, transparent 0 2px, color-mix(in srgb, var(--foreground) 3%, transparent) 2px 3px); }
+  #home .hwrap { position: relative; z-index: 2; margin-top: -8vh; }
+  #home .logo { width: min(150px, 22vh); height: min(150px, 22vh); margin: 0 auto 14px; filter: drop-shadow(0 0 26px color-mix(in srgb, var(--orange) 45%, transparent)); animation: hfloat 6s ease-in-out infinite; }
+  @keyframes hfloat { 50% { transform: translateY(-8px) rotate(2deg); } }
+  #home h1 { margin: 0; font-size: clamp(34px, 7.4vw, 96px); font-weight: 900; letter-spacing: 0.14em; line-height: 0.95; text-shadow: none; filter: drop-shadow(0 4px 18px color-mix(in srgb, var(--background) 90%, transparent)); }
+  #home .hsub { margin-top: 12px; letter-spacing: 0.55em; font-size: clamp(11px, 1.3vw, 15px); }
+  #home .hsub b { color: var(--green); font-weight: bold; } #home .hsub u { color: var(--cyan); text-decoration: none; font-weight: bold; }
+  #home .press { margin-top: 7vh; letter-spacing: 0.4em; font-size: 14px; animation: hblink 1.6s ease-in-out infinite; }
+  @keyframes hblink { 50% { opacity: 0.25; } }
+  #home .hfoot { position: absolute; left: 22px; right: 22px; bottom: 16px; z-index: 2; display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 0.18em; opacity: 0.7; }
   #profile { margin-left: auto; display: flex; align-items: center; gap: 12px; padding: 6px 14px 6px 6px; min-width: 260px; clip-path: polygon(0 0, 100% 0, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
   #avatarbadge { width: 40px; height: 40px; display: grid; place-items: center; font-weight: 900; font-size: 18px; background: color-mix(in srgb, var(--background) 60%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 30%, transparent); }
   #pname { font-weight: bold; letter-spacing: 0.08em; }
@@ -339,9 +357,14 @@
   <button id="tpause" data-tap="Escape">II</button>
 </div>
 
+<div id="home"><div class="sun"></div><div class="pano" id="pano0" style="height:62vh;opacity:0.45"></div><div class="pano" id="pano1" style="height:48vh;opacity:0.8"></div><div class="pano" id="pano2" style="height:24vh"></div>
+  <div class="ld-embers" id="homeembers"></div><div class="haze"></div>
+  <div class="hwrap"><div class="logo" id="homelogo"></div><h1 class="chrome-text">WHATS LEFT<br>OF EARTH</h1>
+    <div class="hsub"><b>ELEMENTS</b> VS <u>TECHNOLOGY</u> · 2100</div><div class="press">PRESS ANY KEY</div></div>
+  <div class="hfoot"><span id="homever"></span><span class="leave">ESC · BACK TO GAME VIBES</span></div></div>
 <div id="title" class="screen show">
   <div id="topbar">
-    <div id="brand" class="chrome-text">WHATS LEFT<br>OF EARTH<small>ELEMENTS VS TECHNOLOGY</small></div>
+    <div id="brand" class="logo" title="Whats Left of Earth · Elements vs Technology · back to the home screen"></div>
     <div id="netdot"><b></b><span>OFFLINE</span></div>
     <div id="profile"><div id="avatarbadge"></div><div><div id="pname"></div><div id="ptitle"></div></div></div>
     <div id="chromebal"><span class="diamond"></span><span id="chromeamt">0</span></div>
@@ -442,6 +465,109 @@ function themed(fallback) {
 }
 
 for (const [key, value] of Object.entries(PALETTE)) document.documentElement.style.setProperty(`--${key}`, value);
+
+// The logo: the Earth split down a crack. The left half is Elements (a leaf and a flame on living green), the right
+// half Technology (circuit traces on cold steel), held by a broken ring.
+function logoSvg() {
+  const id = 'lg' + Math.random().toString(36).slice(2, 7);
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Whats Left of Earth">
+  <defs>
+    <radialGradient id="${id}e" cx="35%" cy="40%" r="70%"><stop offset="0" stop-color="var(--green)"/><stop offset="1" stop-color="color-mix(in srgb, var(--green) 35%, var(--background))"/></radialGradient>
+    <radialGradient id="${id}t" cx="65%" cy="40%" r="70%"><stop offset="0" stop-color="color-mix(in srgb, var(--cyan) 45%, var(--background))"/><stop offset="1" stop-color="color-mix(in srgb, var(--blue) 25%, var(--background))"/></radialGradient>
+    <clipPath id="${id}l"><path d="M0 0H51L47 18L53 32L46 47L54 61L47 76L52 100H0Z"/></clipPath>
+    <clipPath id="${id}r"><path d="M100 0H51L47 18L53 32L46 47L54 61L47 76L52 100H100Z"/></clipPath>
+  </defs>
+  <path d="M50 4A46 46 0 0 0 50 96" fill="none" stroke="var(--orange)" stroke-width="3" stroke-dasharray="30 4 60 4"/>
+  <path d="M50 4A46 46 0 0 1 50 96" fill="none" stroke="var(--cyan)" stroke-width="3" stroke-dasharray="44 4 22 4 70"/>
+  <g clip-path="url(#${id}l)"><circle cx="50" cy="50" r="38" fill="url(#${id}e)"/>
+    <path d="M20 40C24 26 38 20 46 24C44 36 34 46 20 40Z" fill="color-mix(in srgb, var(--green) 60%, var(--foreground))"/><path d="M22 39L44 25" stroke="color-mix(in srgb, var(--green) 30%, var(--background))" stroke-width="1.4"/>
+    <path d="M33 80C24 74 24 64 30 56C30 62 34 64 35 60C36 54 40 52 41 46C46 54 48 64 44 72C42 77 38 80 33 80Z" fill="var(--orange)"/><path d="M35 78C31 74 32 68 35 65C36 69 39 70 40 74C39 77 37 78 35 78Z" fill="var(--yellow)"/>
+    <path d="M14 58C20 54 26 60 32 54" fill="none" stroke="color-mix(in srgb, var(--blue) 70%, var(--foreground))" stroke-width="2" stroke-linecap="round"/></g>
+  <g clip-path="url(#${id}r)"><circle cx="50" cy="50" r="38" fill="url(#${id}t)"/>
+    <g fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linejoin="round"><path d="M50 24H64L72 32V42"/><path d="M50 50H60L68 58H84"/><path d="M50 70H58L64 76V86"/><path d="M76 24V30"/></g>
+    <g fill="var(--cyan)"><circle cx="72" cy="44" r="3"/><circle cx="84" cy="58" r="3"/><circle cx="64" cy="87" r="3"/><circle cx="76" cy="22" r="2.4"/></g>
+    <rect x="58" y="34" width="9" height="9" fill="none" stroke="color-mix(in srgb, var(--cyan) 60%, var(--foreground))" stroke-width="1.5"/><rect x="61" y="37" width="3" height="3" fill="var(--magenta)"/></g>
+  <path d="M51 6L47 18L53 32L46 47L54 61L47 76L52 94" fill="none" stroke="var(--background)" stroke-width="3.2" stroke-linejoin="bevel"/>
+  <path d="M51 6L47 18L53 32L46 47L54 61L47 76L52 94" fill="none" stroke="var(--red)" stroke-width="1" stroke-linejoin="bevel" opacity="0.9"/>
+</svg>`;
+}
+
+// The home screen's panorama: three tiling strips of what is left, drawn once from the palette and scrolled at
+// different speeds. Overgrown ruins on one stretch, neon-wired towers on the next, rubble and dead trees up front.
+const HOME = { on: true, x: 0, raf: 0, last: 0 };
+function drawPanorama() {
+  let seed = 2100;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const W = 2400, layer = (H, fn) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); for (const dx of [0, -W, W]) { g.save(); g.translate(dx, 0); seed = 2100 + H; fn(g, H); g.restore(); } return c.toDataURL(); };
+  const col = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
+  const bg = PALETTE.background;
+  const far = layer(620, (g, H) => {
+    g.fillStyle = col(bg, PALETTE.muted, 0.28);
+    for (let x = -40; x < W; x += 30 + rnd() * 60) {
+      const w = 40 + rnd() * 90, h = 160 + rnd() * 380;
+      g.fillRect(x, H - h, w, h);
+      if (rnd() < 0.2) { g.beginPath(); g.moveTo(x + w / 2 - 6, H - h); g.lineTo(x + w / 2, H - h - 90 - rnd() * 80); g.lineTo(x + w / 2 + 6, H - h); g.fill(); }
+    }
+    g.fillStyle = col(bg, PALETTE.orange, 0.45);
+    for (let i = 0; i < 260; i++) g.fillRect(rnd() * W, H - rnd() * 420, 3, 4);
+  });
+  const mid = layer(480, (g, H) => {
+    for (let x = -60; x < W; x += 70 + rnd() * 110) {
+      const w = 80 + rnd() * 130, h = 120 + rnd() * 300, nature = Math.floor(x / 600) % 2 === 0;
+      g.fillStyle = col(bg, PALETTE.muted, 0.14);
+      g.beginPath(); g.moveTo(x, H); g.lineTo(x, H - h);
+      for (let k = 1; k <= 5; k++) g.lineTo(x + (w * k) / 5, H - h + (rnd() < 0.5 ? rnd() * 50 : 0));   // a broken top
+      g.lineTo(x + w, H); g.fill();
+      g.fillStyle = col(bg, PALETTE.orange, nature ? 0.55 : 0.3);
+      for (let wy = H - h + 30; wy < H - 20; wy += 22) for (let wx = x + 10; wx < x + w - 14; wx += 18) if (rnd() < 0.22) g.fillRect(wx, wy, 8, 10);
+      if (nature) {   // reclaimed: vines down the walls, trees bursting from the roof
+        g.strokeStyle = col(bg, PALETTE.green, 0.5); g.lineWidth = 4;
+        for (let k = 0; k < 3; k++) { const vx = x + rnd() * w; g.beginPath(); g.moveTo(vx, H - h + 20); g.bezierCurveTo(vx + 14, H - h + 80, vx - 14, H - h + 140, vx + 4, H - h + 60 + rnd() * h * 0.7); g.stroke(); }
+        g.fillStyle = col(bg, PALETTE.green, 0.42);
+        for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + rnd() * w, H - h + 10, 18 + rnd() * 26, 0, Math.PI * 2); g.fill(); }
+      } else {        // held on to: antennas, dishes, neon strips
+        g.strokeStyle = col(bg, PALETTE.muted, 0.3); g.lineWidth = 3;
+        const ax = x + w * (0.3 + rnd() * 0.4); g.beginPath(); g.moveTo(ax, H - h + 10); g.lineTo(ax, H - h - 60 - rnd() * 60); g.stroke();
+        g.fillStyle = PALETTE.red; g.fillRect(ax - 3, H - h - 70 - rnd() * 40, 6, 6);
+        g.fillStyle = col(PALETTE.cyan, bg, 0.15); g.fillRect(x + 6, H - h * (0.3 + rnd() * 0.5), w - 12, 4);
+        g.fillStyle = col(PALETTE.magenta, bg, 0.2); g.fillRect(x + w - 12, H - h + 20, 4, h * 0.5);
+      }
+    }
+  });
+  const near = layer(240, (g, H) => {
+    g.fillStyle = col(bg, '#000000', 0.35);
+    g.beginPath(); g.moveTo(0, H);
+    for (let x = 0; x <= W; x += 40) g.lineTo(x, H - 60 - Math.sin(x / 140) * 22 - rnd() * 26);
+    g.lineTo(W, H); g.fill();
+    g.strokeStyle = g.fillStyle; g.lineCap = 'round';
+    for (let t = 0; t < 7; t++) {   // dead trees
+      const x = 150 + t * 330 + rnd() * 120, base = H - 70;
+      const branch = (x0, y0, a, L, wdt) => { if (L < 10) return; const x1 = x0 + Math.cos(a) * L, y1 = y0 - Math.sin(a) * L; g.lineWidth = wdt; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); branch(x1, y1, a + 0.4 + rnd() * 0.3, L * 0.68, wdt * 0.7); branch(x1, y1, a - 0.4 - rnd() * 0.3, L * 0.64, wdt * 0.7); };
+      branch(x, base, Math.PI / 2 + (rnd() - 0.5) * 0.2, 50 + rnd() * 30, 9);
+    }
+    for (let p = 0; p < 6; p++) {   // leaning poles and the cables between them
+      const x = 60 + p * 400 + rnd() * 80;
+      g.lineWidth = 6; g.beginPath(); g.moveTo(x, H - 60); g.lineTo(x + 8, H - 200); g.stroke();
+      g.lineWidth = 2; g.beginPath(); g.moveTo(x + 8, H - 190); g.quadraticCurveTo(x + 208, H - 110, x + 408, H - 190); g.stroke();
+    }
+  });
+  return [far, mid, near];
+}
+function homeTick(now) {
+  if (!HOME.on) { HOME.raf = 0; return; }
+  const dt = Math.min(0.1, (now - (HOME.last || now)) / 1000); HOME.last = now; HOME.x += dt * 22;
+  [0.25, 0.6, 1.6].forEach((k, i) => { const el = document.getElementById('pano' + i); if (el) el.style.backgroundPositionX = `${-HOME.x * k}px`; });
+  HOME.raf = requestAnimationFrame(homeTick);
+}
+function showHome() {
+  HOME.on = true; document.getElementById('home').classList.remove('gone');
+  if (!HOME.raf) { HOME.last = 0; HOME.raf = requestAnimationFrame(homeTick); }
+}
+function hideHome() {
+  if (!HOME.on) return false;
+  HOME.on = false; document.getElementById('home').classList.add('gone');
+  return true;
+}
 
 // Saved data. Storage can fail or hold junk; the game must still run.
 const saved = {
@@ -2258,6 +2384,14 @@ const LOG_IDS = Object.keys(LORE.logs);
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.5.8', date: '2026-12-06', title: 'Detailed models, no more flicker', notes: [
+    'No more flickering on characters or maps: clothes, hats and armour no longer fight with what is under them, and walls that touch no longer shimmer.',
+    'The Cyber Blade, rebuilt: a black blade sealed in diamond and obsidian, a wide engraved gold crossguard with a jewel at its heart whose forked ends spit lightning, on a long bandaged, insulated hilt.',
+    'Devastator is now a spine implant: armoured vertebrae with pulsing discs, wired into the skull. The Shapeshifter is a pendant worn on a chain, its core always changing shape.',
+    'Every implant has its own look (calf pistons, heat sinks, hydraulic forearms, pauldrons, hive pods, wrist launchers, nanite veins...) and every element lives in your hands: flames, water rings, vines, frost, rock, wind, coils and arcs.',
+    'Clothes have stitched-on detail: belts and buckles, lapels, zips, pockets, laces and soles, drawstrings, prints, clasps and hat trims. Pets got faces, legs, wings and a little life.',
+    'The maps are dressed: rubble and sand at the foot of walls, rims and plinths, rebar out of broken tops, girders under walkways, grass, planks, puddles and cables slung between buildings.',
+  ] },
   { v: '0.5.7', date: '2026-12-06', title: 'Loading screens and bigger ultimates', notes: [
     'A loading screen while the game starts, and one before every match: the map, the mode, the place\'s story and a tip. Duels show who is facing who.',
     'Ultimates hit harder: a glyph spins open on the ground and a column of light rises in the power\'s colour, seen by everyone.',
@@ -2365,7 +2499,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = '3345af5618';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = '041263841c';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -5411,7 +5545,7 @@ function screenInput(code) {
       else if (f?.matches('input')) f.focus();
       else if (f) act(f);
     }
-    else if (code === 'Backspace') { setTab('play'); }
+    else if (code === 'Backspace') { if (LOBBY.tab === 'play') showHome(); else setTab('play'); }
     else if (code === 'Backquote') { toggleDev(); renderPane(); }
     return true;
   }
@@ -5468,10 +5602,23 @@ function build() {
   $('updatego').addEventListener('click', () => { sound(700, 0.05, 'square', 900, 0.03); applyUpdate(); });
   $('updatelater').addEventListener('click', () => { UPD.later = UPD.info?.build; $('updatebar').classList.remove('show'); });
   setTimeout(pollBuild, 4000); setInterval(pollBuild, 120000);
+  // the logo and the home screen
+  $('brand').innerHTML = logoSvg(); $('homelogo').innerHTML = logoSvg();
+  drawPanorama().forEach((url, i) => { $('pano' + i).style.backgroundImage = `url(${url})`; });
+  $('homever').textContent = `v${VERSION} · ${PATCHES[0].title.toUpperCase()}`;
+  $('homeembers').innerHTML = Array.from({ length: 34 }, () => `<i style="left:${Math.random() * 100}%;animation-duration:${4 + Math.random() * 5}s;animation-delay:${-Math.random() * 8}s;background:${[PALETTE.orange, PALETTE.yellow, PALETTE.red, PALETTE.cyan][Math.floor(Math.random() * 4)]}"></i>`).join('');
+  showHome();
+  $('brand').addEventListener('click', () => { sound(500, 0.05, 'triangle', 700, 0.03); showHome(); });
+  $('home').addEventListener('click', () => { if (hideHome()) sound(620, 0.06, 'square', 900, 0.03); });
+  addEventListener('keydown', e => {
+    if (!HOME.on || e.code === 'Escape' || e.repeat || ['ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight'].includes(e.code)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); hideHome(); sound(620, 0.06, 'square', 900, 0.03);
+  }, true);
   // the boot screen: done once the world has drawn a frame
   $('bootbar').style.width = '100%'; $('boottip').textContent = 'TIP · ' + tip();
   setTimeout(() => { $('boot').classList.add('gone'); setTimeout(() => $('boot').remove(), 600); }, 900);
   const room = launchParam('room');
+  if (room || launchParam('practice')) hideHome();
   if (room) setTimeout(() => joinRoom(room), 300);
   const pr = launchParam('practice');                 // #practice=siege|duel|ffa jumps straight into a match (testing)
   if (MODES[pr]) setTimeout(() => practice(pr), 100);
@@ -5557,6 +5704,7 @@ $('best').textContent = best === null ? '—' : formatScore(best);
 
 function show(next) {
   state = next;
+  if (next !== 'title' && next !== 'help') hideHome?.();
   for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
 }
 
