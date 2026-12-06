@@ -20,8 +20,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PORT = Number(process.env.PORT ?? process.env.SERVER_PORT ?? 8420);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+// host.json (only on the hosted server, written by update-bloom.sh) names the port the host forwards and the
+// address players use: {"port": 3262, "public": "76.164.197.228:3262"}. It beats what the launcher guesses.
+let HOST = {};
+try { HOST = JSON.parse(fs.readFileSync(path.join(HERE, 'host.json'), 'utf8')); } catch {}
+if (HOST.public) process.env.PUBLIC_ADDR = HOST.public;
+const PORT = Number(process.env.PORT ?? HOST.port ?? process.env.SERVER_PORT ?? 8420);
 const DEV = process.env.DEV === '1' || process.argv.includes('--dev');
 
 function loadSim() {
@@ -48,7 +53,17 @@ function newCode() {
     if (![...rooms].some(r => r.code === code)) return code;
   }
 }
-const kitFor = (kit, c) => SIM.cleanKit(kit, DEV || !!c?.dev);
+// Online, a mastery bonus counts only as far as the server has seen it earned: signed-in players get up to the
+// level their online minutes with that power (recorded here, in the account) allow; guests play without bonuses.
+function kitFor(kit, c) {
+  if (c) c.rawKit = kit;
+  const out = SIM.cleanKit(kit, DEV || !!c?.dev);
+  for (const n of Object.keys(out.mastery)) {
+    const cap = c?.account ? SIM.masteryByMinutes((c.account.vplay?.[n] ?? 0) / 60) : 0;
+    if (out.mastery[n] > cap) { if (cap) out.mastery[n] = cap; else delete out.mastery[n]; }
+  }
+  return out;
+}
 
 // ---------------------------------------------------------------- accounts: logins and saved progress
 // Stored in data/accounts.json beside this file (DATA_DIR to move it). Passwords are salted scrypt
@@ -95,8 +110,8 @@ function signIn(c, acc, token = null) {
   c.account = acc; c.dev = !!acc.dev; c.name = acc.user;
   if (!token) { token = crypto.randomBytes(24).toString('hex'); acc.tokens = [sha(token), ...(acc.tokens ?? [])].slice(0, 5); accountsDirty = true; }
   acc.seen = Date.now();
-  send(c, { t: 'account', user: acc.user, dev: c.dev, token: token === 'kept' ? null : token, profile: token === 'kept' ? null : acc.profile ?? null });
-  c.kit = kitFor(c.kit, c);
+  send(c, { t: 'account', user: acc.user, dev: c.dev, token: token === 'kept' ? null : token, profile: token === 'kept' ? null : acc.profile ?? null, rev: acc.rev ?? 0 });
+  c.kit = kitFor(c.rawKit ?? c.kit, c);
   if (c.room) c.room.setKit(c, c.kit);
 }
 function authFail(c, msg) {
@@ -120,12 +135,17 @@ async function handleAccount(c, msg) {
   }
   if (!c.account) return send(c, { t: 'err', msg: 'Log in first.' });
   if (msg.t === 'save') {
-    if (msg.profile && typeof msg.profile === 'object' && !Array.isArray(msg.profile) && JSON.stringify(msg.profile).length < 100000) { c.account.profile = msg.profile; accountsDirty = true; }
+    if (!(msg.profile && typeof msg.profile === 'object' && !Array.isArray(msg.profile) && JSON.stringify(msg.profile).length < 100000)) return;
+    // saves carry the revision they were based on: another device saved in between, so this one must merge first
+    const acc = c.account;
+    if (Number(msg.rev) !== (acc.rev ?? 0)) return send(c, { t: 'conflict', profile: acc.profile ?? null, rev: acc.rev ?? 0 });
+    acc.profile = msg.profile; acc.rev = (acc.rev ?? 0) + 1; accountsDirty = true;
+    send(c, { t: 'saved', rev: acc.rev });
   } else if (msg.t === 'logout') {
     c.account.tokens = (c.account.tokens ?? []).filter(h => h !== sha(String(msg.token ?? '')));
     accountsDirty = true;
     c.account = null; c.dev = false; c.name = `WANDERER-${c.id}`;
-    c.kit = kitFor(c.kit, c);                            // developer powers go with the account
+    c.kit = kitFor(c.rawKit ?? c.kit, c);                            // developer powers go with the account
     if (c.room) c.room.setKit(c, c.kit);
     send(c, { t: 'account', user: null, dev: false });
   }
@@ -148,7 +168,7 @@ async function handleAuth(c, msg) {
     if (msg.devkey && !keyOk) return authFail(c, 'That developer key is wrong.');
     const salt = crypto.randomBytes(16).toString('hex'), hash = await hashPw(pass, salt);
     if (accounts[user]) return authFail(c, 'That name is taken.');
-    accounts[user] = { user, salt, hash, dev: !!keyOk, created: Date.now(), tokens: [], profile: msg.profile && JSON.stringify(msg.profile).length < 100000 ? msg.profile : null };
+    accounts[user] = { user, salt, hash, rev: 1, dev: !!keyOk, created: Date.now(), tokens: [], profile: msg.profile && JSON.stringify(msg.profile).length < 100000 ? msg.profile : null };
     accountsDirty = true;
     signIn(c, accounts[user]);
     return;
@@ -203,6 +223,13 @@ class Room extends SIM.Match {
     if (!this.humans()) return;                      // an empty permanent room sleeps
     try {
       this.step(dt);
+      // verified playtime for mastery: fighting, alive, signed in
+      if (this.phase === 'fight') for (const p of this.players) if (p.account && p.alive) {
+        const v = p.account.vplay ??= {}, before = SIM.masteryByMinutes((v[p.power] ?? 0) / 60);
+        v[p.power] = (v[p.power] ?? 0) + dt;
+        if ((this.vT = (this.vT ?? 0) + dt) > 10) { this.vT = 0; accountsDirty = true; }
+        if (SIM.masteryByMinutes(v[p.power] / 60) > before && p.rawKit) { p.kit = kitFor(p.rawKit, p); this.setKit(p, p.kit); }
+      }
       if ((this.sendT -= dt) <= 0) { this.sendT = SEND; this.broadcast(JSON.stringify({ t: 's', ...this.snapshot() })); }
     } catch (err) {
       // one broken room must never take the whole server down
@@ -242,7 +269,7 @@ function joinRoom(c, room) {
   if (room.full()) { send(c, { t: 'err', msg: `${room.name} is full.` }); return; }
   leaveAll(c);
   if (!rooms.has(room)) { send(c, { t: 'err', msg: 'That room just closed.', lobby: true }); return; }
-  c.kit = kitFor(c.kit, c);
+  c.kit = kitFor(c.rawKit ?? c.kit, c);
   c.room = room;
   room.add(c);
   room.fillBots();
@@ -273,7 +300,7 @@ function handle(c, msg) {
       while (duelQueue.length >= 2) {
         const a = duelQueue.shift(), b = duelQueue.shift();
         const room = new Room('duel', { persistent: false, bots: false });
-        for (const p of [a, b]) { p.kit = kitFor(p.kit, p); p.room = room; room.add(p); }
+        for (const p of [a, b]) { p.kit = kitFor(p.rawKit ?? p.kit, p); p.room = room; room.add(p); }
       }
       break;
     case 'cancel':

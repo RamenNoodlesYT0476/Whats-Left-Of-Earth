@@ -16,11 +16,15 @@ node check.mjs
 node --check server.mjs
 
 url=$(api "$PANEL/api/client/servers/$SERVER/files/upload" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["attributes"]["url"])')
-args=()
+# the port Bloom forwards to us (allocation 23009) and the address players use; only the server gets this file
+GAME_PORT=3262; GAME_ADDR=76.164.197.228:$GAME_PORT
+hostdir=$(mktemp -d); trap 'rm -rf "$hostdir"' EXIT
+printf '{"port": %s, "public": "%s"}\n' "$GAME_PORT" "$GAME_ADDR" > "$hostdir/host.json"
+args=(-F "files=@$hostdir/host.json")
 for f in "${FILES[@]}"; do args+=(-F "files=@$f"); done
 code=$(curl -sS -o /dev/null -w '%{http_code}' "${args[@]}" "$url&directory=%2F")
 [[ $code == 2* ]] || { echo "Upload failed (HTTP $code)"; exit 1; }
-echo "Uploaded ${FILES[*]}"
+echo "Uploaded ${FILES[*]} host.json (players: $GAME_ADDR)"
 
 # the developer key (kept in ~/.config, never in git) goes to data/devkey.txt on the server; accounts.json beside it is never touched
 DEVKEY="$HOME/.config/whats-left-of-earth/devkey"

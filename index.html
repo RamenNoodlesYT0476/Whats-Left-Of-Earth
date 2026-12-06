@@ -764,7 +764,7 @@ const SIM = (() => {
     GLASS: mapMaker({
       name: 'THE GLASS SEA', modes: ['ffa'], size: [70, 70], sky: 'dusk',
       blurb: 'The first strike of the Cinder Protocol landed here and turned a city and its desert to glass. The maglev still hangs over it, going nowhere.',
-      hills: [[0, 8], [-18, -22], [20, -20], [15, 15], [-16, 18]],
+      hills: [[0, 8], [-18, -22], [20, -20], [15, 15], [-14, 23]],
       spawns: { ffa: [[-30, -30], [30, -30], [-30, 30], [30, 30], [0, -31], [0, 31], [-31, 0], [31, 0], [-20, 6], [22, 2], [6, -24], [-6, 24]] },
       build({ b, stairsZ, walls }) {
         walls(70, 70, 10, 'glasswall');
@@ -856,6 +856,9 @@ const SIM = (() => {
   // ------------------------------------------------------------------------------------------------
   const DEFAULT_KIT = { main: 'FIRE', earth: 'FIRE', tech: 'BLITZ', weapon: null, mastery: {}, look: {} };
   const LOOK_KEYS = ['hair', 'hat', 'acc', 'shirt', 'jacket', 'hoodie', 'pants', 'cape', 'pet', 'killfx', 'winfx', 'banner', 'title', 'skin', 'body', 'hairColor'];
+  // Mastery levels: minutes played with the power, quests finished, Chrome. Each level is +3% damage, -3% cooldowns.
+  const MASTERY = [null, { min: 3, quests: 0, cost: 150 }, { min: 8, quests: 1, cost: 300 }, { min: 15, quests: 2, cost: 500 }, { min: 25, quests: 3, cost: 800 }, { min: 40, quests: 3, cost: 1200 }];
+  const masteryByMinutes = mins => { let l = 0; for (let i = 1; i < MASTERY.length; i++) if (mins >= MASTERY[i].min) l = i; return l; };
   function cleanKit(kit = {}, dev = false) {
     const ok = (n, path) => POWERS[n] && (dev || !POWERS[n].dev) && (!path || POWERS[n].path === path);
     const out = {
@@ -964,6 +967,9 @@ const SIM = (() => {
     remove(c) {
       this.removeRaw(c);
       for (const pr of this.proj) if (pr.owner === c) pr.owner = null;
+      // what they left behind goes with them: zones, turrets, traps and walls
+      this.zones = this.zones.filter(z => z.owner !== c && z.follow !== c); this.turrets = this.turrets.filter(t => t.owner !== c);
+      this.traps = this.traps.filter(t => t.owner !== c); this.walls = this.walls.filter(w => w.owner !== c); this._solids = null;
       if (this.mode === 'duel' && this.phase !== 'over' && !this.persistent) {
         const other = this.players.find(p => !p.bot);
         if (other) { this.finish(other.team, true); return; }
@@ -1019,7 +1025,7 @@ const SIM = (() => {
         hp: p.maxHp, shield: 0, shieldT: 0, alive: true, resp: 0, ult: this.mode === 'ffa' ? 20 : (p.ult ?? 0) * 0.5,
         burn: 0, burnBy: null, soak: 0, slow: 0, slowMul: 1, root: 0, stun: 0, freeze: 0, emp: 0, mark: 0, knockT: 0,
         dashT: 0, dashDir: null, dashAb: null, dashHit: null, glide: 0, grapple: null, slam: null, buffs: [], invis: 0,
-        lastHitT: 9, lastBy: null, form: 0, copy: 0, slashes: 0, wcd: 0, castT: 0, castSlot: -1, dilated: 0, guard: 0, spawnT: 0.8, jumped: false,
+        lastHitT: 9, lastBy: null, cloakBonus: 0, form: 0, copy: 0, slashes: 0, wcd: 0, castT: 0, castSlot: -1, dilated: 0, guard: 0, spawnT: 0.8, jumped: false,
       });
       if (p.bot) Object.assign(p, { thinkT: 0, target: null, strafe: this.rand() < 0.5 ? 1 : -1, stuckT: 0, lastX: x, lastZ: z, sideT: 0, wander: null });
     }
@@ -1110,7 +1116,7 @@ const SIM = (() => {
         return;
       }
       if (ab.dmg) this.hurt(src, t, ab.dmg * scale, ab, opts);
-      if (t.alive) this.effects(src, t, ab, from ?? src);
+      if (t.alive && !(t.spawnT > 0)) this.effects(src, t, ab, from ?? src);   // just spawned: untouchable, effects included
       if (ab.chain) {
         let last = t;
         const done = new Set([t]);
@@ -1351,9 +1357,11 @@ const SIM = (() => {
         return;
       }
       if (this.phase === 'pick') {
+        if (this.mode === 'duel' && this.players.length < 2) { this.phaseT = this.cfg.pick; return; }   // waiting for an opponent
         if ((this.phaseT -= dt) <= 0) { this.phase = 'fight'; this.emit('fight'); }
         return;
       }
+      if (this.mode === 'duel' && this.players.length < 2 && this.phase === 'fight') { this.phase = 'pick'; this.phaseT = this.cfg.pick; for (const p of this.players) this.spawn(p); return; }
       if (this.mode === 'ffa') {
         this.timeLeft -= dt;
         // the hill: alone on it, you score and earn
@@ -1396,14 +1404,14 @@ const SIM = (() => {
       } else if (this.timeLeft <= 0) {
         // duel: time out, the healthier fighter takes the round
         const [x, y] = this.players;
-        if (x && y) return this.endRound(x.hp / x.maxHp >= y.hp / y.maxHp ? x.team : y.team, 'time');
+        if (x && y) { const fx = x.hp / x.maxHp, fy = y.hp / y.maxHp; return this.endRound(fx === fy ? null : fx > fy ? x.team : y.team, 'time'); }
       }
       for (const p of this.players) if (p.alive && p.y < -12) { p.lastHitT = 0; this.ko(p, p.lastBy, null); this.emit('fell', p.id); }
     }
     checkElimination() {
       if (this.phase !== 'fight' || this.mode === 'ffa') return;
       const alive = t => this.players.some(p => p.team === t && p.alive);
-      if (!alive('A') && !alive('B')) return this.endRound('B', 'draw');
+      if (!alive('A') && !alive('B')) return this.endRound(this.mode === 'duel' ? null : 'B', 'draw');   // siege: a wipe-out on both sides is a hold
       if (!alive('A')) return this.endRound('B', 'eliminated');
       if (!alive('B')) {
         if (this.mode === 'duel' || this.established) return this.endRound('A', 'eliminated');
@@ -1414,6 +1422,7 @@ const SIM = (() => {
     endRound(team, why) {
       this.phase = 'roundEnd';
       this.phaseT = 4.5;
+      if (!team) { this.emit('roundEnd', '', why, this.score.A, this.score.B); return; }
       this.score[team]++;
       for (const p of this.players) if (p.team === team) p.roundsWon++;
       this.emit('roundEnd', team, why, this.score.A, this.score.B);
@@ -1683,7 +1692,7 @@ const SIM = (() => {
             .sort((a, b) => Math.hypot(a.x - t.x, a.z - t.z) - Math.hypot(b.x - t.x, b.z - t.z))[0];
           if (target) {
             t.cd = t.ab.rate;
-            const dx = target.x - t.x, dy = target.y + 1 - t.y, dz = target.z - t.z, l = Math.hypot(dx, dy, dz);
+            const dx = target.x - t.x, dy = target.y + 1 - t.y, dz = target.z - t.z, l = Math.hypot(dx, dy, dz) || 1;
             this.proj.push({ id: this.nextEnt++, owner: t.owner, team: t.team, ab: { dmg: t.ab.dmg, speed: 40, r: 0.15, fx: 'needle', slot: t.ab.slot }, code: t.code, x: t.x, y: t.y, z: t.z, vx: dx / l * 40, vy: dy / l * 40, vz: dz / l * 40, life: 1, hit: new Set(), pierce: 0 });
           } else t.cd = 0.2;
         }
@@ -1825,7 +1834,7 @@ const SIM = (() => {
     }
   }
 
-  return { R, H, EYE, GRAV, JUMP, SPEED, HP, POWERS, POWER_NAMES, WEAPONS, KEYS, MAPS, MAP_NAMES, MODES, DEFAULT_KIT, LOOK_KEYS, names, counter, cleanKit, randomKit, Match, moveBody, rayBox, aimDir, onFloor, clamp };
+  return { R, H, EYE, GRAV, JUMP, SPEED, HP, POWERS, POWER_NAMES, WEAPONS, KEYS, MAPS, MAP_NAMES, MODES, DEFAULT_KIT, LOOK_KEYS, names, counter, cleanKit, randomKit, MASTERY, masteryByMinutes, Match, moveBody, rayBox, aimDir, onFloor, clamp };
 })();
 // SIM-END
 
@@ -1905,7 +1914,7 @@ const SKIN_TONES = [['orange', 'foreground', 0.62], ['orange', 'foreground', 0.4
 // ---------------------------------------------------------------- quests and mastery: Chrome as progression
 // Each power has three quests about its own abilities. Mastery levels need playtime with the power,
 // finished quests, and Chrome; every level is +3% damage and 3% faster cooldowns.
-const MASTERY = [null, { min: 3, quests: 0, cost: 150 }, { min: 8, quests: 1, cost: 300 }, { min: 15, quests: 2, cost: 500 }, { min: 25, quests: 3, cost: 800 }, { min: 40, quests: 3, cost: 1200 }];
+const MASTERY = SIM.MASTERY;
 function questsFor(n) {
   const ab = POWERS[n].abilities;
   const other = ab.find((a, i) => i > 0 && a.kind !== 'passive' && !a.ult) ?? ab[1];
@@ -1989,8 +1998,36 @@ function saveProfile() {
   profile.updatedAt = Date.now();                       // which copy is newer, this device's or the account's
   saved.set('profile', serialProfile());
   // signed in: the server keeps the real copy, so progress follows the account to any device
-  if (profile.account?.token && typeof netSend === 'function') { clearTimeout(syncT); syncT = setTimeout(() => netSend({ t: 'save', profile: progressOf() }), 800); }
+  if (profile.account?.token && typeof netSend === 'function') { clearTimeout(syncT); syncT = setTimeout(pushProgress, 800); }
 }
+// ---- account sync: the server keeps a revision; a save based on an old one is refused and merged first.
+// The merge is three-way against the last copy both sides agreed on (syncBase), so play on two devices adds up.
+const syncBase = () => { const b = saved.get('syncBase', null); return b && b.user === profile.account?.user ? b : null; };
+const setSyncBase = (rev, data) => saved.set('syncBase', { user: profile.account?.user, rev, data });
+let pendingSave = null;
+function pushProgress() {
+  if (!profile.account?.token || typeof netSend !== 'function' || !NET.id) return;   // offline: merged on the next sign-in
+  pendingSave = progressOf();
+  netSend({ t: 'save', profile: pendingSave, rev: syncBase()?.rev ?? 0 });
+}
+const num0 = v => Number.isFinite(v) ? v : 0;
+function mergeProgress(S, L, B) {
+  S ??= {}; L ??= {};
+  const add = (s, l, b) => num0(s) + Math.max(0, num0(l) - (B ? num0(b) : num0(s)));   // no base: only what local has beyond the server
+  const per = (so = {}, lo = {}, bo = {}, f) => { const o = {}; for (const k of new Set([...Object.keys(so ?? {}), ...Object.keys(lo ?? {})])) o[k] = f(so?.[k], lo?.[k], bo?.[k]); return o; };
+  return {
+    chrome: Math.max(0, B ? num0(S.chrome) + num0(L.chrome) - num0(B.chrome) : Math.max(num0(S.chrome), num0(L.chrome))),
+    owned: [...new Set([...ownedList(S.owned), ...ownedList(L.owned)])],
+    equip: L.equip ?? S.equip, skins: L.skins ?? S.skins, kit: L.kit ?? S.kit, dev: L.dev ?? S.dev,
+    mastery: per(S.mastery, L.mastery, null, (s, l) => Math.max(num0(s), num0(l))),
+    play: per(S.play, L.play, B?.play, add),
+    quests: per(S.quests, L.quests, null, (s, l) => [0, 1, 2].map(i => Math.max(num0(s?.[i]), num0(l?.[i])))),
+    logs: [...new Set([...(Array.isArray(S.logs) ? S.logs : []), ...(Array.isArray(L.logs) ? L.logs : [])])],
+    stats: per(S.stats, L.stats, B?.stats, add),
+    updatedAt: Date.now(),
+  };
+}
+const sameProgress = (a, b) => { const strip = o => JSON.stringify({ ...o, updatedAt: 0 }); return !!a && !!b && strip(a) === strip(b); };
 const progressOf = () => Object.fromEntries(PROGRESS_KEYS.map(k => [k, k === 'owned' ? [...profile.owned] : profile[k]]));
 function adoptProgress(p) {
   if (!p) return;
@@ -2448,12 +2485,12 @@ function poseAvatar(av, s, dt, t) {
 function removeAvatar(av) { scene.remove(av.g); if (av.pet) scene.remove(av.pet); }
 
 // ---------------------------------------------------------------- particles
-const PN = 3000, pGeo = new THREE.BufferGeometry(), pPos = new Float32Array(PN * 3), pCol = new Float32Array(PN * 3), pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN), pMax = new Float32Array(PN), pGrav = new Float32Array(PN);
+const PN = 3000, pGeo = new THREE.BufferGeometry(), pDraw = new Float32Array(PN * 3), pDrawCol = new Float32Array(PN * 3), pPos = new Float32Array(PN * 3), pCol = new Float32Array(PN * 3), pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN), pMax = new Float32Array(PN), pGrav = new Float32Array(PN);
 let pNext = 0, particles = null;
 function buildParticles() {
-  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-  pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
-  for (let i = 0; i < PN; i++) pPos[i * 3 + 1] = -999;
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pDraw, 3));
+  pGeo.setAttribute('color', new THREE.BufferAttribute(pDrawCol, 3));
+  for (let i = 0; i < PN; i++) pPos[i * 3 + 1] = pDraw[i * 3 + 1] = -999;
   const sprite = canvasTex(32, 32, (g) => { const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#ffffff'); r.addColorStop(0.4, '#ffffffaa'); r.addColorStop(1, '#ffffff00'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }, false);
   particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.35, map: sprite, vertexColors: true, transparent: true, depthWrite: false, blending: DARK ? THREE.AdditiveBlending : THREE.NormalBlending }));
   particles.frustumCulled = false;
@@ -2478,6 +2515,17 @@ function stepParticles(dt) {
     if (pLife[i] <= 0) { pPos[i * 3 + 1] = -999; continue; }
     pVel[i * 3 + 1] -= pGrav[i] * dt;
     pPos[i * 3] += pVel[i * 3] * dt; pPos[i * 3 + 1] += pVel[i * 3 + 1] * dt; pPos[i * 3 + 2] += pVel[i * 3 + 2] * dt;
+  }
+  // what's drawn: nothing right at the lens, and (dark theme) a fade out to 5.6 m, so effects never blind the view
+  const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
+  for (let i = 0; i < PN; i++) {
+    const j = i * 3;
+    if (pLife[i] <= 0) { pDraw[j + 1] = -999; continue; }
+    const d = Math.hypot(pPos[j] - cx, pPos[j + 1] - cy, pPos[j + 2] - cz);
+    if (d < (DARK ? 1.6 : 2.6)) { pDraw[j + 1] = -999; continue; }
+    const f = DARK ? Math.min(1, ((d - 1.6) / 4) ** 1.5) : 1;          // dark theme glows add up: fade them in gently
+    pDraw[j] = pPos[j]; pDraw[j + 1] = pPos[j + 1]; pDraw[j + 2] = pPos[j + 2];
+    pDrawCol[j] = pCol[j] * f; pDrawCol[j + 1] = pCol[j + 1] * f; pDrawCol[j + 2] = pCol[j + 2] * f;
   }
   pGeo.attributes.position.needsUpdate = true;
   pGeo.attributes.color.needsUpdate = true;
@@ -2719,7 +2767,7 @@ function reconcile(s) {
 function reset() {
   clearMatchView();
   if (!cfg.started) return;           // first load: nothing to play yet
-  V.ended = false; V.earned = []; V.kills = 0; V.started = performance.now(); V.spectate = 0; V.rewardLog = [];
+  V.ended = false; V.earned = []; V.kills = 0; V.started = performance.now(); V.fought = 0; V.playSaveT = 30; V.spectate = 0; V.rewardLog = [];
   look.pitch = -0.08;
   $('hud').classList.add('show');
   if (cfg.online) {
@@ -2779,6 +2827,8 @@ function update(dt) {
   if (wasPressed('kit')) cyclePower();
   // playtime counts toward mastery
   if (meS?.alive && V.snap?.ph === 'fight') { profile.play[meS.power] = (profile.play[meS.power] ?? 0) + dt; }
+  if (V.snap?.ph === 'fight') V.fought += dt;                      // how much of this match you were here for
+  if ((V.playSaveT -= dt) <= 0) { V.playSaveT = 30; saveProfile(); }   // playtime is kept even if you quit mid-match
 }
 function mySnapState() { return V.snap?.players.get(V.you) ?? null; }
 function cyclePower() {
@@ -3184,8 +3234,9 @@ function onEvent([kind, ...a]) {
     case 'lastStand': banner('DEFENDERS DOWN', PALETTE.orange, 1.6, myTeam() === 'A' ? 'Establish the point to win the round' : 'Your attackers must establish the point'); break;
     case 'hill': banner('THE HILL MOVED', PALETTE.yellow, 1.2); break;
     case 'roundEnd': {
-      const [team, why, sa, sb] = a, mine = team === myTeam();
+      const [team, why, sa, sb] = a, mine = !!team && team === myTeam();
       const whyText = { secured: 'the point was secured', held: 'the point held', eliminated: 'all fighters down', time: 'time', draw: 'mutual destruction' }[why] ?? why;
+      if (!team) { banner('ROUND DRAWN', PALETTE.yellow, 3, `${whyText} · replaying · ${sa} – ${sb}`); break; }
       banner(mine ? 'ROUND WON' : 'ROUND LOST', mine ? PALETTE.green : PALETTE.red, 3, `${whyText} · ${sa} – ${sb}`);
       if (mine) reward(15, 'round won');
       sound(mine ? 523 : 220, 0.4, 'triangle', mine ? 1046 : 110, 0.1);
@@ -3218,10 +3269,14 @@ function matchOver({ team, mvp, forfeit, stats, mode }) {
   const won = mode === 'ffa' ? team === myT : team === myT;
   const place = mode === 'ffa' ? [...stats].sort((a, b) => b.score - a.score).findIndex(s => s.id === V.you) + 1 : 0;
   profile.stats.matches++;
-  reward(25, 'match played');
-  if (won) { reward(60, mode === 'ffa' ? 'first place' : 'match won'); profile.stats.wins++; }
-  else if (mode === 'ffa' && place <= 3) reward(20, `place ${place}`);
-  if (mvp === V.you) reward(30, 'MVP');
+  // joined at the very end of someone else's match: a share of the played reward, no win bonuses
+  const FULL = 60, part = Math.min(1, (V.fought ?? FULL) / FULL), late = part < 1 && !forfeit;
+  reward(Math.round(25 * part), late ? 'joined late' : 'match played');
+  if (!late) {
+    if (won) { reward(60, mode === 'ffa' ? 'first place' : 'match won'); profile.stats.wins++; }
+    else if (mode === 'ffa' && place <= 3) reward(20, `place ${place}`);
+    if (mvp === V.you) reward(30, 'MVP');
+  }
   const hill = mine && mode === 'ffa' ? Math.floor((V.snap?.players.get(V.you)?.hillTime ?? 0)) : 0;
   if (hill) reward(hill * 2, 'hill time');
   saveProfile();
@@ -3380,7 +3435,8 @@ function checkLogs(me) {
 // ---------------------------------------------------------------- online: one websocket to server.mjs
 const NET = { want: false, ws: null, id: 0, lobby: null, room: null, matchMsg: null, inMatch: false, pending: [], searching: null, ping: 0 };
 const servedHere = () => /^https?:$/.test(location.protocol) && /^\/(index\.html)?$/.test(location.pathname);
-const serverHost = () => servedHere() ? location.host : (profile.server || 'localhost:8420');
+const DEFAULT_SERVER = '76.164.197.228:3262';                 // the public server on Bloom Host
+const serverHost = () => servedHere() ? location.host : (profile.server || DEFAULT_SERVER);
 function netConnect(then) {
   if (NET.ws?.readyState === 1 && NET.id) { then?.(); return; }
   if (then) NET.pending.push(then);
@@ -3410,6 +3466,7 @@ function netMessage(m) {
       NET.id = m.id; NET.lobby = m;
       setNetDot(`ONLINE · ${m.online} here`, true);
       for (const f of NET.pending.splice(0)) f();
+      if (profile.account?.token && !sameProgress(progressOf(), syncBase()?.data)) pushProgress();   // anything changed while offline
       renderPane();
       break;
     case 'lobby': NET.lobby = m; setNetDot(`ONLINE · ${m.online} here · ${m.playing} fighting`, true); if (LOBBY.tab === 'play' && state === 'title') renderRooms(); break;
@@ -3430,7 +3487,7 @@ function netMessage(m) {
     case 's':
       if (!(NET.inMatch && cfg.online && cfg.started)) break;
       // a persistent room rolled into its next match: results are done with, rewards count again
-      if (V.ended && m.ph !== 'over') { V.ended = false; V.earned = []; if (state === 'over' || state === 'won') show('playing'); }
+      if (V.ended && m.ph !== 'over') { V.ended = false; V.earned = []; V.fought = 0; if (state === 'over' || state === 'won') show('playing'); }
       acceptSnap(m);
       break;
     case 'end': if (cfg.online && cfg.started) { if (state === 'paused') show('playing'); matchOver(m); } break;
@@ -3439,6 +3496,16 @@ function netMessage(m) {
       if (m.lobby && cfg.online && cfg.started) { NET.inMatch = false; toLobby(); }
       if (m.expired) { profile.account = null; saveProfile(); renderAll(); }
       break;
+    case 'saved': if (pendingSave) setSyncBase(m.rev, pendingSave); pendingSave = null; break;
+    case 'conflict': {
+      // another device saved first: fold both together, then save on top of theirs
+      const base = syncBase();
+      adoptProgress(mergeProgress(m.profile, progressOf(), base?.data ?? null));
+      setSyncBase(m.rev, m.profile); pendingSave = null;
+      saved.set('profile', serialProfile()); renderAll();
+      pushProgress();
+      break;
+    }
     case 'account': {
       if (!m.user) { if (profile.account) { profile.account = null; restoreGuest(); saveProfile(); renderAll(); } toast('Logged out.'); break; }
       const fresh = profile.account?.user !== m.user;
@@ -3447,10 +3514,14 @@ function netMessage(m) {
       NET.registering = false;
       profile.account = { user: m.user, dev: m.dev, token: m.token ?? profile.account?.token };
       profile.name = m.user;
-      // the same account again: whichever copy changed last wins (practice offline counts); another account: take its copy
-      const localNewer = !fresh && (profile.updatedAt ?? 0) > (m.profile?.updatedAt ?? 0);
-      if (m.profile && !localNewer) adoptProgress(m.profile);
-      else if (fresh || localNewer) netSend({ t: 'save', profile: progressOf() });
+      // another account: take its copy (a brand-new one starts from this device's). The same account again: anything
+      // played here since the last sync (offline practice too) is merged onto the server's copy.
+      if (m.token !== null || fresh) {
+        const base = syncBase(), local = progressOf();
+        if (!m.profile) { setSyncBase(m.rev, null); pushProgress(); }
+        else if (!fresh && base && !sameProgress(local, base.data)) { adoptProgress(mergeProgress(m.profile, local, base.data)); setSyncBase(m.rev, m.profile); pushProgress(); }
+        else { adoptProgress(m.profile); setSyncBase(m.rev, m.profile); }
+      }
       if (!m.dev) profile.dev = false;
       saveProfile();
       renderAll(); syncKit();
@@ -3554,7 +3625,7 @@ function renderPlay(el) {
         <div class="dim" style="font-size:11px;margin-top:6px">An account keeps your progress on the server and on every device. Without one, progress stays in this browser.</div>`}</div>
     <div class="ph" style="margin-top:14px">ONLINE</div>
     <div class="box">
-      <div class="row"><span class="dim">NAME</span> <input class="field" id="namefield" maxlength="14" value="${esc(profile.name)}" data-enter="name"> ${servedHere() ? `<span class="dim">server: ${esc(location.host)}</span>` : `<span class="dim">SERVER</span> <input class="field" id="serverfield" style="width:210px;text-transform:none" value="${esc(profile.server || 'localhost:8420')}" data-enter="server">`}</div>
+      <div class="row"><span class="dim">NAME</span> <input class="field" id="namefield" maxlength="14" value="${esc(profile.name)}" data-enter="name"> ${servedHere() ? `<span class="dim">server: ${esc(location.host)}</span>` : `<span class="dim">SERVER</span> <input class="field" id="serverfield" style="width:210px;text-transform:none" value="${esc(profile.server || DEFAULT_SERVER)}" data-enter="server">`}</div>
       <div class="row" style="margin-top:8px"><span class="dim">JOIN</span> <input class="field" id="codefield" maxlength="4" placeholder="CODE" style="width:80px" data-enter="join"> <button class="btn" data-act="join">JOIN ROOM</button> <span class="dim" id="netline">${NET.id ? `${NET.lobby?.online ?? 0} online · ${NET.lobby?.playing ?? 0} fighting` : 'not connected'}</span></div>
       <div class="row" style="margin-top:8px"><span class="dim">HOST</span> <button class="btn small" data-act="host" data-mode="siege">SIEGE ROOM</button><button class="btn small" data-act="host" data-mode="duel">DUEL ROOM</button><button class="btn small" data-act="host" data-mode="ffa">ARENA ROOM</button>
         <button class="btn small" data-act="hostpub">${LOBBY.host.public ? 'PUBLIC' : 'PRIVATE'}</button><button class="btn small" data-act="hostbots">${LOBBY.host.bots ? 'BOTS FILL' : 'NO BOTS'}</button></div>
@@ -3593,7 +3664,7 @@ function renderLoadout(el) {
       <p style="font-size:12px">Strong against ${pw.beats.map(chip).join(', ') || 'nothing'} · weak to ${weak.map(chip).join(', ') || 'nothing'}${pw.zapsTech ? ' · fries every implant' : ''}</p>
       <div class="row"><button class="btn primary" data-act="setmain">USE IN DUEL / ARENA</button><button class="btn" data-act="setsiege">USE IN SIEGE AS ${pw.path === 'earth' ? 'ELEMENT' : 'IMPLANT'}</button></div>
       <div class="ph" style="margin-top:12px">MASTERY ${lvl} / 5</div>
-      <div style="font-size:12.5px">${next ? `Next level: ${mins}/${next.min} min played · ${done}/${next.quests} quests · <span class="diamond"></span>${next.cost}<br><span class="dim">Each level: +3% damage, 3% faster cooldowns, and unlocks skins.</span>` : 'Fully mastered.'}</div>
+      <div style="font-size:12.5px">${next ? `Next level: ${mins}/${next.min} min played · ${done}/${next.quests} quests · <span class="diamond"></span>${next.cost}<br><span class="dim">Each level: +3% damage, 3% faster cooldowns, and unlocks skins. Online, the bonus counts up to the level your signed-in online playtime with this power has reached.</span>` : 'Fully mastered.'}</div>
       ${next ? `<button class="btn ${can ? 'primary' : ''}" data-act="upgrade" ${can ? '' : 'disabled'}>UPGRADE TO ${lvl + 1}</button>` : ''}
       <div class="ph" style="margin-top:12px">ABILITY SKIN</div>
       <div class="chips"><button data-act="skin" data-skin="" class="${!profile.skins[n] ? 'on' : ''}">DEFAULT</button>${skins.map(([id, s]) => `<button data-act="skin" data-skin="${id}" class="${profile.skins[n] === id ? 'on' : ''}" style="border-color:${css(colorOf(s.color))}">${profile.owned.has(id) ? '' : '🔒 '}${esc(s.name)}</button>`).join('')}</div>
@@ -3727,6 +3798,9 @@ function enterField(el) {
   if (el.dataset.enter === 'redeem') act(Object.assign(document.createElement('button'), { dataset: { act: 'redeem' } }));
 }
 function lobbyBuild() {
+  // leaving the page (Esc to Game Vibes, closing the window) keeps this match's playtime
+  addEventListener('pagehide', () => saveProfile());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveProfile(); });
   $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) { setTab(b.dataset.tab); sound(600, 0.04, 'square', 800, 0.03); } });
   document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled && (state === 'title' || b.closest('#search'))) act(b); });
   // typing in a field: keep it from the game's keys
