@@ -2365,7 +2365,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = 'ff80459f6a';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = 'a25d3cd9cf';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -3159,11 +3159,12 @@ function makeAvatar() {
   const cyber = new THREE.Group(); body.add(cyber);   // implants (built per power by buildGear)
   const gear = { body: cyber, head: new THREE.Group(), arm: arms.map(a => { const gr = new THREE.Group(); a.reach.add(gr); return gr; }), leg: legs.map(l => { const gr = new THREE.Group(); l.pivot.add(gr); return gr; }) };
   head.add(gear.head);
+  for (const gr of [cyber, gear.head, ...gear.arm, ...gear.leg]) gr.name = 'gear';
   const blade = new THREE.Group();
   const bladeKit = buildCyberBlade(blade);
   const edge = bladeKit.jewel;   // its material colours the jewel, the edge glint and the lightning by the blade's skin
   blade.position.set(0, -0.68, -0.08); blade.rotation.x = -1.2; arms[1].reach.add(blade);
-  const necklace = new THREE.Group(); body.add(necklace);
+  const necklace = new THREE.Group(); necklace.name = 'gear'; body.add(necklace);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 32), mats.team); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
   const shieldBubble = new THREE.Mesh(new THREE.SphereGeometry(1.1, 20, 14), new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.15, depthWrite: false })); shieldBubble.position.y = 0.95; g.add(shieldBubble);
   const ice = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), new THREE.MeshStandardMaterial({ color: mix(PALETTE.cyan, PALETTE.foreground, 0.5), transparent: true, opacity: 0.45 })); ice.position.y = 1; g.add(ice);
@@ -3419,7 +3420,7 @@ function makePet(id) {
     addM(g, GX('po-beak', () => new THREE.ConeGeometry(0.025, 0.06, 4)), glowMat(PALETTE.orange, 0.6), 0, -0.01, -0.165, -PI / 2 - 0.4);
     const wings = [-1, 1].map(s => { const w = part(g, dk, 0.03, 0.2, 0.18, s * 0.165, -0.02, 0.02); return w; });
     for (const s of [-1, 1]) part(g, glowMat(PALETTE.orange, 0.6), 0.04, 0.03, 0.06, s * 0.05, -0.17, -0.04);
-    part(g, lite, 0.16, 0.14, 0.02, 0, -0.06, -0.15);
+    part(g, lite, 0.1, 0.08, 0.02, 0, -0.06, -0.145);
     anim = t => wings.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * (0.2 + Math.sin(t * 9) * 0.35));
   }
   if (id === 'pt-slime') {
@@ -4088,7 +4089,16 @@ function spawnGhost(av) {
   const g = av.body.clone();
   av.body.matrixWorld.decompose(g.position, g.quaternion, g.scale);
   const mat = new THREE.MeshBasicMaterial({ color: av.color ?? C(PALETTE.red), transparent: true, opacity: 0, depthWrite: false });
-  g.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = false; o.receiveShadow = false; } });
+  // an afterimage is a silhouette: drop the fine detail (implants, trims, small parts) so it stays cheap to draw
+  const drop = [];
+  g.traverse(o => {
+    if (o.name === 'gear') { drop.push(o); return; }
+    if (!o.isMesh) return;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    if (o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) < 0.08) { drop.push(o); return; }
+    o.material = mat; o.castShadow = false; o.receiveShadow = false;
+  });
+  for (const o of drop) o.parent?.remove(o);
   scene.add(g);
   V.ghosts.push({ g, mat, life: GHOST_LIFE });
 }
