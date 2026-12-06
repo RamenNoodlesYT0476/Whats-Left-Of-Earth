@@ -736,7 +736,7 @@ const SIM = (() => {
       A('E', 'Skyline', 'grapple', 2.5, 'Throw a string at a building or the clouds and fly up on it.', { range: 45, sky: true }),
       A('R', "Cat's Cradle", 'nova', 1, 'Unravel everything near you into string: they are pulled in and bound.', { ult: true, dmg: 35, radius: 9, pull: 14, root: 1.6 }),
     ] },
-    DEVASTATION: { path: 'tech', group: 'developer', dev: true, color: ['red', 'magenta', 0.5], beats: ['BLITZ', 'LIGHTNING', 'STORM'], insulated: true, niche: 'Perceive so fast the world crawls around you.', abilities: [
+    DEVASTATOR: { path: 'tech', group: 'developer', dev: true, color: ['red', 'magenta', 0.5], beats: ['BLITZ', 'LIGHTNING', 'STORM'], insulated: true, niche: 'Perceive so fast the world crawls around you.', abilities: [
       A('LMB', 'Flicker Strike', 'cone', 0.24, 'Strike so fast it lands before they see you move.', { dmg: 18, range: 3.4, angle: 0.6 }),
       A('RMB', 'Time Step', 'blink', 2.5, 'Step between moments.', { dist: 9 }),
       A('E', 'Dilation', 'zone', 10, 'Everyone and everything near you slows to a crawl for 5 seconds.', { at: 'self', follow: true, radius: 9, dur: 5, slowmo: 0.3, fx: 'dilation' }),
@@ -1573,7 +1573,7 @@ const SIM = (() => {
     stepPlayer(p, dt) {
       if (!p.alive) return;
       const mods = POWERS[p.power].passive;
-      // time dilation: an enemy's Devastation field around you
+      // time dilation: an enemy's Devastator field around you
       p.dilated = 0;
       for (const z of this.zones) if (z.ab.slowmo && z.delay <= 0 && this.enemy(z.owner ?? {}, p) && Math.hypot(p.x - z.x, p.z - z.z) < z.ab.radius) p.dilated = z.ab.slowmo;
       const pdt = p.dilated ? dt * p.dilated : dt;
@@ -1701,7 +1701,7 @@ const SIM = (() => {
       const keep = [];
       for (const pr of this.proj) {
         let alive = true;
-        // a Devastation holder's perception, or their field, slows what comes near
+        // a Devastator's perception, or their field, slows what comes near
         let scale = 1;
         for (const q of this.players) {
           if (!q.alive || q === pr.owner || !POWERS[q.power].passive.perceive) continue;
@@ -2001,7 +2001,7 @@ for (const n of [...POWER_NAMES, ...WEAPON_NAMES]) {
 // signature skins for the developer powers and weapons: one mid-way, one for full mastery
 for (const [n, mid, midCol, top, topCol] of [
   ['STRING', 'Gossamer', ['yellow', 'foreground', 0.5], 'Red Thread', ['red', 'accent', 0.3]],
-  ['DEVASTATION', 'Paradox', ['cyan', 'magenta', 0.4], 'Zero Hour', ['foreground', 'red', 0.15]],
+  ['DEVASTATOR', 'Paradox', ['cyan', 'magenta', 0.4], 'Zero Hour', ['foreground', 'red', 0.15]],
   ['CYBERBLADE', 'Unwired', ['orange', 'yellow', 0.4], "Vael's Edge", ['red', 'orange', 0.3]],
   ['SHAPESHIFTER', 'Mirage', ['blue', 'cyan', 0.5], 'Mirrorglass', ['foreground', 'cyan', 0.4]],
 ]) {
@@ -2207,9 +2207,9 @@ const LOG_IDS = Object.keys(LORE.logs);
 const PATCHES = [
   { v: '0.5.3', date: '2026-12-06', title: 'Developer progression', notes: [
     'The two sides are now Elements and Technology (they were Earthbound and Augmented), everywhere from the lobby to the Archive.',
-    'Devastation has an ultimate, The Limit (R): 10 seconds of double damage and almost no cooldowns, while your health and vision fall apart. Every KO adds 2 seconds and gives back health and sight. Perception stays as an always-on perk.',
+    'Devastation is now Devastator, and has an ultimate, The Limit (R): 10 seconds of double damage and almost no cooldowns, while your health and vision fall apart. Every KO adds 2 seconds and gives back health and sight. Perception stays as an always-on perk.',
     'At The Limit, moving leaves fading afterimages of you behind, seen by everyone in the match.',
-    'String and Devastation each get two signature skins: Gossamer and Red Thread, Paradox and Zero Hour (mastery 2 and 5).',
+    'String and Devastator each get two signature skins: Gossamer and Red Thread, Paradox and Zero Hour (mastery 2 and 5).',
     'The developer weapons now level up: Cyber Blade and Shapeshifter have mastery, five quests each and four skins each, under Developer Mode in the Loadout.',
     'Weapon skins colour the blade, its slashes and the Shapeshifter flash for everyone in the match.',
     'Blade hits and KOs are credited to the Cyber Blade in the kill feed and in quests.',
@@ -2313,9 +2313,13 @@ const rand4 = () => String(1000 + Math.floor(Math.random() * 9000));
 // older saves kept 'owned' as an array, or as {} when a Set was saved straight to JSON
 const ownedList = o => Array.isArray(o) ? o.filter(x => typeof x === 'string') : o && typeof o === 'object' ? Object.keys(o) : [];
 const fixStats = s => { const d = { matches: 0, wins: 0, kills: 0, deaths: 0, chromeEarned: 0, dmg: 0, hill: 0, bestStreak: 0, siege: 0, siegeWins: 0, duel: 0, duelWins: 0, ffa: 0, ffaWins: 0, rounds: 0 }; for (const k in d) if (Number.isFinite(s?.[k])) d[k] = s[k]; return d; };
+// renamed things: saves (here and on the server) made before a rename carry over to the new name
+const RENAMED = [['DEVASTATION', 'DEVASTATOR']];
+const migrate = p => { let j = JSON.stringify(p); for (const [a, b] of RENAMED) j = j.split(a).join(b); return JSON.parse(j); };
 function loadProfile() {
   let p = saved.get('profile', null);
   if (!p || typeof p !== 'object' || Array.isArray(p)) p = {};      // a broken save starts fresh rather than breaking the game
+  p = migrate(p);
   p.name = typeof p.name === 'string' && p.name ? p.name : 'WANDERER-' + rand4();
   p.chrome = Number.isFinite(p.chrome) && p.chrome >= 0 ? p.chrome : 300;
   p.owned = new Set([...ownedList(p.owned), ...ITEMS.filter(i => i.price === 0).map(i => i.id)]);
@@ -2379,6 +2383,7 @@ const progressOf = () => Object.fromEntries(PROGRESS_KEYS.map(k => [k, k === 'ow
 function adoptProgress(p) {
   if (!p) return;
   if (typeof p !== 'object') return;
+  p = migrate(p);
   for (const k of PROGRESS_KEYS) if (p[k] !== undefined && p[k] !== null) profile[k] = k === 'owned' ? new Set([...ownedList(p.owned), ...ITEMS.filter(i => i.price === 0).map(i => i.id)]) : p[k];
   profile.stats = fixStats(profile.stats);
   if (!Number.isFinite(profile.chrome) || profile.chrome < 0) profile.chrome = 0;
@@ -4316,7 +4321,7 @@ function renderLoadout(el) {
       <div class="row"><button class="btn primary" data-act="setmain">USE IN DUEL / ARENA</button><button class="btn" data-act="setsiege">USE IN SIEGE AS ${pw.path === 'earth' ? 'ELEMENT' : 'IMPLANT'}</button></div>
       ${progressHtml(n)}</div>
     </div>
-    ${isDev() ? '' : '<!--'}<div class="box"><div class="row"><b>DEVELOPER MODE</b> <button class="btn small" data-act="dev">${profile.dev ? 'ON' : 'OFF'}</button> <span class="dim" style="font-size:11px">\` toggles · String, Devastation and the developer weapons. Your developer account unlocks them online too.</span></div>
+    ${isDev() ? '' : '<!--'}<div class="box"><div class="row"><b>DEVELOPER MODE</b> <button class="btn small" data-act="dev">${profile.dev ? 'ON' : 'OFF'}</button> <span class="dim" style="font-size:11px">\` toggles · String, Devastator and the developer weapons. Your developer account unlocks them online too.</span></div>
       ${profile.dev ? `<div class="row" style="margin-top:8px"><span class="dim">WEAPON (V)</span> ${[null, ...Object.keys(WEAPONS)].map(w => `<button class="btn small ${profile.kit.weapon === w ? 'primary' : ''}" data-act="weapon" data-weapon="${w ?? ''}">${w ?? 'NONE'}</button>`).join('')}</div>${profile.kit.weapon ? `<p style="font-size:12px">${esc(WEAPONS[profile.kit.weapon].desc)}</p>${progressHtml(profile.kit.weapon)}` : ''}` : ''}</div>${isDev() ? '' : '-->'}`;
 }
 function renderQuests(el) {

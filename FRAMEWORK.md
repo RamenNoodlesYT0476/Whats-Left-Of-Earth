@@ -31,7 +31,7 @@ colours only from `PALETTE`, `random()` from the frame, three.js from `../three.
    `SIM = { POWERS, WEAPONS, MAPS, MODES, MASTERY, Match, cleanKit, randomKit, moveBody, … }`.
    **`server.mjs` and `check.mjs` read this exact block out of `index.html` and run it**, so there is one copy of the
    rules: change a rule here and both the client and the server pick it up (the server on restart).
-   - `POWERS`: 26 powers (Elements side, Technology side implants, developer-only `STRING`/`DEVASTATION`).
+   - `POWERS`: 26 powers (Elements side, Technology side implants, developer-only `STRING`/`DEVASTATOR`).
      Each has 4 abilities made with `A(key, name, kind, cd, desc, opts)` or a passive `P(...)`.
      Kinds: bolt, beam, cone, nova, zone, wall, dash, leap, blink, buff, grapple, turret, passive. `R` = ultimate.
      `beats` = counters (1.25× / 0.8×); `zapsTech` = 1.25× on implants.

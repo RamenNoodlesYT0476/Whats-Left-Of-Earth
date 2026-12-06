@@ -9,9 +9,9 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 ### v0.5.3 · Developer progression (2026-12-06)
 
 - The two sides are now Elements and Technology (they were Earthbound and Augmented), everywhere from the lobby to the Archive.
-- Devastation has an ultimate, The Limit (R): 10 seconds of double damage and almost no cooldowns, while your health and vision fall apart. Every KO adds 2 seconds and gives back health and sight. Perception stays as an always-on perk.
+- Devastation is now Devastator, and has an ultimate, The Limit (R): 10 seconds of double damage and almost no cooldowns, while your health and vision fall apart. Every KO adds 2 seconds and gives back health and sight. Perception stays as an always-on perk.
 - At The Limit, moving leaves fading afterimages of you behind, seen by everyone in the match.
-- String and Devastation each get two signature skins: Gossamer and Red Thread, Paradox and Zero Hour (mastery 2 and 5).
+- String and Devastator each get two signature skins: Gossamer and Red Thread, Paradox and Zero Hour (mastery 2 and 5).
 - The developer weapons now level up: Cyber Blade and Shapeshifter have mastery, five quests each and four skins each, under Developer Mode in the Loadout.
 - Weapon skins colour the blade, its slashes and the Shapeshifter flash for everyone in the match.
 - Blade hits and KOs are credited to the Cyber Blade in the kill feed and in quests.
@@ -105,7 +105,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 07:16 | 0.5.3 | this update | v0.5.3 follow-up: FRAMEWORK.md, index.html | FRAMEWORK.md, index.html |
+| 2026-12-06 07:17 | 0.5.3 | this update | v0.5.3 follow-up: FRAMEWORK.md, index.html, server.mjs | FRAMEWORK.md, index.html, server.mjs |
+| 2026-12-06 07:16 | 0.5.3 | `c7e04f8` | v0.5.3 follow-up: FRAMEWORK.md, index.html | FRAMEWORK.md, index.html |
 | 2026-12-06 07:15 | 0.5.3 | `d729b11` | v0.5.3 follow-up: index.html | index.html |
 | 2026-12-06 07:13 | 0.5.3 | `cf26924` | v0.5.3 follow-up: index.html | index.html |
 | 2026-12-06 07:09 | 0.5.3 | `d2a471e` | v0.5.3 follow-up: index.html | index.html |

@@ -74,6 +74,8 @@ fs.mkdirSync(DATA, { recursive: true });
 const ACC_FILE = path.join(DATA, 'accounts.json');
 let accounts = {};
 try { accounts = JSON.parse(fs.readFileSync(ACC_FILE, 'utf8')); } catch {}
+// renamed powers: verified playtime moves to the new name (Devastation became Devastator)
+for (const acc of Object.values(accounts)) { const v = acc.vplay; if (v?.DEVASTATION != null) { v.DEVASTATOR = (v.DEVASTATOR ?? 0) + v.DEVASTATION; delete v.DEVASTATION; } }
 const DEV_NAMES = (process.env.DEV_ACCOUNTS ?? 'RAMENNOODLES').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
 const DEV_KEY = process.env.DEV_KEY ?? (() => {
   const f = path.join(DATA, 'devkey.txt');
