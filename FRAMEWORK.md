@@ -133,3 +133,13 @@ CATCH-UP block at the top of the module hands over to it on every launch until t
 (index.html, icon.svg, three.min.js), not just the page. An unstamped copy (`BUILD = ''`) never asks.
 Flow: save here → auto-sync stamps, commits, pushes to GitHub, uploads to Bloom and restarts it → every running copy
 sees the new build within 2 minutes.
+
+## World art (0.8.0)
+
+- **Skies**: each map's `sky` names an entry in `SKIES` (fog, zenith, sun tint, `air`, orb, stars, clouds, `land`). `paintSky` paints it once as a dithered pixel canvas on a dome that follows the camera; `stepAir` drifts ash, snow or spores past.
+- **Ground**: a map's `ground` names the material of its floor (default `ground`).
+- **Textures** are drawn on a 2–4 px grid and magnified with `NearestFilter`. Use `PALE` for things that must stay pale in light themes.
+- **Contact shadows and neon signs** are added by `detailMap` from the map's boxes; nothing to place by hand.
+- **PIXELS** (`applyPixels`) lowers the render resolution only; the HUD stays sharp.
+- **New clothes** go in `ITEMS`, with their shapes in `dressMore`. `back: true` on a cape means it has its own shape instead of cloth.
+- `index.html#practice=ffa&map=FROST` opens a practice match on one map.

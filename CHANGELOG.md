@@ -6,6 +6,15 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.8.0 · New horizons (2026-12-06)
+
+- Six new maps. Siege: Drowned Harbor and Last Stop. Arena: Frostline Relay and Chrome Market. Duel: The Starwell and Antenna Row. Twelve new lore logs are hidden on them.
+- Every map has a real sky now: pixel-painted suns, moons, stars, clouds, auroras and horizons, with light to match, drifting ash, snow and spores, and lightning over Antenna Row.
+- Crisper pixel textures, contact shadows under everything, and neon signs still lit on the walls. Fighters breathe and look around.
+- PIXELS in CONTROLS: play in FINE, CHUNKY or RETRO resolution.
+- 19 skin tones: 12 natural ones, all free, and 7 strange ones in the shop, from Ashborn to Gilded.
+- 87 new cosmetics: hair, hats, masks, jackets, backpacks and wings, pets, banners, titles, KO and win effects. Bots dress better too.
+
 ### v0.7.3 · Logo and name (2026-12-06)
 
 - The home screen and the menu bar now show just the name of the game. The logo greets you on the loading screen instead.
@@ -177,7 +186,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 10:51 | 0.7.3 | this update | v0.7.3: Logo and name | FRAMEWORK.md, index.html |
+| 2026-12-06 11:16 | 0.8.0 | this update | v0.8.0: New horizons | FRAMEWORK.md, index.html |
+| 2026-12-06 10:51 | 0.7.3 | `3b93f6e` | v0.7.3: Logo and name | FRAMEWORK.md, index.html |
 | 2026-12-06 10:49 | 0.7.2 | `c7b6ae3` | v0.7.2 follow-up: icon.svg | icon.svg |
 | 2026-12-06 09:43 | 0.7.2 | `f50a339` | v0.7.2: Music in the menus | index.html |
 | 2026-12-06 09:40 | 0.7.1 | `e0fedb6` | v0.7.1: A cleaner front door | index.html |
