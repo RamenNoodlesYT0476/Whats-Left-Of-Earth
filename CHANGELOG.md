@@ -6,6 +6,12 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.8.5 · New arrangements (2026-12-06)
+
+- Every music track is rearranged: bass, plucks, chords and drums now change from bar to bar, and the theme returns with a second melody every other time round.
+- Wider, deeper sound: stereo plucks and echoes in time with the beat, smoother chord changes, pads that breathe with the kick, drum fills and builds between sections.
+- Same keys, same pace, same moods. The Forge now has an actual hammer in it.
+
 ### v0.8.4 · Longer songs (2026-12-06)
 
 - Every music track is about 35 seconds longer, with new sections of its own: a quieter passage, then a bigger one that leads back to the theme.
@@ -205,7 +211,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 16:24 | 0.8.4 | this update | v0.8.4: Longer songs | FRAMEWORK.md, index.html |
+| 2026-12-06 16:33 | 0.8.5 | this update | v0.8.5: New arrangements | FRAMEWORK.md, index.html |
+| 2026-12-06 16:24 | 0.8.4 | `d00a583` | v0.8.4: Longer songs | FRAMEWORK.md, index.html |
 | 2026-12-06 16:19 | 0.8.3 | `f2a2580` | v0.8.3: Overgrown | FRAMEWORK.md, index.html |
 | 2026-12-06 16:14 | 0.8.2 | `024b96e` | v0.8.2: Slung diagonal | index.html |
 | 2026-12-06 16:13 | 0.8.1 | `3ac70db` | v0.8.1: Over the shoulder | index.html |

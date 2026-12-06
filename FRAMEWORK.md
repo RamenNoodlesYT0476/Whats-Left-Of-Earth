@@ -146,3 +146,4 @@ sees the new build within 2 minutes.
 - **Greenery**: `GROWTH` sets how much grows under each sky. `detailMap`, `skyline` and `overgrowRoof` hang instanced `MAT.ivy` sheets (cut out, swaying by `WIND`) and `MAT.bush`. The home screen's vines are drawn in `drawPanorama`.
 
 - **Music**: `TRACKS` holds each opening theme; `SONGS` adds the sections that follow it (one chord per bar, melody in `line`).
+- `VARY` gives each section lists of patterns that change every bar, and `turn`, the melody the theme returns with on alternate passes. `musicBus` is the stereo, ducking and echo for each playing track.
