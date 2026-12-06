@@ -173,7 +173,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 09:43 | 0.7.2 | this update | v0.7.2: Music in the menus | index.html |
+| 2026-12-06 10:49 | 0.7.2 | this update | v0.7.2 follow-up: icon.svg | icon.svg |
+| 2026-12-06 09:43 | 0.7.2 | `f50a339` | v0.7.2: Music in the menus | index.html |
 | 2026-12-06 09:40 | 0.7.1 | `e0fedb6` | v0.7.1: A cleaner front door | index.html |
 | 2026-12-06 09:38 | 0.7.0 | `433dd60` | v0.7.0: Maximum discharge | FRAMEWORK.md, index.html |
 | 2026-12-06 08:27 | 0.6.1 | `76c6910` | v0.6.1: Update fixes | index.html |
