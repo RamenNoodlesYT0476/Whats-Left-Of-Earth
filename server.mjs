@@ -37,12 +37,21 @@ function loadSim() {
 }
 const SIM = loadSim();
 // which build of the game this server has: every client compares it to its own and offers an update when it differs
+// Also every patch (so a returning player sees all they missed) and a hash of each file the game is made of (so the
+// updater fetches every one that changed, not just the page).
+const CLIENT_FILES = { 'index.html': path.join(HERE, 'index.html'), 'icon.svg': path.join(HERE, 'icon.svg'),
+  'three.min.js': fs.existsSync(path.join(HERE, 'three.min.js')) ? path.join(HERE, 'three.min.js') : path.join(HERE, '..', 'three.min.js') };
 const BUILD_INFO = (() => {
   const html = fs.readFileSync(path.join(HERE, 'index.html'), 'utf8');
   const build = html.match(/const BUILD = '([\w-]*)';/)?.[1] ?? '';
-  const top = html.match(/const PATCHES = \[\s*\{ v: '([^']+)', date: '[^']*', title: '((?:[^'\\]|\\.)*)'/);
-  return { build, v: top?.[1] ?? '', title: (top?.[2] ?? '').replace(/\\'/g, "'") };
+  const list = html.slice(html.indexOf('const PATCHES = ['));
+  const patches = [...list.slice(0, Math.max(0, list.indexOf('\n];'))).matchAll(/\{ v: '([^']+)', date: '([^']*)', title: '((?:[^'\\]|\\.)*)'/g)]
+    .map(m => ({ v: m[1], date: m[2], title: m[3].replace(/\\'/g, "'") }));
+  const files = {};
+  for (const [name, file] of Object.entries(CLIENT_FILES)) { try { files[name] = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 16); } catch {} }
+  return { build, v: patches[0]?.v ?? '', title: patches[0]?.title ?? '', patches, files };
 })();
+const BUILD_SLIM = { build: BUILD_INFO.build, v: BUILD_INFO.v, title: BUILD_INFO.title };   // what the lobby repeats; the full list is at /build.json
 const TICK = 1 / 60, SEND = 1 / 20;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const num = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
@@ -258,7 +267,7 @@ class Room extends SIM.Match {
 function lobbyInfo() {
   const order = { siege: 0, ffa: 1, duel: 2 };
   const list = [...rooms].filter(r => r.isPublic).sort((a, b) => order[a.mode] - order[b.mode] || b.humans() - a.humans()).slice(0, 14).map(r => r.info());
-  return { t: 'lobby', build: BUILD_INFO, online: clients.size, queue: duelQueue.length, lan: LAN, playing: [...rooms].reduce((n, r) => n + r.humans(), 0), rooms: list };
+  return { t: 'lobby', build: BUILD_SLIM, online: clients.size, queue: duelQueue.length, lan: LAN, playing: [...rooms].reduce((n, r) => n + r.humans(), 0), rooms: list };
 }
 // Public siege and arena rooms: there is always one of each, and another opens whenever all are full.
 const publicCount = { siege: 0, ffa: 0, duel: 0 };
@@ -373,14 +382,14 @@ setInterval(() => {
 function serveFile(res, file, type) {
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); res.end('not found'); return; }
-    res.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache' });
+    res.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache', 'access-control-allow-origin': '*' });   // other copies fetch updates from here
     res.end(data);
   });
 }
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/' || url.pathname === '/index.html') return serveFile(res, path.join(HERE, 'index.html'), 'text/html; charset=utf-8');
-  if (url.pathname === '/three.min.js') return serveFile(res, fs.existsSync(path.join(HERE, 'three.min.js')) ? path.join(HERE, 'three.min.js') : path.join(HERE, '..', 'three.min.js'), 'text/javascript');
+  if (url.pathname === '/three.min.js') return serveFile(res, CLIENT_FILES['three.min.js'], 'text/javascript');
   if (url.pathname === '/build.json') {             // polled by every copy of the game, wherever it runs, to hear about updates
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
     return res.end(JSON.stringify(BUILD_INFO));

@@ -2384,6 +2384,11 @@ const LOG_IDS = Object.keys(LORE.logs);
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.5.9', date: '2026-12-06', title: 'A logo and a home screen', notes: [
+    'The game has a logo: the Earth split down a crack, Elements on one half (a leaf and a flame), Technology on the other (circuits), in a broken ring. It sits in the corner of the lobby.',
+    'A home screen when the game opens: the title over a drifting panorama of what is left, overgrown ruins on one stretch and neon-wired towers on the next. Press any key to go in.',
+    'Click the logo, or press Backspace on the Play tab, to go back to the home screen.',
+  ] },
   { v: '0.5.8', date: '2026-12-06', title: 'Detailed models, no more flicker', notes: [
     'No more flickering on characters or maps: clothes, hats and armour no longer fight with what is under them, and walls that touch no longer shimmer.',
     'The Cyber Blade, rebuilt: a black blade sealed in diamond and obsidian, a wide engraved gold crossguard with a jewel at its heart whose forked ends spit lightning, on a long bandaged, insulated hilt.',
@@ -2499,7 +2504,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = '041263841c';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = '7db6f50b1e';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -5704,7 +5709,7 @@ $('best').textContent = best === null ? '—' : formatScore(best);
 
 function show(next) {
   state = next;
-  if (next !== 'title' && next !== 'help') hideHome?.();
+  if (next !== 'title' && next !== 'help') hideHome();
   for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
 }
 

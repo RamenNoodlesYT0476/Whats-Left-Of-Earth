@@ -6,6 +6,12 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.5.9 · A logo and a home screen (2026-12-06)
+
+- The game has a logo: the Earth split down a crack, Elements on one half (a leaf and a flame), Technology on the other (circuits), in a broken ring. It sits in the corner of the lobby.
+- A home screen when the game opens: the title over a drifting panorama of what is left, overgrown ruins on one stretch and neon-wired towers on the next. Press any key to go in.
+- Click the logo, or press Backspace on the Play tab, to go back to the home screen.
+
 ### v0.5.8 · Detailed models, no more flicker (2026-12-06)
 
 - No more flickering on characters or maps: clothes, hats and armour no longer fight with what is under them, and walls that touch no longer shimmer.
@@ -140,7 +146,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 08:18 | 0.5.8 | this update | v0.5.8: Detailed models, no more flicker | FRAMEWORK.md, index.html |
+| 2026-12-06 08:21 | 0.5.9 | this update | v0.5.9: A logo and a home screen | FRAMEWORK.md, index.html, server.mjs |
+| 2026-12-06 08:18 | 0.5.8 | `4f0074e` | v0.5.8: Detailed models, no more flicker | FRAMEWORK.md, index.html |
 | 2026-12-06 08:15 | 0.5.7 | `92ed48e` | v0.5.7 follow-up: index.html | index.html |
 | 2026-12-06 08:10 | 0.5.7 | `9c89424` | v0.5.7 follow-up: index.html | index.html |
 | 2026-12-06 08:08 | 0.5.7 | `26ff486` | v0.5.7 follow-up: index.html | index.html |
