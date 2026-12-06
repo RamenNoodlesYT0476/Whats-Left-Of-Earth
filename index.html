@@ -2365,7 +2365,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = 'c3a6849c28';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = 'd3e383ac38';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -2757,6 +2757,285 @@ const unitBox = new THREE.BoxGeometry(1, 1, 1);
 const layered = (mat, n) => { mat.polygonOffset = true; mat.polygonOffsetFactor = -n; mat.polygonOffsetUnits = -n * 3; return mat; };
 function part(parent, mat, w, h, d, x, y, z) { const m = new THREE.Mesh(unitBox, mat); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
 const itemColor = (id, fallback = 'muted') => colorOf(ITEM[id]?.col ?? fallback);
+// ---- Detailed gear: the Cyber Blade, the Shapeshifter necklace, every implant and every element's hands ----
+const GXC = {};
+const GX = (k, f) => GXC[k] ??= f();   // shared geometry, built once
+function addM(parent, g, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) { const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); parent.add(m); return m; }
+const _up = new THREE.Vector3(0, 1, 0), _dv = new THREE.Vector3(), _va = new THREE.Vector3(), _vb = new THREE.Vector3();
+// A jagged arc of thin glowing segments; zap(a, b, jag) re-rolls it between two local points.
+function makeArc(parent, mat, n = 5, th = 0.012) {
+  const segs = [], pts = Array.from({ length: n + 1 }, () => new THREE.Vector3());
+  for (let i = 0; i < n; i++) segs.push(addM(parent, unitBox, mat));
+  return { zap(a, b, jag, on = true) {
+    for (let i = 0; i <= n; i++) { pts[i].lerpVectors(a, b, i / n); if (i && i < n) pts[i].add(_dv.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(jag)); }
+    segs.forEach((s, i) => { s.visible = on; if (!on) return; _dv.subVectors(pts[i + 1], pts[i]); const len = _dv.length() + th; s.position.lerpVectors(pts[i], pts[i + 1], 0.5); s.quaternion.setFromUnitVectors(_up, _dv.normalize()); s.scale.set(th, len, th); });
+  } };
+}
+const tube = (pts, r, seg = 12) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), seg, r, 5);
+
+// The Cyber Blade: a black blade coated in diamond and obsidian, a wide engraved gold crossguard with a jewel at its
+// heart whose ends fork open and spit lightning sideways, on a long bandaged, insulated hilt that narrows toward the hand.
+function buildCyberBlade(B) {
+  const gold = new THREE.MeshStandardMaterial({ color: '#d8a93e', metalness: 1, roughness: 0.24 });
+  const engr = new THREE.MeshStandardMaterial({ color: '#6e4e16', metalness: 0.9, roughness: 0.45 });
+  const obsidian = new THREE.MeshPhysicalMaterial({ color: '#040406', metalness: 0.5, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.02 });
+  const diamond = new THREE.MeshPhysicalMaterial({ color: '#e6efff', metalness: 0, roughness: 0.02, clearcoat: 1, transparent: true, opacity: 0.2, depthWrite: false });
+  const chip = new THREE.MeshPhysicalMaterial({ color: '#d6e6ff', metalness: 0.1, roughness: 0, clearcoat: 1, emissive: '#8aa6d6', emissiveIntensity: 0.25 });
+  const wrap = new THREE.MeshStandardMaterial({ color: '#d9cdb3', roughness: 1 });
+  const rubber = new THREE.MeshStandardMaterial({ color: '#141418', roughness: 0.75 });
+  const glow = glowMat(PCSS.CYBERBLADE, 2.5);   // the skin colour: jewel, edge glint, lightning
+  // hilt: an insulated rubber core under crossing bandage wraps, wide at the guard and narrowing toward the pommel
+  addM(B, GX('bl-core', () => new THREE.CylinderGeometry(0.029, 0.019, 0.38, 10)), rubber, 0, -0.08, 0);
+  for (let i = 0; i < 10; i++) {
+    const r = 0.0335 - i * 0.0012;
+    addM(B, GX('bl-wrap' + i, () => new THREE.CylinderGeometry(r, r - 0.0012, 0.03, 10)), wrap, 0, 0.085 - i * 0.032, 0, (i % 3 - 1) * 0.05, 0, (i % 2 ? 1 : -1) * 0.24);
+  }
+  addM(B, GX('bl-tail', () => new THREE.BoxGeometry(0.022, 0.13, 0.004)), wrap, 0.018, -0.33, 0.01, 0.1, 0, 0.25);   // a loose bandage end
+  addM(B, GX('bl-col1', () => new THREE.TorusGeometry(0.034, 0.008, 6, 14)), rubber, 0, 0.11, 0, Math.PI / 2);
+  addM(B, GX('bl-col2', () => new THREE.TorusGeometry(0.023, 0.007, 6, 12)), rubber, 0, -0.245, 0, Math.PI / 2);
+  addM(B, GX('bl-pom', () => new THREE.OctahedronGeometry(0.034)), gold, 0, -0.285, 0).scale.set(1, 1.3, 1);
+  addM(B, GX('bl-pomgem', () => new THREE.SphereGeometry(0.013, 8, 6)), glow, 0, -0.33, 0);
+  // the crossguard: wide gold, engraved on both faces, a ringed jewel at the centre
+  const cg = new THREE.Group(); cg.position.y = 0.145; B.add(cg);
+  addM(cg, GX('bl-hub', () => new THREE.BoxGeometry(0.13, 0.095, 0.075)), gold);
+  for (const s of [-1, 1]) {
+    addM(cg, GX('bl-arm', () => new THREE.BoxGeometry(0.17, 0.052, 0.058)), gold, s * 0.148, 0.004, 0, 0, 0, s * 0.06);
+    for (const f of [-1, 1]) {
+      for (let k = 0; k < 5; k++) addM(cg, GX('bl-dia', () => new THREE.BoxGeometry(0.014, 0.014, 0.006)), engr, s * (0.085 + k * 0.03), 0.004 + s * (0.085 + k * 0.03) * 0.06, f * 0.03, 0, 0, Math.PI / 4);
+      for (const e of [-1, 1]) addM(cg, GX('bl-trim', () => new THREE.BoxGeometry(0.16, 0.005, 0.006)), engr, s * 0.148, 0.004 + e * 0.021 + s * 0.148 * 0.06, f * 0.03, 0, 0, s * 0.06);
+      addM(cg, GX('bl-curl', () => new THREE.TorusGeometry(0.02, 0.0035, 4, 14, Math.PI * 1.5)), engr, s * 0.052, 0, f * 0.039, 0, 0, s > 0 ? 0 : Math.PI);
+    }
+    // the ends fork open; lightning leaps out of the gap
+    addM(cg, GX('bl-prong', () => new THREE.BoxGeometry(0.1, 0.022, 0.05)), gold, s * 0.262, 0.03, 0, 0, 0, s * 0.5);
+    addM(cg, GX('bl-prong', () => new THREE.BoxGeometry(0.1, 0.022, 0.05)), gold, s * 0.262, -0.022, 0, 0, 0, -s * 0.5);
+    addM(cg, GX('bl-emit', () => new THREE.BoxGeometry(0.016, 0.03, 0.034)), glow, s * 0.236, 0.004, 0);
+  }
+  const gems = [];
+  for (const f of [-1, 1]) {
+    addM(cg, GX('bl-bezel', () => new THREE.TorusGeometry(0.036, 0.008, 6, 18)), gold, 0, 0, f * 0.04);
+    gems[gems.length] = addM(cg, GX('bl-gem', () => new THREE.CylinderGeometry(0.031, 0.031, 0.012, 16)), glow, 0, 0, f * 0.04, Math.PI / 2);
+    addM(cg, GX('bl-facet', () => new THREE.ConeGeometry(0.03, 0.018, 8)), chip, 0, 0, f * 0.053, f * Math.PI / 2);
+  }
+  // the blade: obsidian black with a bevelled edge, sealed in a diamond coat, diamond chips at the base, a faint glint
+  const shape = new THREE.Shape([[-0.055, 0], [0.055, 0], [0.05, 0.92], [0.034, 1.12], [0, 1.3], [-0.034, 1.12], [-0.05, 0.92]].map(([x, y]) => new THREE.Vector2(x, y)));
+  const bg = GX('bl-blade', () => new THREE.ExtrudeGeometry(shape, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.011, bevelSegments: 1 }).translate(0, 0, -0.006));
+  addM(B, bg, obsidian, 0, 0.19, 0);
+  addM(B, bg, diamond, 0, 0.183, 0).scale.set(1.08, 1.012, 1.7);
+  addM(B, GX('bl-fuller', () => new THREE.BoxGeometry(0.014, 0.78, 0.031)), rubber, 0, 0.62, 0);
+  for (const f of [-1, 1]) for (let k = 0; k < 3; k++) addM(B, GX('bl-chip', () => new THREE.OctahedronGeometry(0.011)), chip, (k - 1) * 0.03, 0.235, f * 0.016);
+  for (const s of [-1, 1]) addM(B, GX('bl-glint', () => new THREE.BoxGeometry(0.004, 0.9, 0.007)), glow, s * 0.064, 0.64, 0, 0, 0, -s * 0.006);
+  const arcs = [-1, 1].flatMap(s => [makeArc(cg, glow, 5, 0.009), makeArc(cg, glow, 4, 0.007)].map(a => ({ a, s })));
+  const fx = t => {
+    for (const { a, s } of arcs) { const on = Math.random() < 0.7; _va.set(s * 0.245, 0.004, 0); _vb.set(s * (0.36 + Math.random() * 0.14), (Math.random() - 0.5) * 0.14, (Math.random() - 0.5) * 0.1); a.zap(_va, _vb, 0.06, on); }
+    for (const j of gems) j.scale.setScalar(1 + Math.sin(t * 5) * 0.06);
+  };
+  return { glow, jewel: gems[0], fx };
+}
+
+// The Shapeshifter: a pendant on a chain around the neck; its core keeps changing shape.
+function buildNecklace(g, col) {
+  const chain = new THREE.MeshStandardMaterial({ color: '#b9bcc6', metalness: 1, roughness: 0.3 });
+  const frame = new THREE.MeshStandardMaterial({ color: '#2a2b33', metalness: 0.85, roughness: 0.35 });
+  const core = glowMat(col, 2.2), glass = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0, transmission: 0.6, transparent: true, opacity: 0.35, depthWrite: false });
+  const link = GX('nk-link', () => new THREE.TorusGeometry(0.011, 0.003, 4, 8));
+  // the chain hangs from the back of the neck and dips to a point over the chest
+  const N = 22;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2, front = Math.max(0, -Math.cos(a));
+    const x = Math.sin(a) * (0.13 + front * 0.03), z = Math.cos(a) * 0.12 - front * 0.07, y = 1.47 - front * front * 0.12;
+    addM(g, link, chain, x, y, z, 0, a + (i % 2) * Math.PI / 2, 0);
+  }
+  const p = new THREE.Group(); p.position.set(0, 1.3, -0.2); g.add(p);
+  addM(p, GX('nk-bail', () => new THREE.TorusGeometry(0.014, 0.004, 4, 10)), chain, 0, 0.06, 0);
+  addM(p, GX('nk-frame', () => new THREE.TorusGeometry(0.045, 0.01, 6, 6)), frame, 0, 0, 0, 0, 0, Math.PI / 6);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; addM(p, GX('nk-node', () => new THREE.BoxGeometry(0.012, 0.012, 0.016)), core, Math.cos(a) * 0.045, Math.sin(a) * 0.045, 0, 0, 0, a); }
+  addM(p, GX('nk-glass', () => new THREE.SphereGeometry(0.038, 14, 10)), glass).scale.z = 0.55;
+  const shapes = [GX('nk-c0', () => new THREE.BoxGeometry(0.035, 0.035, 0.035)), GX('nk-c1', () => new THREE.TetrahedronGeometry(0.03)), GX('nk-c2', () => new THREE.OctahedronGeometry(0.028)), GX('nk-c3', () => new THREE.IcosahedronGeometry(0.026))];
+  const c = addM(p, shapes[0], core);
+  return t => { c.geometry = shapes[Math.floor(t * 0.8) % shapes.length]; c.rotation.set(t * 1.3, t * 2, 0); const k = 1 - Math.abs(Math.sin(t * 0.8 * Math.PI)) * 0.35; c.scale.setScalar(k); p.rotation.z = Math.sin(t * 1.7) * 0.06; };
+}
+
+// Implants, one look per tech power; elements get living hands. Everything here is rebuilt when the power changes.
+function buildGear(av, power) {
+  const G = av.gear, glow = av.mats.glow, metal = av.mats.metal, dark = av.mats.dark;
+  const fx = [], PI = Math.PI;
+  const chrome = new THREE.MeshStandardMaterial({ color: mix(PALETTE.foreground, PALETTE.muted, 0.25), metalness: 0.95, roughness: 0.18 });
+  const tint = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o });
+  const see = (c, op = 0.45) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.05, metalness: 0.1, transparent: true, opacity: op, depthWrite: false });
+  const arms = av.arms.map((a, i) => G.arm[i]), legs = G.leg, body = G.body, head = G.head;
+  const col = av.mats.glow.color;
+  const each = f => arms.forEach((A, i) => f(A, av.arms[i].s, i));
+  switch (power) {
+    case 'DEVASTATOR': {   // a spine implant: armoured vertebrae with glowing discs, clamped into the back and wired into the skull
+      const nodes = [];
+      for (let i = 0; i < 9; i++) {
+        const y = 0.86 + i * 0.07, w = 0.105 - i * 0.004;
+        part(body, chrome, w, 0.046, 0.044, 0, y, 0.182);
+        addM(body, GX('sp-fin', () => new THREE.ConeGeometry(0.022, 0.06, 4)), metal, 0, y + 0.006, 0.222, PI / 2 - 0.35, PI / 4, 0);
+        for (const s of [-1, 1]) part(body, metal, 0.064, 0.015, 0.022, s * 0.072, y - 0.004, 0.168).rotation.y = s * 0.45;
+        if (i < 8) nodes.push(addM(body, GX('sp-disc', () => new THREE.CylinderGeometry(0.024, 0.024, 0.02, 12)), glow, 0, y + 0.035, 0.184));
+      }
+      part(body, metal, 0.17, 0.07, 0.03, 0, 0.8, 0.165);
+      for (const s of [-1, 1]) addM(body, GX('sp-bolt', () => new THREE.CylinderGeometry(0.012, 0.012, 0.014, 6)), chrome, s * 0.058, 0.8, 0.186, PI / 2);
+      for (const s of [-1, 1]) addM(body, GX('sp-cable' + s, () => tube([[s * 0.02, 1.46, 0.19], [s * 0.05, 1.53, 0.2], [s * 0.06, 1.6, 0.15], [s * 0.05, 1.63, 0.1]], 0.011)), dark);
+      addM(body, GX('sp-port', () => new THREE.CylinderGeometry(0.035, 0.04, 0.03, 10)), chrome, 0, 1.62, 0.15, PI / 2 + 0.4);
+      addM(body, GX('sp-line', () => new THREE.BoxGeometry(0.01, 0.6, 0.008)), glow, 0, 1.14, 0.207);
+      fx.push(t => nodes.forEach((n, i) => n.scale.setScalar(1 + 0.45 * Math.max(0, Math.sin(t * 6 - i * 0.7)))));
+      break;
+    }
+    case 'BLITZ': case 'OVERCLOCK': {
+      if (power === 'BLITZ') for (const L of legs) {   // calf pistons and heel thrusters
+        for (const s of [-1, 1]) { addM(L, GX('bz-pis', () => new THREE.CylinderGeometry(0.018, 0.018, 0.3, 8)), chrome, s * 0.07, -0.55, 0.11); addM(L, GX('bz-sl', () => new THREE.CylinderGeometry(0.026, 0.026, 0.12, 8)), metal, s * 0.07, -0.46, 0.11); }
+        addM(L, GX('bz-ring', () => new THREE.TorusGeometry(0.105, 0.012, 6, 16)), glow, 0, -0.62, 0, PI / 2);
+        const th = addM(L, GX('bz-thr', () => new THREE.ConeGeometry(0.04, 0.1, 8, 1, true)), glow, 0, -0.78, 0.16, -PI / 2 - 0.4);
+        fx.push(t => th.scale.y = 0.8 + Math.random() * 0.5);
+      } else {   // heat-sink fins on the neck and a CPU in the chest
+        const fins = [];
+        for (let i = 0; i < 6; i++) fins.push(part(body, chrome, 0.2 - i * 0.012, 0.012, 0.06, 0, 1.5 + i * 0.026, 0.19));
+        part(body, metal, 0.16, 0.16, 0.03, 0, 1.22, -0.15); part(body, glow, 0.08, 0.08, 0.034, 0, 1.22, -0.151);
+        for (const s of [-1, 1]) { part(body, glow, 0.01, 0.14, 0.032, s * 0.1, 1.15, -0.15); part(body, glow, 0.06, 0.01, 0.032, s * 0.07, 1.08, -0.15); }
+        fx.push(t => fins.forEach((f, i) => f.material = (Math.floor(t * 8) % 6 === i) ? glow : chrome));
+      }
+      break;
+    }
+    case 'PHANTOM': {   // cloak emitters on the shoulders, a ghost lattice down the arms
+      const lat = see(col, 0.25);
+      each((A, s) => {
+        addM(A, GX('ph-disc', () => new THREE.CylinderGeometry(0.075, 0.075, 0.025, 14)), chrome, 0, 0.035, 0);
+        addM(A, GX('ph-ring', () => new THREE.TorusGeometry(0.06, 0.01, 6, 16)), glow, 0, 0.05, 0, PI / 2);
+        for (let k = 0; k < 4; k++) addM(A, GX('ph-hex', () => new THREE.CylinderGeometry(0.035, 0.035, 0.006, 6)), lat, s * 0.064, -0.34 - k * 0.07, 0, 0, 0, PI / 2);
+      });
+      fx.push(t => { lat.opacity = 0.15 + 0.2 * (0.5 + 0.5 * Math.sin(t * 3)); });
+      break;
+    }
+    case 'GORILLA': case 'TITAN': case 'AEGIS': {
+      if (power === 'GORILLA') each((A, s) => {   // hydraulic forearms and knuckle plates
+        part(A, chrome, 0.15, 0.2, 0.15, 0, -0.44, 0);
+        for (const z of [-1, 1]) { addM(A, GX('go-pis', () => new THREE.CylinderGeometry(0.016, 0.016, 0.22, 8)), metal, s * 0.08, -0.44, z * 0.05); addM(A, GX('go-cap', () => new THREE.CylinderGeometry(0.024, 0.024, 0.05, 8)), dark, s * 0.08, -0.36, z * 0.05); }
+        part(A, chrome, 0.16, 0.04, 0.05, 0, -0.69, -0.07); for (let k = 0; k < 3; k++) part(A, glow, 0.03, 0.02, 0.012, (k - 1) * 0.045, -0.69, -0.098);
+      });
+      if (power === 'TITAN') {   // bolted pauldrons and a chest reactor
+        each((A, s) => { part(A, chrome, 0.24, 0.1, 0.27, s * 0.01, 0.06, 0).rotation.z = s * 0.2; part(A, metal, 0.2, 0.05, 0.24, s * 0.03, 0.0, 0).rotation.z = s * 0.35; for (const z of [-1, 1]) addM(A, GX('ti-bolt', () => new THREE.SphereGeometry(0.014, 6, 4)), dark, s * 0.02, 0.12, z * 0.08); });
+        addM(body, GX('ti-core', () => new THREE.CylinderGeometry(0.07, 0.07, 0.04, 16)), glow, 0, 1.25, -0.16, PI / 2);
+        const r = addM(body, GX('ti-ring', () => new THREE.TorusGeometry(0.085, 0.016, 6, 18)), chrome, 0, 1.25, -0.165);
+        fx.push(t => r.rotation.z = t);
+      }
+      if (power === 'AEGIS') {   // a shield emitter on the left forearm, a crest on the chest
+        const A = arms[0];
+        part(A, chrome, 0.16, 0.24, 0.17, 0, -0.45, 0);
+        for (let k = 0; k < 3; k++) addM(A, GX('ae-plate', () => new THREE.CylinderGeometry(0.11, 0.11, 0.012, 16, 1, false, 0, PI)), metal, -0.09, -0.36 - k * 0.07, 0, 0, 0, PI / 2);
+        const em = addM(A, GX('ae-em', () => new THREE.SphereGeometry(0.03, 10, 8)), glow, -0.1, -0.45, 0);
+        part(body, chrome, 0.14, 0.12, 0.02, 0, 1.3, -0.145).rotation.z = PI / 4; part(body, glow, 0.05, 0.05, 0.024, 0, 1.3, -0.146).rotation.z = PI / 4;
+        fx.push(t => em.scale.setScalar(1 + Math.sin(t * 4) * 0.25));
+      }
+      break;
+    }
+    case 'CHAMELEON': {   // colour-shifting scale plates on the arms and a sensor ridge on the back
+      const sc = new THREE.MeshStandardMaterial({ color: col, metalness: 0.6, roughness: 0.25 });
+      each((A, s) => { for (let r = 0; r < 4; r++) for (let c = 0; c < 2; c++) part(A, sc, 0.05, 0.05, 0.012, (c - 0.5) * 0.055, -0.33 - r * 0.065 - c * 0.03, -0.072).rotation.z = PI / 4; });
+      for (let i = 0; i < 5; i++) part(body, sc, 0.04, 0.05, 0.04, 0, 1.0 + i * 0.09, 0.15).rotation.z = PI / 4;
+      fx.push(t => sc.color.setHSL((t * 0.08) % 1, 0.55, 0.5));
+      break;
+    }
+    case 'GRAPPLE': {   // a wrist launcher with a folded hook, and a cable spool on the hip
+      const A = arms[1];
+      addM(A, GX('gr-bar', () => new THREE.CylinderGeometry(0.03, 0.035, 0.22, 10)), chrome, 0.07, -0.48, -0.02);
+      addM(A, GX('gr-muz', () => new THREE.TorusGeometry(0.03, 0.008, 6, 12)), glow, 0.07, -0.59, -0.02, PI / 2);
+      for (let k = 0; k < 3; k++) addM(A, GX('gr-tine', () => new THREE.ConeGeometry(0.012, 0.06, 4)), metal, 0.07 + Math.cos(k * 2.1) * 0.02, -0.63, -0.02 + Math.sin(k * 2.1) * 0.02, PI, 0, 0);
+      const sp = addM(body, GX('gr-spool', () => new THREE.CylinderGeometry(0.07, 0.07, 0.06, 14)), metal, -0.25, 0.86, 0, 0, 0, PI / 2);
+      addM(body, GX('gr-coil', () => new THREE.TorusGeometry(0.06, 0.012, 6, 16)), dark, -0.25, 0.86, 0, 0, PI / 2);
+      fx.push(t => sp.rotation.x = t * 2);
+      break;
+    }
+    case 'SWARM': {   // a hive pod on the back with glowing bays, and three micro-drones circling the shoulders
+      addM(body, GX('sw-hive', () => new THREE.CylinderGeometry(0.13, 0.13, 0.08, 6)), metal, 0, 1.2, 0.2, PI / 2, 0, 0);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; addM(body, GX('sw-bay', () => new THREE.CylinderGeometry(0.026, 0.026, 0.012, 6)), glow, Math.cos(a) * 0.075, 1.2 + Math.sin(a) * 0.075, 0.243, PI / 2); }
+      const drones = [0, 1, 2].map(() => { const d = new THREE.Group(); body.add(d); part(d, chrome, 0.05, 0.02, 0.05, 0, 0, 0); part(d, glow, 0.02, 0.022, 0.02, 0, -0.004, 0); for (const s of [-1, 1]) part(d, dark, 0.07, 0.005, 0.012, 0, 0.014, 0).rotation.y = s * PI / 4; return d; });
+      fx.push(t => drones.forEach((d, i) => { const a = t * 1.6 + i * 2.1; d.position.set(Math.cos(a) * 0.45, 1.62 + Math.sin(t * 3 + i) * 0.06, Math.sin(a) * 0.3 + 0.1); d.rotation.y = -a; }));
+      break;
+    }
+    case 'NANITE': {   // glowing veins down both arms, a haze of nanites around the body
+      each((A, s) => { part(A, glow, 0.008, 0.28, 0.008, s * 0.062, -0.44, -0.02); part(A, glow, 0.008, 0.18, 0.008, s * 0.062, -0.4, 0.04).rotation.x = 0.3; part(A, glow, 0.008, 0.008, 0.08, s * 0.062, -0.58, 0); });
+      const specks = Array.from({ length: 14 }, () => part(body, glow, 0.018, 0.018, 0.018, 0, 1, 0));
+      fx.push(t => specks.forEach((k, i) => { const a = t * (0.8 + (i % 3) * 0.3) + i * 1.7; k.position.set(Math.cos(a) * (0.42 + (i % 4) * 0.05), 0.5 + ((t * 0.3 + i * 0.17) % 1.3), Math.sin(a) * (0.38 + (i % 3) * 0.05)); }));
+      break;
+    }
+    // ---------------- elements: the hands are alive with it ----------------
+    case 'FIRE': case 'MAGMA': each((A, s) => {
+      if (power === 'MAGMA') { const rock = tint(mix(PALETTE.background, '#000000', 0.35), { roughness: 1 }); const r = addM(A, GX('mg-rock', () => new THREE.DodecahedronGeometry(0.11)), rock, 0, -0.67, 0); r.scale.set(1, 0.95, 1.05); for (let k = 0; k < 5; k++) part(A, glow, 0.012, 0.1, 0.012, Math.cos(k * 1.3) * 0.1, -0.67 + (k - 2) * 0.02, Math.sin(k * 1.3) * 0.1).rotation.set(k, k * 2, 0.5); }
+      const fl = [0, 1, 2, 3, 4].map(k => addM(A, GX('fi-cone', () => new THREE.ConeGeometry(0.035, 0.17, 6)), glow, Math.cos(k * 1.26) * 0.06, -0.74, Math.sin(k * 1.26) * 0.06, PI + Math.cos(k * 1.26) * 0.4, 0, Math.sin(k * 1.26) * 0.4));
+      const em = [0, 1, 2].map(() => part(A, glow, 0.02, 0.02, 0.02, 0, -0.7, 0));
+      fx.push(t => { fl.forEach((f, k) => f.scale.set(1, 0.7 + 0.5 * Math.abs(Math.sin(t * 13 + k * 2.1)), 1)); em.forEach((e, k) => { const p = (t * 1.4 + k / 3) % 1; e.position.set(Math.sin(k * 2 + t) * 0.08, -0.7 + p * 0.3, Math.cos(k * 2) * 0.06); e.scale.setScalar(1 - p); }); });
+    }); break;
+    case 'WATER': case 'MUD': each((A, s) => {
+      const wm = power === 'MUD' ? tint(mix(PALETTE.orange, PALETTE.background, 0.6), { roughness: 0.4 }) : see(col, 0.55);
+      const ring = addM(A, GX('wa-ring', () => new THREE.TorusGeometry(0.13, 0.018, 8, 22)), wm, 0, -0.66, 0, PI / 2);
+      const drops = [0, 1, 2].map(k => addM(A, GX('wa-drop', () => new THREE.SphereGeometry(0.028, 8, 6)), wm, 0, -0.66, 0));
+      if (power === 'MUD') for (let k = 0; k < 4; k++) addM(A, GX('wa-glob', () => new THREE.SphereGeometry(0.045, 8, 6)), wm, Math.cos(k * 1.6) * 0.06, -0.62 - (k % 2) * 0.06, Math.sin(k * 1.6) * 0.07).scale.set(1, 0.7, 1);
+      fx.push(t => { ring.rotation.set(PI / 2 + Math.sin(t * 2) * 0.3, 0, t * 2); drops.forEach((d, k) => { const a = t * 3 + k * 2.1; if (power === 'MUD') d.position.set(Math.cos(k * 2) * 0.05, -0.7 - ((t * 0.7 + k / 3) % 1) * 0.25, Math.sin(k * 2) * 0.05); else d.position.set(Math.cos(a) * 0.13, -0.66 + Math.sin(a * 2) * 0.03, Math.sin(a) * 0.13); }); });
+    }); break;
+    case 'PLANT': each((A, s) => {
+      const vine = tint(mix(PALETTE.green, PALETTE.background, 0.35), { roughness: 0.8 }), leaf = tint(PALETTE.green, { roughness: 0.6, side: THREE.DoubleSide });
+      const pts = []; for (let k = 0; k <= 16; k++) { const a = k * 0.85; pts.push([Math.cos(a) * 0.085, -0.28 - k * 0.026, Math.sin(a) * 0.085]); }
+      addM(A, GX('pl-vine', () => tube(pts, 0.013, 40)), vine);
+      const leaves = [];
+      for (let k = 2; k < 16; k += 3) { const [x, y, z] = pts[k]; const l = addM(A, GX('pl-leaf', () => new THREE.SphereGeometry(0.045, 8, 4)), leaf, x * 1.25, y, z * 1.25, 0.4, Math.atan2(x, z), 0.6); l.scale.set(0.35, 0.12, 1); leaves.push(l); }
+      addM(A, GX('pl-bud', () => new THREE.DodecahedronGeometry(0.03)), glow, s * 0.05, -0.62, -0.07);
+      fx.push(t => leaves.forEach((l, k) => l.rotation.x = 0.4 + Math.sin(t * 2.5 + k) * 0.25));
+    }); break;
+    case 'SAND': case 'BLIZZARD': case 'GLASS': each((A, s) => {
+      const gm = power === 'SAND' ? tint(PALETTE.yellow, { roughness: 1 }) : power === 'GLASS' ? see(mix(PALETTE.cyan, PALETTE.foreground, 0.6), 0.5) : tint(mix(PALETTE.foreground, PALETTE.cyan, 0.15), { emissive: PALETTE.cyan, emissiveIntensity: 0.2 });
+      const g = power === 'SAND' ? GX('sa-grain', () => new THREE.BoxGeometry(0.022, 0.022, 0.022)) : power === 'GLASS' ? GX('gl-prism', () => new THREE.CylinderGeometry(0.02, 0.02, 0.1, 3)) : GX('bz-flake', () => new THREE.CylinderGeometry(0.03, 0.03, 0.004, 6));
+      const n = power === 'SAND' ? 14 : 7;
+      const bits = Array.from({ length: n }, () => addM(A, g, gm));
+      if (power !== 'SAND') addM(A, GX('ic-cr', () => new THREE.OctahedronGeometry(0.05)), power === 'GLASS' ? gm : glow, 0, -0.7, -0.05).scale.set(0.6, 1.4, 0.6);
+      fx.push(t => bits.forEach((b, k) => { const a = t * (power === 'SAND' ? 4 : 1.5) + k * (PI * 2 / n), r = 0.12 + (k % 3) * 0.025; b.position.set(Math.cos(a) * r, -0.6 - ((k * 0.13 + t * 0.4) % 0.25), Math.sin(a) * r); b.rotation.set(t + k, t * 2, 0); }));
+    }); break;
+    case 'ICE': each((A, s) => {
+      const ice = see(mix(PALETTE.cyan, PALETTE.foreground, 0.45), 0.7);
+      addM(A, GX('ic-cuff', () => new THREE.CylinderGeometry(0.085, 0.075, 0.1, 8)), ice, 0, -0.56, 0);
+      for (let k = 0; k < 5; k++) addM(A, GX('ic-sh', () => new THREE.OctahedronGeometry(0.035)), ice, (k - 2) * 0.03, -0.72, -0.06 + Math.abs(k - 2) * 0.01, 0.3, 0, (k - 2) * 0.2).scale.set(0.6, 1.8, 0.6);
+      for (let k = 0; k < 3; k++) addM(A, GX('ic-sh', () => new THREE.OctahedronGeometry(0.035)), ice, s * 0.07, -0.35 - k * 0.08, 0.02, 0, 0, -s * 0.9).scale.set(0.5, 1.6 - k * 0.3, 0.5);
+      const mist = addM(A, GX('ic-mist', () => new THREE.SphereGeometry(0.1, 10, 8)), see(PALETTE.foreground, 0.12), 0, -0.7, 0);
+      fx.push(t => mist.scale.setScalar(1 + Math.sin(t * 2) * 0.15));
+    }); break;
+    case 'QUAKE': each((A, s) => {
+      const rock = tint(mix(PALETTE.orange, PALETTE.muted, 0.6), { roughness: 1, flatShading: true });
+      for (let k = 0; k < 6; k++) addM(A, GX('qk-r' + (k % 2), () => k % 2 ? new THREE.DodecahedronGeometry(0.05) : new THREE.IcosahedronGeometry(0.045)), rock, Math.cos(k * 1.05) * 0.075, -0.4 - (k % 3) * 0.08, Math.sin(k * 1.05) * 0.075, k, k * 2, 0);
+      const peb = [0, 1, 2].map(k => addM(A, GX('qk-p', () => new THREE.DodecahedronGeometry(0.03)), rock));
+      for (let k = 0; k < 3; k++) part(A, glow, 0.08, 0.008, 0.008, 0, -0.62 - k * 0.03, -0.075).rotation.z = (k - 1) * 0.5;
+      fx.push(t => peb.forEach((p, k) => { const a = t * 1.2 + k * 2.1; p.position.set(Math.cos(a) * 0.17, -0.68 + Math.sin(t * 2 + k) * 0.04, Math.sin(a) * 0.17); p.rotation.set(t, t * 1.3, 0); }));
+    }); break;
+    case 'WIND': case 'STEAM': each((A, s) => {
+      const wm = see(power === 'STEAM' ? PALETTE.foreground : mix(PALETTE.cyan, PALETTE.foreground, 0.7), 0.35);
+      if (power === 'WIND') {
+        const rings = [0, 1, 2].map(k => addM(A, GX('wi-r' + k, () => new THREE.TorusGeometry(0.1 + k * 0.03, 0.006, 4, 24, PI * 1.4)), wm, 0, -0.62 - k * 0.04, 0, PI / 2));
+        fx.push(t => rings.forEach((r, k) => r.rotation.z = t * (6 + k * 2) * (k % 2 ? -1 : 1)));
+      } else {
+        const brass = new THREE.MeshStandardMaterial({ color: '#b5873a', metalness: 0.9, roughness: 0.35 });
+        addM(A, GX('st-cuff', () => new THREE.CylinderGeometry(0.08, 0.08, 0.08, 10)), brass, 0, -0.55, 0);
+        addM(A, GX('st-valve', () => new THREE.TorusGeometry(0.03, 0.008, 6, 10)), brass, s * 0.09, -0.55, 0, 0, PI / 2);
+        const puffs = [0, 1, 2, 3].map(() => addM(A, GX('st-puff', () => new THREE.SphereGeometry(0.05, 8, 6)), wm));
+        fx.push(t => puffs.forEach((p, k) => { const q = (t * 0.8 + k / 4) % 1; p.position.set(Math.sin(k * 2) * 0.05, -0.68 + q * 0.2, -0.04 + Math.cos(k) * 0.05); p.scale.setScalar(0.5 + q * 1.4); }));
+      }
+    }); break;
+    case 'LIGHTNING': case 'STORM': each((A, s) => {
+      const copper = new THREE.MeshStandardMaterial({ color: '#c2703d', metalness: 0.9, roughness: 0.3 });
+      for (let k = 0; k < 4; k++) addM(A, GX('li-coil', () => new THREE.TorusGeometry(0.075, 0.009, 5, 16)), copper, 0, -0.38 - k * 0.05, 0, PI / 2);
+      if (power === 'STORM') for (let k = 0; k < 3; k++) addM(A, GX('so-cloud', () => new THREE.SphereGeometry(0.07, 8, 6)), tint(mix(PALETTE.muted, PALETTE.background, 0.4), { roughness: 1 }), (k - 1) * 0.06, -0.86, 0).scale.set(1, 0.7, 1);
+      const arcs = [0, 1, 2].map(() => makeArc(A, glow, 4, 0.008));
+      fx.push(t => arcs.forEach((a, k) => { const ang = Math.random() * PI * 2; _va.set(0, power === 'STORM' ? -0.84 : -0.68, 0); _vb.set(Math.cos(ang) * 0.16, -0.72 - Math.random() * 0.12, Math.sin(ang) * 0.16); a.zap(_va, _vb, 0.05, Math.random() < 0.6); }));
+    }); break;
+    case 'STRING': each((A, s) => {
+      const thread = new THREE.MeshBasicMaterial({ color: col });
+      addM(A, GX('sr-spool', () => new THREE.CylinderGeometry(0.04, 0.04, 0.06, 10)), metal, s * 0.07, -0.5, 0, 0, 0, PI / 2);
+      const th = [0, 1, 2, 3].map(() => makeArc(A, thread, 3, 0.004));
+      fx.push(t => th.forEach((a, k) => { _va.set((k - 1.5) * 0.03, -0.72, -0.04); _vb.set((k - 1.5) * 0.06 + Math.sin(t * 2 + k) * 0.03, -1.05, -0.08 + Math.cos(t * 1.5 + k) * 0.04); a.zap(_va, _vb, 0.005); }));
+    }); break;
+  }
+  return fx;
+}
+
 function makeAvatar() {
   const g = new THREE.Group(), body = new THREE.Group();
   g.add(body);
@@ -2782,13 +3061,14 @@ function makeAvatar() {
     const orb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), mats.glow); orb.position.set(0, -0.75, -0.04); reach.add(orb);
     return { pivot, reach, sleeve, fore, fist, orb, s };
   });
-  const cyber = new THREE.Group(); body.add(cyber);   // implants show: a chrome arm, a spine of lights
-  part(cyber, mats.metal, 0.16, 0.36, 0.16, 0.31, 1.06, 0); part(cyber, mats.glow, 0.05, 0.4, 0.02, 0, 1.15, 0.14);
-  part(cyber, mats.metal, 0.2, 0.12, 0.2, 0.31, 1.42, 0);
+  const cyber = new THREE.Group(); body.add(cyber);   // implants (built per power by buildGear)
+  const gear = { body: cyber, head: new THREE.Group(), arm: arms.map(a => { const gr = new THREE.Group(); a.reach.add(gr); return gr; }), leg: legs.map(l => { const gr = new THREE.Group(); l.pivot.add(gr); return gr; }) };
+  head.add(gear.head);
   const blade = new THREE.Group();
-  part(blade, mats.metal, 0.05, 0.3, 0.05, 0, 0, 0);
-  const edge = part(blade, glowMat(PCSS.CYBERBLADE, 2.5), 0.04, 1.3, 0.12, 0, 0.78, 0);   // its own material: coloured by the blade's skin
+  const bladeKit = buildCyberBlade(blade);
+  const edge = bladeKit.jewel;   // its material colours the jewel, the edge glint and the lightning by the blade's skin
   blade.position.set(0, -0.68, -0.08); blade.rotation.x = -1.2; arms[1].reach.add(blade);
+  const necklace = new THREE.Group(); body.add(necklace);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 32), mats.team); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
   const shieldBubble = new THREE.Mesh(new THREE.SphereGeometry(1.1, 20, 14), new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.15, depthWrite: false })); shieldBubble.position.y = 0.95; g.add(shieldBubble);
   const ice = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), new THREE.MeshStandardMaterial({ color: mix(PALETTE.cyan, PALETTE.foreground, 0.5), transparent: true, opacity: 0.45 })); ice.position.y = 1; g.add(ice);
@@ -2796,7 +3076,7 @@ function makeAvatar() {
   shieldBubble.visible = ice.visible = disguise.visible = false;   // status looks: only while a fighter has them
   const slots = {};
   for (const k of ['hair', 'hat', 'acc', 'face', 'jacket', 'hoodie', 'cape']) { slots[k] = new THREE.Group(); (k === 'hair' || k === 'hat' || k === 'acc' || k === 'face' ? head : body).add(slots[k]); }
-  const av = { g, body, mats, hips, legs, torso, head, skull, eyes, visor, arms, cyber, blade, bladeEdge: edge, ring, shieldBubble, ice, disguise, slots, look: null, power: null, walk: 0, armStretch: 0, swing: 0, pet: null, capeMesh: null };
+  const av = { g, body, mats, hips, legs, torso, head, skull, eyes, visor, arms, cyber, gear, necklace, bladeFx: bladeKit.fx, fx: [], blade, bladeEdge: edge, ring, shieldBubble, ice, disguise, slots, look: null, power: null, walk: 0, armStretch: 0, swing: 0, pet: null, capeMesh: null };
   return av;
 }
 function clearGroup(gr) { while (gr.children.length) gr.remove(gr.children[0]); }
@@ -2947,12 +3227,16 @@ function powerAvatar(av, power, skin, weapon, wskin) {
   const pw = POWERS[power], col = powerColor(power, skin);
   av.mats.glow.color.copy(col); av.mats.glow.emissive.copy(col);
   const tech = pw.path === 'tech';
-  av.cyber.visible = tech;
   av.visor.visible = tech;
   for (const e of av.eyes) e.visible = !tech;
-  for (const a of av.arms) { a.orb.visible = !tech && weapon !== 'CYBERBLADE'; }
+  for (const a of av.arms) { a.orb.visible = !tech && weapon !== 'CYBERBLADE'; a.orb.scale.setScalar(0.55); }
+  // implants and living hands, then the dev weapon
+  for (const gr of [av.gear.body, av.gear.head, ...av.gear.arm, ...av.gear.leg, av.necklace]) clearGroup(gr);
+  av.fx = buildGear(av, power);
+  for (const gr of av.gear.arm) gr.visible = weapon !== 'CYBERBLADE' || tech || gr !== av.gear.arm[1];
   av.blade.visible = weapon === 'CYBERBLADE';
-  if (av.blade.visible) { const bc = powerColor('CYBERBLADE', wskin); av.bladeEdge.material.color.copy(bc); av.bladeEdge.material.emissive.copy(bc); }
+  if (av.blade.visible) { const bc = powerColor('CYBERBLADE', wskin); av.bladeEdge.material.color.copy(bc); av.bladeEdge.material.emissive.copy(bc); av.fx.push(av.bladeFx); }
+  if (weapon === 'SHAPESHIFTER') av.fx.push(buildNecklace(av.necklace, powerColor('SHAPESHIFTER', wskin)));
   const big = power === 'GORILLA' ? 1.7 : power === 'TITAN' ? 1.35 : 1;
   for (const a of av.arms) { a.fore.scale.set(0.12 * big, 0.32, 0.13 * big); a.fist.scale.set(0.137 * big, 0.135 * big, 0.143 * big); }   // never flush with the forearm
   av.torso.scale.x = power === 'TITAN' ? 0.56 : 0.46;
@@ -2981,6 +3265,7 @@ function poseAvatar(av, s, dt, t) {
     a.reach.scale.y = 1 + (aim ? av.armStretch * 6 : 0);
     a.pivot.rotation.z = a.s * (air ? 0.4 : 0.08);
   }
+  if (av.g.visible) for (const f of av.fx) f(t);
   if (av.capeMesh) av.capeMesh.rotation.x = 0.15 + Math.min(0.9, sp * 0.1) + Math.sin(t * 3) * 0.05;
   av.ring.visible = s.alive;
   if (av.pet) {
