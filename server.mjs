@@ -49,7 +49,8 @@ const BUILD_INFO = (() => {
     .map(m => ({ v: m[1], date: m[2], title: m[3].replace(/\\'/g, "'") }));
   const files = {};
   for (const [name, file] of Object.entries(CLIENT_FILES)) { try { files[name] = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 16); } catch {} }
-  return { build, v: patches[0]?.v ?? '', title: patches[0]?.title ?? '', patches, files };
+  // v and title go last: older copies of update-client.sh read the last "v" and "title" in this JSON
+  return { build, patches, files, v: patches[0]?.v ?? '', title: patches[0]?.title ?? '' };
 })();
 const BUILD_SLIM = { build: BUILD_INFO.build, v: BUILD_INFO.v, title: BUILD_INFO.title };   // what the lobby repeats; the full list is at /build.json
 const TICK = 1 / 60, SEND = 1 / 20;

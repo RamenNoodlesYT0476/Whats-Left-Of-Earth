@@ -152,7 +152,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 08:24 | 0.6.0 | this update | v0.6.0: Catch up on everything | FRAMEWORK.md, index.html, update-client.sh |
+| 2026-12-06 08:25 | 0.6.0 | this update | v0.6.0 follow-up: server.mjs, update-client.sh | server.mjs, update-client.sh |
+| 2026-12-06 08:24 | 0.6.0 | `97c3d1d` | v0.6.0: Catch up on everything | FRAMEWORK.md, index.html, update-client.sh |
 | 2026-12-06 08:22 | 0.5.9 | `9c92742` | v0.5.9 follow-up: index.html | index.html |
 | 2026-12-06 08:21 | 0.5.9 | `eb173a8` | v0.5.9: A logo and a home screen | FRAMEWORK.md, index.html, server.mjs |
 | 2026-12-06 08:18 | 0.5.8 | `4f0074e` | v0.5.8: Detailed models, no more flicker | FRAMEWORK.md, index.html |

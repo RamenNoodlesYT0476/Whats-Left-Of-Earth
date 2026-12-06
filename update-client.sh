@@ -78,7 +78,7 @@ for f in $files; do
 done
 rm -rf "$tmp"
 if [[ -z $failed && $(build_of index.html) == "$want" ]]; then
-  n=$(grep -oE '"v":"[0-9.]+"' <<<"$info" | tail -n +2 | grep -oE '[0-9.]+' | awk -v o="${oldver:-0}" 'function num(v,  a,i,n){n=split(v,a,".");x=0;for(i=1;i<=n;i++)x=x*1000+a[i];return x} num($0)>num(o){c++} END{print c+0}')
+  n=$(grep -oE '"patches":\[[^]]*\]' <<<"$info" | grep -oE '"v":"[0-9.]+"' | grep -oE '[0-9.]+' | awk -v o="${oldver:-0}" 'function num(v,  a,i,n){n=split(v,a,".");x=0;for(i=1;i<=n;i++)x=x*1000+a[i];return x} num($0)>num(o){c++} END{print c+0}')
   what=$([[ $n -gt 1 ]] && echo "$n updates (v${oldver} to v$ver)" || echo "v$ver: $title")
   echo "Updated to v$ver (build $want) from the $via:$behind. $what."
   notify-send "Whats Left of Earth" "$what ready. Press UPDATE in the game." 2>/dev/null || true
