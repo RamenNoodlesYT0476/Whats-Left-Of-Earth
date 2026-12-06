@@ -3236,7 +3236,7 @@ function drawMatch(dt) {
     body.s = ps;
     const r = body.r, av = body.av;
     const copy = ps.form === 2 ? V.roster.get(ps.copy) : null;
-    powerAvatar(av, copy ? (s.players.get(ps.copy)?.power ?? ps.power) : ps.power, (copy ?? r).kit?.skins?.[ps.power], r.kit?.weapon);
+    powerAvatar(av, copy ? (s.players.get(ps.copy)?.power ?? ps.power) : ps.power, (copy ?? r).kit?.skins?.[ps.power], r.kit?.weapon, r.kit?.skins?.[r.kit?.weapon]);
     if (copy) dressAvatar(av, copy.kit?.look ?? {}); else dressAvatar(av, r.kit?.look ?? {});
     const enemyView = isEnemy(r);
     const hidden = !ps.alive || (ps.invis && enemyView);
@@ -4223,14 +4223,25 @@ function abilityHtml(n) {
   const pw = POWERS[n], col = PCSS[n];
   return pw.abilities.map(ab => `<div class="abil" style="--pc:${col}"><div class="k ${ab.kind === 'passive' ? 'p' : ''}">${ab.key === 'P' ? 'PASS' : ab.key}</div><div><b>${esc(ab.name)}</b>${ab.ult ? ' <span class="tag">ULTIMATE</span>' : ''}${ab.kind !== 'passive' && !ab.ult ? ` <span class="dim">${ab.cd}s</span>` : ''}<br>${esc(ab.desc)}</div></div>`).join('');
 }
+// mastery and ability skins for a power or a developer weapon
+function progressHtml(n) {
+  const lvl = profile.mastery[n] ?? 0, next = MASTERY[lvl + 1], weapon = !!WEAPONS[n];
+  const mins = Math.floor((profile.play[n] ?? 0) / 60), done = questsDone(n);
+  const can = next && mins >= next.min && done >= next.quests && profile.chrome >= next.cost;
+  const skins = Object.entries(SKINS).filter(([, s]) => s.power === n);
+  const perks = weapon ? 'Each level unlocks skins for the weapon. Playtime counts whenever you carry it; its quests are under QUESTS.'
+    : 'Each level: +3% damage, 3% faster cooldowns, and unlocks skins. Online, the bonus counts up to the level your signed-in online playtime with this power has reached.';
+  return `<div class="ph" style="margin-top:12px">${weapon ? `${n} ` : ''}MASTERY ${lvl} / 5</div>
+      <div style="font-size:12.5px">${next ? `Next level: ${mins}/${next.min} min played · ${done}/${next.quests} quests · <span class="diamond"></span>${next.cost}<br><span class="dim">${perks}</span>` : 'Fully mastered.'}</div>
+      ${next ? `<button class="btn ${can ? 'primary' : ''}" data-act="upgrade" data-for="${n}" ${can ? '' : 'disabled'}>UPGRADE TO ${lvl + 1}</button>` : ''}
+      <div class="ph" style="margin-top:12px">${weapon ? 'WEAPON' : 'ABILITY'} SKIN</div>
+      <div class="chips"><button data-act="skin" data-for="${n}" data-skin="" class="${!profile.skins[n] ? 'on' : ''}">DEFAULT</button>${skins.map(([id, s]) => `<button data-act="skin" data-for="${n}" data-skin="${id}" class="${profile.skins[n] === id ? 'on' : ''}" style="border-color:${css(colorOf(s.color))}">${profile.owned.has(id) ? '' : s.mastery && lvl < s.mastery ? `🔒 M${s.mastery} ` : '🔒 '}${esc(s.name)}</button>`).join('')}</div>`;
+}
 function renderLoadout(el) {
   const list = names(LOBBY.path, devOn());
   if (!list.includes(LOBBY.sel)) LOBBY.sel = list[0];
-  const n = LOBBY.sel, pw = POWERS[n], col = PCSS[n], lvl = profile.mastery[n] ?? 0, next = MASTERY[lvl + 1];
-  const mins = Math.floor((profile.play[n] ?? 0) / 60), done = questsDone(n);
+  const n = LOBBY.sel, pw = POWERS[n], col = PCSS[n];
   const weak = POWER_NAMES.filter(m => POWERS[m].beats.includes(n) && (devOn() || !POWERS[m].dev));
-  const can = next && mins >= next.min && done >= next.quests && profile.chrome >= next.cost;
-  const skins = Object.entries(SKINS).filter(([, s]) => s.power === n);
   el.innerHTML = `<div class="ph">LOADOUT</div>
     <div class="box"><div class="row" style="justify-content:space-between"><span>DUEL / ARENA <b>${chip(profile.kit.main)}</b></span><span>SIEGE ELEMENT ${chip(profile.kit.earth)}</span><span>SIEGE IMPLANT ${chip(profile.kit.tech)}</span></div>
       <div class="dim" style="font-size:11px;margin-top:6px">In siege you fight with whichever of your two picks your side was given. Press K in a match to switch before a round.</div></div>
@@ -4242,14 +4253,10 @@ function renderLoadout(el) {
       ${abilityHtml(n)}
       <p style="font-size:12px">Strong against ${pw.beats.map(chip).join(', ') || 'nothing'} · weak to ${weak.map(chip).join(', ') || 'nothing'}${pw.zapsTech ? ' · fries every implant' : ''}</p>
       <div class="row"><button class="btn primary" data-act="setmain">USE IN DUEL / ARENA</button><button class="btn" data-act="setsiege">USE IN SIEGE AS ${pw.path === 'earth' ? 'ELEMENT' : 'IMPLANT'}</button></div>
-      <div class="ph" style="margin-top:12px">MASTERY ${lvl} / 5</div>
-      <div style="font-size:12.5px">${next ? `Next level: ${mins}/${next.min} min played · ${done}/${next.quests} quests · <span class="diamond"></span>${next.cost}<br><span class="dim">Each level: +3% damage, 3% faster cooldowns, and unlocks skins. Online, the bonus counts up to the level your signed-in online playtime with this power has reached.</span>` : 'Fully mastered.'}</div>
-      ${next ? `<button class="btn ${can ? 'primary' : ''}" data-act="upgrade" ${can ? '' : 'disabled'}>UPGRADE TO ${lvl + 1}</button>` : ''}
-      <div class="ph" style="margin-top:12px">ABILITY SKIN</div>
-      <div class="chips"><button data-act="skin" data-skin="" class="${!profile.skins[n] ? 'on' : ''}">DEFAULT</button>${skins.map(([id, s]) => `<button data-act="skin" data-skin="${id}" class="${profile.skins[n] === id ? 'on' : ''}" style="border-color:${css(colorOf(s.color))}">${profile.owned.has(id) ? '' : '🔒 '}${esc(s.name)}</button>`).join('')}</div>
+      ${progressHtml(n)}</div>
     </div>
     ${isDev() ? '' : '<!--'}<div class="box"><div class="row"><b>DEVELOPER MODE</b> <button class="btn small" data-act="dev">${profile.dev ? 'ON' : 'OFF'}</button> <span class="dim" style="font-size:11px">\` toggles · String, Devastation and the developer weapons. Your developer account unlocks them online too.</span></div>
-      ${profile.dev ? `<div class="row" style="margin-top:8px"><span class="dim">WEAPON (V)</span> ${[null, ...Object.keys(WEAPONS)].map(w => `<button class="btn small ${profile.kit.weapon === w ? 'primary' : ''}" data-act="weapon" data-weapon="${w ?? ''}">${w ?? 'NONE'}</button>`).join('')}</div>${profile.kit.weapon ? `<p style="font-size:12px">${esc(WEAPONS[profile.kit.weapon].desc)}</p>` : ''}` : ''}</div>${isDev() ? '' : '-->'}`;
+      ${profile.dev ? `<div class="row" style="margin-top:8px"><span class="dim">WEAPON (V)</span> ${[null, ...Object.keys(WEAPONS)].map(w => `<button class="btn small ${profile.kit.weapon === w ? 'primary' : ''}" data-act="weapon" data-weapon="${w ?? ''}">${w ?? 'NONE'}</button>`).join('')}</div>${profile.kit.weapon ? `<p style="font-size:12px">${esc(WEAPONS[profile.kit.weapon].desc)}</p>${progressHtml(profile.kit.weapon)}` : ''}` : ''}</div>${isDev() ? '' : '-->'}`;
 }
 function renderQuests(el) {
   const sub = LOBBY.questTab ?? 'contracts';
@@ -4278,7 +4285,7 @@ function renderQuests(el) {
       <p class="dim" style="font-size:11px">Per-mode records start counting from this update.</p>`;
     return;
   }
-  const order = [...new Set([profile.kit.main, profile.kit.earth, profile.kit.tech, ...names('earth', devOn()), ...names('tech', devOn())])];
+  const order = [...new Set([profile.kit.main, profile.kit.earth, profile.kit.tech, ...names('earth', devOn()), ...names('tech', devOn()), ...(devOn() ? WEAPON_NAMES : [])])];
   el.innerHTML = `<div class="ph">QUESTS</div>${chipsHtml}<p class="dim" style="font-size:12px;margin-top:0">Every power has five quests built around its own abilities. They pay Chrome and count toward that power's mastery.</p>` +
     order.map(n => { const qs = questsFor(n), st = questState(n); return `<div class="box" style="border-left-color:${PCSS[n]}"><b style="color:${PCSS[n]}">${n}</b> <span class="dim" style="font-size:11px">${questsDone(n)}/${QN} · mastery ${profile.mastery[n] ?? 0} · ${Math.floor((profile.play[n] ?? 0) / 60)} min</span>${qs.map((q, i) => `<div class="quest"><span class="${st[i] >= q.goal ? 'done' : ''}">${st[i] >= q.goal ? '✓ ' : ''}${esc(q.text)}</span> <span class="dim">${Math.min(st[i], q.goal)}/${q.goal} · <span class="diamond"></span>${q.reward}</span><div class="bar"><i style="width:${Math.min(1, st[i] / q.goal) * 100}%;background:${PCSS[n]}"></i></div></div>`).join('')}</div>`; }).join('');
 }
@@ -4304,7 +4311,7 @@ function itemButton(it, showCat = false) {
   return `<button class="item ${own ? 'owned' : ''} ${eq ? 'equipped' : ''} ${sale && !own ? 'sale' : ''}" data-act="buy" data-item="${it.id}">${swatch(it)}<b>${esc(it.name)}</b>${showCat ? `<small class="dim" style="display:block;letter-spacing:0.12em">${CAT_NAME[it.cat]}</small>` : ''}<small>${eq ? 'EQUIPPED' : own ? 'OWNED · equip' : itemLocked(it) ? `MASTERY ${it.mastery} ${it.power}` : sale ? `<s class="dim">${it.price}</s> <span class="diamond"></span>${p}` : `<span class="diamond"></span>${p}`}</small></button>`;
 }
 function renderShop(el) {
-  const items = ITEMS.filter(i => i.cat === LOBBY.shopCat && i.price > 0);
+  const items = ITEMS.filter(i => i.cat === LOBBY.shopCat && i.price > 0 && (!devThing(i.power) || isDev()));
   el.innerHTML = `<div class="ph">SHOP · <span class="diamond"></span>${profile.chrome.toLocaleString()}</div>
     <div class="chips">${SHOP_CATS.filter(([c]) => ITEMS.some(i => i.cat === c && i.price > 0)).map(([c, l]) => `<button data-act="shopcat" data-cat="${c}" class="${LOBBY.shopCat === c ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="box featured"><div class="row" style="justify-content:space-between"><b style="color:${PALETTE.yellow};letter-spacing:0.14em">TODAY'S MARKET · ${Math.round(FEATURE_OFF * 100)}% OFF</b><span class="dim" style="font-size:11px">new stock in ${hhmm(msUntilMidnight())}</span></div>
@@ -4370,13 +4377,13 @@ function act(el) {
     case 'setmain': profile.kit.main = LOBBY.sel; syncKit(); toast(`${LOBBY.sel} for duels and the arena`); break;
     case 'setsiege': profile.kit[POWERS[LOBBY.sel].path] = LOBBY.sel; syncKit(); toast(`${LOBBY.sel} for siege`); break;
     case 'upgrade': {
-      const n = LOBBY.sel, lvl = profile.mastery[n] ?? 0, next = MASTERY[lvl + 1];
+      const n = el.dataset.for || LOBBY.sel, lvl = profile.mastery[n] ?? 0, next = MASTERY[lvl + 1];
       const ready = next && Math.floor((profile.play[n] ?? 0) / 60) >= next.min && questsDone(n) >= next.quests;
       if (ready && profile.chrome >= next.cost) { profile.chrome -= next.cost; profile.mastery[n] = lvl + 1; syncKit(); sound(523, 0.3, 'triangle', 1046, 0.1); toast(`${n} reached mastery ${lvl + 1}`); }
       break;
     }
     case 'skin': {
-      const id = el.dataset.skin, n = LOBBY.sel;
+      const id = el.dataset.skin, n = el.dataset.for || LOBBY.sel;
       if (!id) { delete profile.skins[n]; syncKit(); break; }
       if (profile.owned.has(id)) { profile.skins[n] = id; syncKit(); }
       else { LOBBY.shopCat = 'skin'; setTab('shop'); return; }
@@ -4529,7 +4536,7 @@ function refreshShowroom() {
   if (!showAv) return;
   const k = myKit();
   dressAvatar(showAv, k.look);
-  powerAvatar(showAv, k.main, k.skins[k.main], k.weapon);
+  powerAvatar(showAv, k.main, k.skins[k.main], k.weapon, k.skins[k.weapon]);
   showAv.mats.team.color.set(PALETTE.accent);
 }
 
