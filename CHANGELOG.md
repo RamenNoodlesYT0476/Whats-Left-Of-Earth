@@ -103,7 +103,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 07:09 | 0.5.3 | this update | v0.5.3 follow-up: index.html | index.html |
+| 2026-12-06 07:13 | 0.5.3 | this update | v0.5.3 follow-up: index.html | index.html |
+| 2026-12-06 07:09 | 0.5.3 | `d2a471e` | v0.5.3 follow-up: index.html | index.html |
 | 2026-12-06 07:08 | 0.5.3 | `395d339` | v0.5.3 follow-up: index.html | index.html |
 | 2026-12-06 07:05 | 0.5.3 | `bd9d2a9` | v0.5.3 follow-up: index.html | index.html |
 | 2026-12-06 07:04 | 0.5.3 | `498b452` | v0.5.3: Developer progression | index.html |

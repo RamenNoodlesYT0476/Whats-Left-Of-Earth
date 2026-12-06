@@ -3295,7 +3295,7 @@ function spawnGhost(av) {
   av.body.updateWorldMatrix(true, true);
   const g = av.body.clone();
   av.body.matrixWorld.decompose(g.position, g.quaternion, g.scale);
-  const mat = new THREE.MeshBasicMaterial({ color: av.color ?? C(PALETTE.red), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending });
+  const mat = new THREE.MeshBasicMaterial({ color: av.color ?? C(PALETTE.red), transparent: true, opacity: 0, depthWrite: false });
   g.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = false; o.receiveShadow = false; } });
   scene.add(g);
   V.ghosts.push({ g, mat, life: GHOST_LIFE });
@@ -3304,7 +3304,9 @@ function stepGhosts(dt) {
   V.ghosts = V.ghosts.filter(h => {
     h.life -= dt;
     if (h.life <= 0) { scene.remove(h.g); h.mat.dispose(); return false; }
-    h.mat.opacity = 0.5 * (h.life / GHOST_LIFE);
+    // close to the camera they fade away, so your own trail never blinds you when running forward
+    const near = clamp((camera.position.distanceTo(h.g.position) - 1.5) / 2, 0, 1);
+    h.mat.opacity = 0.42 * (h.life / GHOST_LIFE) * near;
     return true;
   });
 }
