@@ -2923,7 +2923,7 @@ function fxMat(color) { const k = css(color); return fxMats[k] ??= glowMat(color
 ACTIONS.kit = ['KeyK'];
 let cfg = { online: false, mode: 'siege' };       // the match being played (or about to be)
 let local = null, meLocal = null;
-const V = {
+const V = { ghosts: [],
   mode: 'siege', you: 0, roster: new Map(), snap: null, snaps: [], bodies: new Map(), proj: new Map(), walls: new Map(), zones: new Map(), turrets: new Map(), traps: new Map(),
   beams: [], rings: [], room: null, cat: { A: 'earth', B: 'tech' }, started: 0, spectate: 0, lastHit: 0, hurt: 0, ended: false, earned: [], kills: 0, rewardLog: [],
 };
@@ -3156,6 +3156,7 @@ function reset() {
 }
 const statOf = p => ({ id: p.id, name: p.name, team: p.team, kills: p.kills, deaths: p.deaths, score: p.score, dmg: Math.round(p.dmgDone ?? 0), power: p.power, bot: !!p.bot });
 function clearMatchView() {
+  for (const h of V.ghosts) { scene.remove(h.g); h.mat.dispose(); } V.ghosts = [];
   V.limitFog = 0; V.fogShown = 0; $('limitveil').style.opacity = 0; renderer.domElement.style.filter = '';   // no Limit haze left in the lobby
   for (const [, b] of V.bodies) { removeAvatar(b.av); b.tag.remove(); }
   V.bodies.clear();
@@ -3263,6 +3264,12 @@ function drawMatch(dt) {
     av.ice.visible = ps.freeze && ps.alive;
     poseAvatar(av, { ...ps, size: ps.size }, dt, t);
     if (ps.invis && !enemyView) av.body.traverse(o => { if (o.material && o.material.transparent !== undefined) o.material.opacity = 0.35; });
+    // The Limit: moving leaves afterimages behind, about one per 0.7 m
+    if (ps.limit && ps.alive && !hidden) {
+      const moved = Math.hypot(ps.x - (body.gx ?? ps.x), ps.z - (body.gz ?? ps.z));
+      if (body.gx == null || moved > 5) { body.gx = ps.x; body.gz = ps.z; }
+      else if (moved > 0.7) { body.gx = ps.x; body.gz = ps.z; spawnGhost(av); }
+    } else body.gx = null;
     // status particles
     if (ps.alive) {
       if (ps.burn && Math.random() < dt * 25) emit(ps.x + rnd() * 0.5, ps.y + 0.4 + Math.random() * 1.2, ps.z + rnd() * 0.5, PALETTE.orange, 0, 1.6, 0, 0.5);
@@ -3279,6 +3286,27 @@ function drawMatch(dt) {
   drawEntities(s, dt, k, a, b);
   drawObjective(s, t);
   stepRings(dt);
+  stepGhosts(dt);
+}
+// afterimages: a frozen copy of a fighter's pose in one glowing colour, fading out
+const GHOST_LIFE = 0.45;
+function spawnGhost(av) {
+  if (V.ghosts.length >= 30) { const old = V.ghosts.shift(); scene.remove(old.g); old.mat.dispose(); }
+  av.body.updateWorldMatrix(true, true);
+  const g = av.body.clone();
+  av.body.matrixWorld.decompose(g.position, g.quaternion, g.scale);
+  const mat = new THREE.MeshBasicMaterial({ color: av.color ?? C(PALETTE.red), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending });
+  g.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = false; o.receiveShadow = false; } });
+  scene.add(g);
+  V.ghosts.push({ g, mat, life: GHOST_LIFE });
+}
+function stepGhosts(dt) {
+  V.ghosts = V.ghosts.filter(h => {
+    h.life -= dt;
+    if (h.life <= 0) { scene.remove(h.g); h.mat.dispose(); return false; }
+    h.mat.opacity = 0.5 * (h.life / GHOST_LIFE);
+    return true;
+  });
 }
 const _v = new THREE.Vector3();
 function placeTag(body, ps, r, enemyView) {
