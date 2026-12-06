@@ -2365,7 +2365,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = 'd3e383ac38';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = '1da68ddff6';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -2776,8 +2776,8 @@ const tube = (pts, r, seg = 12) => new THREE.TubeGeometry(new THREE.CatmullRomCu
 // The Cyber Blade: a black blade coated in diamond and obsidian, a wide engraved gold crossguard with a jewel at its
 // heart whose ends fork open and spit lightning sideways, on a long bandaged, insulated hilt that narrows toward the hand.
 function buildCyberBlade(B) {
-  const gold = new THREE.MeshStandardMaterial({ color: '#d8a93e', metalness: 1, roughness: 0.24 });
-  const engr = new THREE.MeshStandardMaterial({ color: '#6e4e16', metalness: 0.9, roughness: 0.45 });
+  const gold = new THREE.MeshStandardMaterial({ color: '#e3b04a', metalness: 0.55, roughness: 0.28, emissive: '#3d2800' });
+  const engr = new THREE.MeshStandardMaterial({ color: '#7a5418', metalness: 0.5, roughness: 0.5, emissive: '#1c1000' });
   const obsidian = new THREE.MeshPhysicalMaterial({ color: '#040406', metalness: 0.5, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.02 });
   const diamond = new THREE.MeshPhysicalMaterial({ color: '#e6efff', metalness: 0, roughness: 0.02, clearcoat: 1, transparent: true, opacity: 0.2, depthWrite: false });
   const chip = new THREE.MeshPhysicalMaterial({ color: '#d6e6ff', metalness: 0.1, roughness: 0, clearcoat: 1, emissive: '#8aa6d6', emissiveIntensity: 0.25 });
@@ -2834,7 +2834,7 @@ function buildCyberBlade(B) {
 
 // The Shapeshifter: a pendant on a chain around the neck; its core keeps changing shape.
 function buildNecklace(g, col) {
-  const chain = new THREE.MeshStandardMaterial({ color: '#b9bcc6', metalness: 1, roughness: 0.3 });
+  const chain = new THREE.MeshStandardMaterial({ color: '#c9ccd6', metalness: 0.6, roughness: 0.3 });
   const frame = new THREE.MeshStandardMaterial({ color: '#2a2b33', metalness: 0.85, roughness: 0.35 });
   const core = glowMat(col, 2.2), glass = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0, transmission: 0.6, transparent: true, opacity: 0.35, depthWrite: false });
   const link = GX('nk-link', () => new THREE.TorusGeometry(0.011, 0.003, 4, 8));
@@ -2859,7 +2859,7 @@ function buildNecklace(g, col) {
 function buildGear(av, power) {
   const G = av.gear, glow = av.mats.glow, metal = av.mats.metal, dark = av.mats.dark;
   const fx = [], PI = Math.PI;
-  const chrome = new THREE.MeshStandardMaterial({ color: mix(PALETTE.foreground, PALETTE.muted, 0.25), metalness: 0.95, roughness: 0.18 });
+  const chrome = new THREE.MeshStandardMaterial({ color: mix(PALETTE.foreground, PALETTE.muted, 0.25), metalness: 0.6, roughness: 0.25 });
   const tint = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o });
   const see = (c, op = 0.45) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.05, metalness: 0.1, transparent: true, opacity: op, depthWrite: false });
   const arms = av.arms.map((a, i) => G.arm[i]), legs = G.leg, body = G.body, head = G.head;
@@ -3012,7 +3012,7 @@ function buildGear(av, power) {
         const rings = [0, 1, 2].map(k => addM(A, GX('wi-r' + k, () => new THREE.TorusGeometry(0.1 + k * 0.03, 0.006, 4, 24, PI * 1.4)), wm, 0, -0.62 - k * 0.04, 0, PI / 2));
         fx.push(t => rings.forEach((r, k) => r.rotation.z = t * (6 + k * 2) * (k % 2 ? -1 : 1)));
       } else {
-        const brass = new THREE.MeshStandardMaterial({ color: '#b5873a', metalness: 0.9, roughness: 0.35 });
+        const brass = new THREE.MeshStandardMaterial({ color: '#c4964a', metalness: 0.55, roughness: 0.35 });
         addM(A, GX('st-cuff', () => new THREE.CylinderGeometry(0.08, 0.08, 0.08, 10)), brass, 0, -0.55, 0);
         addM(A, GX('st-valve', () => new THREE.TorusGeometry(0.03, 0.008, 6, 10)), brass, s * 0.09, -0.55, 0, 0, PI / 2);
         const puffs = [0, 1, 2, 3].map(() => addM(A, GX('st-puff', () => new THREE.SphereGeometry(0.05, 8, 6)), wm));
@@ -3020,7 +3020,7 @@ function buildGear(av, power) {
       }
     }); break;
     case 'LIGHTNING': case 'STORM': each((A, s) => {
-      const copper = new THREE.MeshStandardMaterial({ color: '#c2703d', metalness: 0.9, roughness: 0.3 });
+      const copper = new THREE.MeshStandardMaterial({ color: '#cf7c45', metalness: 0.55, roughness: 0.3 });
       for (let k = 0; k < 4; k++) addM(A, GX('li-coil', () => new THREE.TorusGeometry(0.075, 0.009, 5, 16)), copper, 0, -0.38 - k * 0.05, 0, PI / 2);
       if (power === 'STORM') for (let k = 0; k < 3; k++) addM(A, GX('so-cloud', () => new THREE.SphereGeometry(0.07, 8, 6)), tint(mix(PALETTE.muted, PALETTE.background, 0.4), { roughness: 1 }), (k - 1) * 0.06, -0.86, 0).scale.set(1, 0.7, 1);
       const arcs = [0, 1, 2].map(() => makeArc(A, glow, 4, 0.008));
