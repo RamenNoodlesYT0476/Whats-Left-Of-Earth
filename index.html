@@ -759,6 +759,8 @@ const SIM = (() => {
     pw.slotOf = Object.fromEntries(pw.abilities.map((a, i) => [a.key, i]));
   }
   const KEYS = ['LMB', 'RMB', 'E', 'R'];
+  // hits and KOs name what did them: a power's ability (0 and up), a developer weapon (-2 and down), or nothing (-1)
+  const weaponCode = (ab, src) => ab?.weapon && src?.kit?.weapon ? -2 - Object.keys(WEAPONS).indexOf(src.kit.weapon) : -1;
   const names = (path, dev = false) => POWER_NAMES.filter(n => POWERS[n].path === path && (dev || !POWERS[n].dev));
   const counter = (a, b) => POWERS[a]?.beats.includes(b);
 
@@ -992,7 +994,7 @@ const SIM = (() => {
     };
     for (const n of POWER_NAMES) { const v = Math.round(Number(kit.mastery?.[n]) || 0); if (v > 0) out.mastery[n] = clamp(v, 0, 5); }
     for (const k of LOOK_KEYS) { const v = kit.look?.[k]; if (typeof v === 'string' && /^[\w-]{1,24}$/.test(v)) out.look[k] = v; }
-    for (const n of POWER_NAMES) { const v = kit.skins?.[n]; if (typeof v === 'string' && /^[\w-]{1,24}$/.test(v)) out.skins[n] = v; }
+    for (const n of [...POWER_NAMES, ...Object.keys(WEAPONS)]) { const v = kit.skins?.[n]; if (typeof v === 'string' && /^[\w-]{1,24}$/.test(v)) out.skins[n] = v; }
     return out;
   }
   function randomKit(rand = Math.random) {
@@ -1205,7 +1207,7 @@ const SIM = (() => {
       if (src && src !== t) { t.lastBy = src; src.dmgDone = (src.dmgDone ?? 0) + d; if (!ab?.ult) src.ult = Math.min(100, src.ult + d * 0.45); }
       if (t.form) { t.form = 0; t.copy = 0; this.emit('shift', t.id, 0); }
       t.invis = 0;
-      this.emit('hit', t.id, src?.id ?? 0, Math.round(dmg * mul), ab && !ab.weapon ? (POWER_NAMES.indexOf(src?.power) * 4 + ab.slot) : -1, Math.round(t.x * 10) / 10, Math.round((t.y + 1.2) * 10) / 10, Math.round(t.z * 10) / 10);
+      this.emit('hit', t.id, src?.id ?? 0, Math.round(dmg * mul), ab && !ab.weapon ? (POWER_NAMES.indexOf(src?.power) * 4 + ab.slot) : weaponCode(ab, src), Math.round(t.x * 10) / 10, Math.round((t.y + 1.2) * 10) / 10, Math.round(t.z * 10) / 10);
       if (t.hp <= 0) this.ko(t, src, ab);
       return d;
     }
@@ -1270,7 +1272,7 @@ const SIM = (() => {
         if (POWERS[killer.power].passive.killReset) killer.charges = POWERS[killer.power].abilities.find(a => a.charges)?.charges ?? 0;
         if ([3, 5, 8, 12].includes(killer.streak)) this.emit('streak', killer.id, killer.streak);
       }
-      this.emit('ko', t.id, killer?.id ?? 0, killer && ab && !ab.weapon ? POWER_NAMES.indexOf(killer.power) * 4 + ab.slot : -1, Math.round(t.x * 10) / 10, Math.round(t.y * 10) / 10, Math.round(t.z * 10) / 10);
+      this.emit('ko', t.id, killer?.id ?? 0, killer && ab && !ab.weapon ? POWER_NAMES.indexOf(killer.power) * 4 + ab.slot : weaponCode(ab, killer), Math.round(t.x * 10) / 10, Math.round(t.y * 10) / 10, Math.round(t.z * 10) / 10);
       t.resp = this.mode === 'ffa' ? this.cfg.respawn : 0;
       t.vx = t.vz = 0;
       if (this.mode !== 'ffa') this.checkElimination();
@@ -1984,10 +1986,22 @@ const colorOf = spec => Array.isArray(spec) ? mix(PALETTE[spec[0]], PALETTE[spec
 const SKIN_ALT = { orange: 'blue', blue: 'orange', green: 'magenta', magenta: 'green', yellow: 'cyan', cyan: 'yellow', red: 'cyan', accent: 'red', foreground: 'yellow', muted: 'accent', background: 'magenta' };
 const SKIN_NAME = { blue: 'Tidewrought', orange: 'Emberwrought', magenta: 'Voidwrought', green: 'Verdant', cyan: 'Frostwrought', yellow: 'Gilded', red: 'Bloodwrought', accent: 'Signal' };
 const SKINS = {};
-for (const n of POWER_NAMES) {
-  const base = POWERS[n].color, key = Array.isArray(base) ? base[0] : base, alt = SKIN_ALT[key] ?? 'magenta';
+const WEAPON_NAMES = Object.keys(WEAPONS);
+const devThing = n => !!(POWERS[n]?.dev || WEAPONS[n]);          // only developer accounts can use these
+for (const n of [...POWER_NAMES, ...WEAPON_NAMES]) {
+  const base = (POWERS[n] ?? WEAPONS[n]).color, key = Array.isArray(base) ? base[0] : base, alt = SKIN_ALT[key] ?? 'magenta';
   SKINS[`${n}-alt`] = { power: n, name: `${SKIN_NAME[alt]} ${n}`, color: Array.isArray(base) ? [alt, base[1], base[2]] : alt, price: 450 };
   SKINS[`${n}-chrome`] = { power: n, name: `Chrome ${n}`, color: ['foreground', 'muted', 0.25], price: 900, mastery: 3 };
+}
+// signature skins for the developer powers and weapons: one mid-way, one for full mastery
+for (const [n, mid, midCol, top, topCol] of [
+  ['STRING', 'Gossamer', ['yellow', 'foreground', 0.5], 'Red Thread', ['red', 'accent', 0.3]],
+  ['DEVASTATION', 'Paradox', ['cyan', 'magenta', 0.4], 'Zero Hour', ['foreground', 'red', 0.15]],
+  ['CYBERBLADE', 'Unwired', ['orange', 'yellow', 0.4], "Vael's Edge", ['red', 'orange', 0.3]],
+  ['SHAPESHIFTER', 'Mirage', ['blue', 'cyan', 0.5], 'Mirrorglass', ['foreground', 'cyan', 0.4]],
+]) {
+  SKINS[`${n}-sig2`] = { power: n, name: `${mid} ${n}`, color: midCol, price: 700, mastery: 2 };
+  SKINS[`${n}-sig5`] = { power: n, name: `${top} ${n}`, color: topCol, price: 1500, mastery: 5 };
 }
 const powerColor = (name, skin) => colorOf((skin && SKINS[skin]?.power === name ? SKINS[skin].color : null) ?? (POWERS[name] ?? WEAPONS[name])?.color ?? 'foreground');
 const PCSS = Object.fromEntries([...POWER_NAMES, ...Object.keys(WEAPONS)].map(n => [n, css(powerColor(n))]));
@@ -2044,7 +2058,24 @@ const SKIN_TONES = [['orange', 'foreground', 0.62], ['orange', 'foreground', 0.4
 // Each power has three quests about its own abilities. Mastery levels need playtime with the power,
 // finished quests, and Chrome; every level is +3% damage and 3% faster cooldowns.
 const MASTERY = SIM.MASTERY;
+const WEAPON_QUESTS = {
+  CYBERBLADE: [
+    { text: 'Land 60 Cyber Blade slashes', goal: 60, kind: 'hit', slot: 0, reward: 120 },
+    { text: 'Deal 1500 damage with the Cyber Blade', goal: 1500, kind: 'dmg', slot: 0, reward: 180 },
+    { text: 'Score 10 KOs with the Cyber Blade', goal: 10, kind: 'wko', reward: 200 },
+    { text: 'Land 250 Cyber Blade slashes', goal: 250, kind: 'hit', slot: 0, reward: 180 },
+    { text: 'Score 30 KOs with the Cyber Blade', goal: 30, kind: 'wko', reward: 250 },
+  ],
+  SHAPESHIFTER: [
+    { text: 'Disguise yourself as an object 30 times', goal: 30, kind: 'shift', slot: 1, reward: 120 },
+    { text: 'Copy a rival 20 times', goal: 20, kind: 'shift', slot: 2, reward: 160 },
+    { text: 'Score 10 KOs carrying the Shapeshifter', goal: 10, kind: 'ko', reward: 200 },
+    { text: 'Disguise yourself as an object 120 times', goal: 120, kind: 'shift', slot: 1, reward: 180 },
+    { text: 'Score 30 KOs carrying the Shapeshifter', goal: 30, kind: 'ko', reward: 250 },
+  ],
+};
 function questsFor(n) {
+  if (WEAPON_QUESTS[n]) return WEAPON_QUESTS[n];
   const ab = POWERS[n].abilities;
   const other = ab.find((a, i) => i > 0 && a.kind !== 'passive' && !a.ult) ?? ab[1];
   const ult = ab.find(a => a.ult);
@@ -2646,7 +2677,7 @@ function makeAvatar() {
   part(cyber, mats.metal, 0.2, 0.12, 0.2, 0.31, 1.42, 0);
   const blade = new THREE.Group();
   part(blade, mats.metal, 0.05, 0.3, 0.05, 0, 0, 0);
-  const edge = part(blade, glowMat(PCSS.CYBERBLADE, 2.5), 0.04, 1.3, 0.12, 0, 0.78, 0);
+  const edge = part(blade, glowMat(PCSS.CYBERBLADE, 2.5), 0.04, 1.3, 0.12, 0, 0.78, 0);   // its own material: coloured by the blade's skin
   blade.position.set(0, -0.68, -0.08); blade.rotation.x = -1.2; arms[1].reach.add(blade);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 32), mats.team); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
   const shieldBubble = new THREE.Mesh(new THREE.SphereGeometry(1.1, 20, 14), new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.15, depthWrite: false })); shieldBubble.position.y = 0.95; g.add(shieldBubble);
@@ -2655,7 +2686,7 @@ function makeAvatar() {
   shieldBubble.visible = ice.visible = disguise.visible = false;   // status looks: only while a fighter has them
   const slots = {};
   for (const k of ['hair', 'hat', 'acc', 'jacket', 'hoodie', 'cape']) { slots[k] = new THREE.Group(); (k === 'hair' || k === 'hat' || k === 'acc' ? head : body).add(slots[k]); }
-  const av = { g, body, mats, hips, legs, torso, head, skull, eyes, visor, arms, cyber, blade, ring, shieldBubble, ice, disguise, slots, look: null, power: null, walk: 0, armStretch: 0, swing: 0, pet: null, capeMesh: null };
+  const av = { g, body, mats, hips, legs, torso, head, skull, eyes, visor, arms, cyber, blade, bladeEdge: edge, ring, shieldBubble, ice, disguise, slots, look: null, power: null, walk: 0, armStretch: 0, swing: 0, pet: null, capeMesh: null };
   return av;
 }
 function clearGroup(gr) { while (gr.children.length) gr.remove(gr.children[0]); }
@@ -2752,8 +2783,8 @@ function makePet(id) {
   return g;
 }
 // The power shows on the body: element orbs in the hands, or chrome and lights for implants.
-function powerAvatar(av, power, skin, weapon) {
-  const key = power + skin + weapon;
+function powerAvatar(av, power, skin, weapon, wskin) {
+  const key = power + skin + weapon + wskin;
   if (av.powerKey === key) return;
   av.powerKey = key;
   av.power = power;
@@ -2765,6 +2796,7 @@ function powerAvatar(av, power, skin, weapon) {
   for (const e of av.eyes) e.visible = !tech;
   for (const a of av.arms) { a.orb.visible = !tech && weapon !== 'CYBERBLADE'; }
   av.blade.visible = weapon === 'CYBERBLADE';
+  if (av.blade.visible) { const bc = powerColor('CYBERBLADE', wskin); av.bladeEdge.material.color.copy(bc); av.bladeEdge.material.emissive.copy(bc); }
   const big = power === 'GORILLA' ? 1.7 : power === 'TITAN' ? 1.35 : 1;
   for (const a of av.arms) { a.fore.scale.set(0.12 * big, 0.32, 0.13 * big); a.fist.scale.setScalar(0.13 * big); }
   av.torso.scale.x = power === 'TITAN' ? 0.56 : 0.46;
@@ -3149,7 +3181,11 @@ function update(dt) {
   // power swaps between rounds, or while waiting to respawn
   if (wasPressed('kit')) cyclePower();
   // playtime counts toward mastery
-  if (meS?.alive && V.snap?.ph === 'fight') { profile.play[meS.power] = (profile.play[meS.power] ?? 0) + dt; }
+  if (meS?.alive && V.snap?.ph === 'fight') {
+    profile.play[meS.power] = (profile.play[meS.power] ?? 0) + dt;
+    const w = V.roster.get(V.you)?.kit?.weapon;
+    if (WEAPONS[w]) profile.play[w] = (profile.play[w] ?? 0) + dt;
+  }
   if (V.snap?.ph === 'fight') V.fought += dt;                      // how much of this match you were here for
   if ((V.playSaveT -= dt) <= 0) { V.playSaveT = 30; saveProfile(); }   // playtime is kept even if you quit mid-match
 }
@@ -3447,8 +3483,17 @@ function reward(amount, why) {
   $('rewards').append(d);
   setTimeout(() => d.remove(), 2000);
 }
+// a fighter's developer weapon in their skin's colours
+const weaponCss = (id, w) => css(powerColor(w, V.roster.get(id)?.kit?.skins?.[w]));
+// a KO while carrying a developer weapon counts for it; Cyber Blade quests want KOs by the blade itself
+function weaponKO(code) {
+  const w = V.roster.get(V.you)?.kit?.weapon;
+  if (!WEAPONS[w]) return;
+  questTick('ko', null, w);
+  if (WEAPON_NAMES[-2 - code] === w) questTick('wko', null, w);
+}
 function questTick(kind, slot, power, n = 1) {
-  if (!power || !POWERS[power]) return;
+  if (!power || !(POWERS[power] || WEAPONS[power])) return;
   const qs = questsFor(power), st = questState(power);
   qs.forEach((q, i) => {
     if (q.kind !== kind || (q.slot != null && q.slot !== slot) || st[i] >= q.goal) return;
@@ -3478,9 +3523,9 @@ function onEvent([kind, ...a]) {
     }
     case 'hit': {
       const [tid, sid, dmg, code, x, y, z] = a;
-      const { power } = code >= 0 ? decode(code) : {};
-      burst(x, y, z, power ? css(powerColor(power)) : PALETTE.orange, Math.min(18, 4 + dmg / 3), 2.4, 0.6, 0.45);
-      if (sid === me && tid !== me) { hitmarkT = 0.15; sound(1300, 0.04, 'square', 900, 0.04); if (code >= 0) { questTick('hit', code % 4, power); questTick('dmg', code % 4, power, dmg); } profile.stats.dmg += dmg; contractTick('dmg', dmg); }
+      const { power } = code >= 0 ? decode(code) : {}, wpn = WEAPON_NAMES[-2 - code];
+      burst(x, y, z, power ? css(powerColor(power)) : wpn ? weaponCss(sid, wpn) : PALETTE.orange, Math.min(18, 4 + dmg / 3), 2.4, 0.6, 0.45);
+      if (sid === me && tid !== me) { hitmarkT = 0.15; sound(1300, 0.04, 'square', 900, 0.04); if (code >= 0) { questTick('hit', code % 4, power); questTick('dmg', code % 4, power, dmg); } if (wpn) { questTick('hit', 0, wpn); questTick('dmg', 0, wpn, dmg); } profile.stats.dmg += dmg; contractTick('dmg', dmg); }
       if (tid === me) { V.hurt = Math.min(0.7, V.hurt + dmg / 60); shake = Math.max(shake, Math.min(0.35, dmg / 70)); }
       break;
     }
@@ -3488,12 +3533,12 @@ function onEvent([kind, ...a]) {
     case 'ko': {
       const [tid, kid, code, x, y, z] = a;
       const kr = V.roster.get(kid), tr = V.roster.get(tid);
-      const how = code >= 0 ? decode(code) : null;
+      const how = code >= 0 ? decode(code) : WEAPON_NAMES[-2 - code] ? { ab: { name: WEAPON_NAMES[-2 - code] } } : null;
       const kc = colorFor(kr), tc = colorFor(tr);
       feed(kid ? `<b style="color:${kc}">${esc(nameOf(kid))}</b> <span class="dim">${how ? esc(how.ab.name) : '›'}</span> <b style="color:${tc}">${esc(nameOf(tid))}</b>` : `<b style="color:${tc}">${esc(nameOf(tid))}</b> <span class="dim">fell</span>`);
       killFx(kr?.kit?.look?.killfx, x, y, z, tc);
       noise(0.35, 0.18, 700);
-      if (kid === me && tid !== me) { reward(10, 'KO'); V.kills++; profile.stats.kills++; contractTick('ko'); questTick('ko', null, P3(me)?.power ?? mySnapState()?.power); banner('KO', PALETTE.accent, 0.8, `${nameOf(tid)}`); }
+      if (kid === me && tid !== me) { reward(10, 'KO'); V.kills++; profile.stats.kills++; contractTick('ko'); questTick('ko', null, P3(me)?.power ?? mySnapState()?.power); weaponKO(code); banner('KO', PALETTE.accent, 0.8, `${nameOf(tid)}`); }
       if (tid === me) { profile.stats.deaths++; banner(V.mode === 'ffa' ? 'KNOCKED OUT' : 'ELIMINATED', PALETTE.red, 1.6, kid ? `by ${nameOf(kid)}` : ''); }
       break;
     }
@@ -3538,13 +3583,13 @@ function onEvent([kind, ...a]) {
     case 'emp': { const s = P3(a[0]); if (s) burst(s.x, s.y + 1, s.z, PCSS.CYBERBLADE, 30, 4, 1, 0.5); sound(90, 0.4, 'square', 40, 0.07); break; }
     case 'snare': { const [id, x, z] = a; burst(x, 0.5, z, PCSS.STRING, 40, 5, 1); sound(180, 0.3, 'sawtooth', 90, 0.07); break; }
     case 'reflect': { const s = P3(a[0]); if (s) burst(s.x, s.y + 1.2, s.z, PALETTE.foreground, 20, 3, 0.6); sound(2400, 0.08, 'sine', 1800, 0.05); break; }
-    case 'shift': { const s = P3(a[0]); if (s) burst(s.x, s.y + 1, s.z, PCSS.SHAPESHIFTER, 36, 4, 1); sound(a[1] ? 300 : 700, 0.2, 'sine', a[1] ? 900 : 300, 0.05); break; }
+    case 'shift': { const s = P3(a[0]); if (s) burst(s.x, s.y + 1, s.z, weaponCss(a[0], 'SHAPESHIFTER'), 36, 4, 1); if (a[0] === me && a[1]) questTick('shift', a[1], 'SHAPESHIFTER'); sound(a[1] ? 300 : 700, 0.2, 'sine', a[1] ? 900 : 300, 0.05); break; }
     case 'slash': {
-      const [id, fx, fz, overload] = a, s = P3(id);
+      const [id, fx, fz, overload] = a, s = P3(id), bc = weaponCss(id, 'CYBERBLADE');
       if (!s) break;
       const base = Math.atan2(fz, fx);
-      for (let k = 0; k < 30; k++) { const ang = base + (k / 29 - 0.5) * 2.4, d = 1 + Math.random() * 2.5; emit(s.x + Math.cos(ang) * d, s.y + 1.1, s.z + Math.sin(ang) * d, PCSS.CYBERBLADE, Math.cos(ang) * 4, 0.5, Math.sin(ang) * 4, 0.3); }
-      if (overload) { addRing(s.x, s.y, s.z, 6.5, PCSS.CYBERBLADE, 0.6); for (let k = 0; k < 100; k++) { const ang = Math.random() * 6.3, d = Math.random() * 6.5; emit(s.x + Math.cos(ang) * d, s.y + 0.2 + Math.random() * 4, s.z + Math.sin(ang) * d, k % 2 ? PCSS.CYBERBLADE : PALETTE.yellow, 0, 3, 0, 0.6); } banner('OVERLOAD', PCSS.CYBERBLADE, 0.9); shake = Math.max(shake, 0.5); noise(0.8, 0.3, 2500); }
+      for (let k = 0; k < 30; k++) { const ang = base + (k / 29 - 0.5) * 2.4, d = 1 + Math.random() * 2.5; emit(s.x + Math.cos(ang) * d, s.y + 1.1, s.z + Math.sin(ang) * d, bc, Math.cos(ang) * 4, 0.5, Math.sin(ang) * 4, 0.3); }
+      if (overload) { addRing(s.x, s.y, s.z, 6.5, bc, 0.6); for (let k = 0; k < 100; k++) { const ang = Math.random() * 6.3, d = Math.random() * 6.5; emit(s.x + Math.cos(ang) * d, s.y + 0.2 + Math.random() * 4, s.z + Math.sin(ang) * d, k % 2 ? bc : PALETTE.yellow, 0, 3, 0, 0.6); } banner('OVERLOAD', bc, 0.9); shake = Math.max(shake, 0.5); noise(0.8, 0.3, 2500); }
       sound(overload ? 120 : 2000, overload ? 0.5 : 0.12, 'sawtooth', overload ? 2400 : 600, 0.07);
       break;
     }

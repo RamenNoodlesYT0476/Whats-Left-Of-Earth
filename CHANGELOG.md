@@ -94,7 +94,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 06:52 | 0.5.2 | this update | v0.5.2 follow-up: index.html | index.html |
+| 2026-12-06 07:01 | 0.5.2 | this update | v0.5.2 follow-up: index.html | index.html |
+| 2026-12-06 06:52 | 0.5.2 | `6f25921` | v0.5.2 follow-up: index.html | index.html |
 | 2026-12-06 06:50 | 0.5.2 | `6dc8dc8` | v0.5.2 follow-up: index.html | index.html |
 | 2026-12-06 06:46 | 0.5.2 | `35e2cf6` | v0.5.2: The year 2100 | index.html |
 | 2026-12-06 06:43 | 0.5.1 | `a11c197` | v0.5.1 follow-up: index.html | index.html |
