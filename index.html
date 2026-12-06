@@ -821,6 +821,9 @@ const SIM = (() => {
   function moveBody(m, p, dt) {
     const solids = m.solids();
     const hit = (x, y, z) => { for (const b of solids) if (x + R > b.x0 && x - R < b.x1 && z + R > b.z0 && z - R < b.z1 && y + H > b.y0 && y < b.y1) return b; return null; };
+    // already overlapping something (a wall raised on top of you): it doesn't hold you, walk out
+    const stuckIn = hit(p.x, p.y, p.z);
+    if (stuckIn) { const [W, D] = m.map.size; p.x = clamp(p.x + p.vx * dt, -W / 2 + R, W / 2 - R); p.z = clamp(p.z + p.vz * dt, -D / 2 + R, D / 2 - R); p.vy = 0; p.ground = true; return; }
     for (const axis of ['x', 'z']) {
       const v = axis === 'x' ? p.vx : p.vz;
       if (!v) continue;
@@ -838,7 +841,7 @@ const SIM = (() => {
     const b = hit(p.x, p.y, p.z);
     if (b) {
       if (p.vy <= 0 && oldY >= b.y1 - 0.05) { p.y = b.y1; p.ground = true; }
-      else if (p.vy > 0) p.y = Math.min(p.y, b.y0 - H);
+      else if (p.vy > 0 && oldY + H <= b.y0 + 0.05) p.y = Math.min(p.y, b.y0 - H);   // head bump, only from below
       else p.y = oldY;
       p.vy = 0;
     }
@@ -870,7 +873,7 @@ const SIM = (() => {
   function randomKit(rand = Math.random) {
     const pick = list => list[Math.floor(rand() * list.length)];
     const earth = pick(names('earth')), tech = pick(names('tech'));
-    return cleanKit({ main: rand() < 0.5 ? earth : tech, earth, tech, look: { hair: pick(['short', 'spikes', 'long', 'buzz', 'bun']), body: String(Math.floor(rand() * 4)), shirt: pick(['tee-ash', 'tee-rust', 'tee-moss']) } });
+    return cleanKit({ main: rand() < 0.5 ? earth : tech, earth, tech, look: { hair: pick(['h-short', 'h-spikes', 'h-long', 'h-buzz', 'h-bun']), body: 'b-' + Math.floor(rand() * 4), shirt: pick(['s-ash', 's-rust', 's-moss']) } });
   }
 
   // ------------------------------------------------------------------------------------------------
@@ -919,7 +922,8 @@ const SIM = (() => {
       this.cat = this.rand() < 0.5 ? { A: 'earth', B: 'tech' } : { A: 'tech', B: 'earth' };   // siege: who gets elements is random every game
       this.timeLeft = this.cfg.time ?? 0;
       this.hill = 0; this.hillT = this.cfg.hillTime ?? 0; this.hillOwner = 0;
-      for (const p of this.players) { p.kills = 0; p.deaths = 0; p.score = 0; p.streak = 0; p.hillTime = 0; p.dmgDone = 0; p.roundsWon = 0; }
+      for (const p of this.players) { p.kills = 0; p.deaths = 0; p.score = 0; p.streak = 0; p.hillTime = 0; p.dmgDone = 0; p.roundsWon = 0; p.ult = 0; p.cloakBonus = 0; }
+      this.proj = []; this.walls = []; this.zones = []; this.turrets = []; this.traps = []; this._solids = null;
       if (this.mode === 'ffa') { this.phase = 'fight'; for (const p of this.players) this.spawn(p); }
       else this.newRound();
     }
@@ -945,13 +949,14 @@ const SIM = (() => {
         // people balance by people (then by size); bots just fill the smaller side
         const t = c.bot ? (n('A') <= n('B') ? 'A' : 'B') : nh('A') < nh('B') || (nh('A') === nh('B') && n('A') <= n('B')) ? 'A' : 'B';
         const half = this.cap / 2;
-        if (!c.bot && n(t) >= half) { const bot = this.players.find(p => p.bot && p.team === t); if (bot) this.removeRaw(bot); }   // a human takes a bot's place
+        if (!c.bot && n(t) >= half) { const bot = this.players.find(p => p.bot && p.team === t && !p.alive) ?? this.players.find(p => p.bot && p.team === t); if (bot) this.removeRaw(bot); }   // a human takes a bot's place
         c.team = t;
       }
       Object.assign(c, { kills: 0, deaths: 0, score: 0, streak: 0, hillTime: 0, dmgDone: 0, roundsWon: 0, color: this.colorFor(c), input: c.input ?? {} });
       this.players.push(c);
       if (this.mode === 'ffa' || this.phase === 'pick') this.spawn(c);
       else this.makeDead(c, 0);
+      this.checkElimination();
       this.onRoster();
     }
     colorFor(c) { const used = new Set(this.players.map(p => p.color)); for (let i = 0; i < 12; i++) if (!used.has(i)) return i; return c.id % 12; }
@@ -964,11 +969,12 @@ const SIM = (() => {
         if (other) { this.finish(other.team, true); return; }
       }
       if (this.bots) this.fillBots();
+      this.checkElimination();
       this.onRoster();
     }
     setKit(c, kit) {
       c.kit = cleanKit(kit, this.dev || c.dev);
-      if (this.phase === 'pick' || !c.alive) this.applyPower(c);
+      if (this.phase === 'pick' || !c.alive) { this.applyPower(c); if (c.alive) c.hp = c.maxHp; }
       this.onRoster();
     }
     fillBots() {
@@ -1018,7 +1024,9 @@ const SIM = (() => {
       if (p.bot) Object.assign(p, { thinkT: 0, target: null, strafe: this.rand() < 0.5 ? 1 : -1, stuckT: 0, lastX: x, lastZ: z, sideT: 0, wander: null });
     }
     makeDead(p, resp) {
-      Object.assign(p, { alive: false, hp: 0, resp, x: p.x ?? 0, y: p.y ?? 0, z: p.z ?? 0, vx: 0, vy: 0, vz: 0, buffs: [], cd: p.cd ?? [0, 0, 0, 0] });
+      const sp = this.mode === 'ffa' ? null : this.map.spawns[p.team]?.[0];
+      Object.assign(p, { alive: false, hp: 0, resp, x: p.x ?? sp?.[0] ?? 0, y: p.y ?? 0, z: p.z ?? sp?.[1] ?? 0, vx: 0, vy: 0, vz: 0, buffs: [], cd: p.cd ?? [0, 0, 0, 0],
+        yaw: p.yaw ?? 0, pitch: p.pitch ?? 0, ay: p.ay ?? 0, ap: p.ap ?? 0, shield: 0, ult: p.ult ?? 0, form: 0, copy: 0, charges: p.charges ?? 0, castSlot: -1, ground: true, grapple: null, invis: 0 });
       p.power ??= this.powerFor(p);
       p.maxHp ??= HP;
     }
@@ -1064,7 +1072,7 @@ const SIM = (() => {
       if (src && src !== t) { t.lastBy = src; src.dmgDone = (src.dmgDone ?? 0) + d; if (!ab?.ult) src.ult = Math.min(100, src.ult + d * 0.45); }
       if (t.form) { t.form = 0; t.copy = 0; this.emit('shift', t.id, 0); }
       t.invis = 0;
-      this.emit('hit', t.id, src?.id ?? 0, Math.round(dmg * mul), ab ? (POWER_NAMES.indexOf(src?.power) * 4 + ab.slot) : -1, Math.round(t.x * 10) / 10, Math.round((t.y + 1.2) * 10) / 10, Math.round(t.z * 10) / 10);
+      this.emit('hit', t.id, src?.id ?? 0, Math.round(dmg * mul), ab && !ab.weapon ? (POWER_NAMES.indexOf(src?.power) * 4 + ab.slot) : -1, Math.round(t.x * 10) / 10, Math.round((t.y + 1.2) * 10) / 10, Math.round(t.z * 10) / 10);
       if (t.hp <= 0) this.ko(t, src, ab);
       return d;
     }
@@ -1129,7 +1137,7 @@ const SIM = (() => {
         if (POWERS[killer.power].passive.killReset) killer.charges = POWERS[killer.power].abilities.find(a => a.charges)?.charges ?? 0;
         if ([3, 5, 8, 12].includes(killer.streak)) this.emit('streak', killer.id, killer.streak);
       }
-      this.emit('ko', t.id, killer?.id ?? 0, killer && ab ? POWER_NAMES.indexOf(killer.power) * 4 + ab.slot : -1, Math.round(t.x * 10) / 10, Math.round(t.y * 10) / 10, Math.round(t.z * 10) / 10);
+      this.emit('ko', t.id, killer?.id ?? 0, killer && ab && !ab.weapon ? POWER_NAMES.indexOf(killer.power) * 4 + ab.slot : -1, Math.round(t.x * 10) / 10, Math.round(t.y * 10) / 10, Math.round(t.z * 10) / 10);
       t.resp = this.mode === 'ffa' ? this.cfg.respawn : 0;
       t.vx = t.vz = 0;
       if (this.mode !== 'ffa') this.checkElimination();
@@ -1254,9 +1262,11 @@ const SIM = (() => {
         }
         case 'blink': {
           const hd = [fwd[0], 0, fwd[2]];
-          const t = Math.max(0, this.rayWorld([p.x, p.y + 0.9, p.z], hd, ab.dist) - 0.6);
-          const fx = p.x, fz = p.z;
-          p.x += hd[0] * t; p.z += hd[2] * t;
+          const fx = p.x, fz = p.z, [W, D] = this.map.size;
+          const fits = (x, z) => Math.abs(x) < W / 2 - R && Math.abs(z) < D / 2 - R && !this.solids().some(b => x + R > b.x0 && x - R < b.x1 && z + R > b.z0 && z - R < b.z1 && p.y + H > b.y0 && p.y + 0.05 < b.y1);
+          let t = 0;
+          for (let s = 0.25; s <= ab.dist; s += 0.25) { if (!fits(fx + hd[0] * s, fz + hd[2] * s)) break; t = s; }
+          p.x = fx + hd[0] * t; p.z = fz + hd[2] * t;
           this.emit('blink', p.id, Math.round(fx * 10) / 10, Math.round(fz * 10) / 10, code);
           break;
         }
@@ -1299,6 +1309,7 @@ const SIM = (() => {
       if (ab.ring) {   // Glacier: a ring of ice walls
         for (let k = 0; k < 6; k++) {
           const a = k / 6 * TAU, cx = x + Math.cos(a) * (ab.radius - 1), cz = z + Math.sin(a) * (ab.radius - 1);
+          if (this.players.some(q => q.alive && Math.abs(q.x - cx) < 1 + R && Math.abs(q.z - cz) < 1 + R)) continue;
           this.walls.push({ id: this.nextEnt++, owner: p, team: p.team, code, x0: cx - 1, x1: cx + 1, y0: Math.max(0, y), y1: Math.max(0, y) + 2.6, z0: cz - 1, z1: cz + 1, hp: 120, life: 5, m: 'power' });
         }
         this._solids = null;
@@ -1319,6 +1330,8 @@ const SIM = (() => {
       this.ev = this.ev.length > 400 ? [] : this.ev;
       this.stepMode(dt);
       if (this.phase === 'over') return;
+      for (const p of this.players) p.guard = 0;
+      for (const z of this.zones) if (z.ab.guard && z.owner && !(z.delay > 0)) for (const q of this.players) if (q.alive && !this.enemy(z.owner, q) && Math.hypot(q.x - z.x, q.z - z.z) < z.ab.radius) q.guard = z.ab.guard;
       for (const p of this.players) this.stepPlayer(p, dt);
       this.stepProjectiles(dt);
       this.stepZones(dt);
@@ -1377,7 +1390,7 @@ const SIM = (() => {
           if (this.timeLeft <= 0 && !(a && this.capture > 0)) return this.endRound('B', 'held');   // overtime while attackers are on it
         } else {
           if (a && !d) { this.secureT -= dt; if (this.secureT <= 0) return this.endRound('A', 'secured'); }
-          else if (d && !a) { this.capture -= dt * 0.2 * Math.min(d, 3); if (this.capture <= 0) { this.capture = 0; this.established = false; this.secureT = c.secure; this.emit('broken'); } }
+          else if (!a) { this.capture -= dt * (d ? 0.2 * Math.min(d, 3) : 0.1); if (this.capture <= 0) { this.capture = 0; this.established = false; this.secureT = c.secure; this.emit('broken'); } }
           this.timeLeft = Math.max(this.timeLeft, 0);
         }
       } else if (this.timeLeft <= 0) {
@@ -1388,7 +1401,7 @@ const SIM = (() => {
       for (const p of this.players) if (p.alive && p.y < -12) { p.lastHitT = 0; this.ko(p, p.lastBy, null); this.emit('fell', p.id); }
     }
     checkElimination() {
-      if (this.phase !== 'fight') return;
+      if (this.phase !== 'fight' || this.mode === 'ffa') return;
       const alive = t => this.players.some(p => p.team === t && p.alive);
       if (!alive('A') && !alive('B')) return this.endRound('B', 'draw');
       if (!alive('A')) return this.endRound('B', 'eliminated');
@@ -1423,7 +1436,6 @@ const SIM = (() => {
       for (const z of this.zones) if (z.ab.slowmo && z.delay <= 0 && this.enemy(z.owner ?? {}, p) && Math.hypot(p.x - z.x, p.z - z.z) < z.ab.radius) p.dilated = z.ab.slowmo;
       const pdt = p.dilated ? dt * p.dilated : dt;
       for (const k of ['burn', 'soak', 'slow', 'root', 'stun', 'freeze', 'emp', 'mark', 'knockT', 'invis', 'glide', 'spawnT', 'castT', 'shieldT']) if (p[k] > 0) p[k] = Math.max(0, p[k] - pdt);
-      p.guard = 0;
       if (p.shieldT <= 0) p.shield = Math.max(0, p.shield - 30 * dt);
       p.wcd = Math.max(0, p.wcd - pdt);
       for (let i = 0; i < 4; i++) p.cd[i] = Math.max(0, p.cd[i] - pdt);
@@ -1519,7 +1531,7 @@ const SIM = (() => {
       p.slashes = (p.slashes + 1) % 3;
       const overload = p.slashes === 0;
       const fwd = [-Math.sin(p.yaw), 0, -Math.cos(p.yaw)];
-      const ab = { dmg: w.dmg, knock: 9, slot: 3 };
+      const ab = { dmg: w.dmg, knock: 9, slot: 3, weapon: true };
       p.weaponHit = true;
       for (const q of this.players) {
         if (!q.alive || !this.enemy(p, q)) continue;
@@ -1533,7 +1545,7 @@ const SIM = (() => {
       if (overload) {
         for (const q of this.players) {
           if (!q.alive || !this.enemy(p, q) || Math.hypot(q.x - p.x, q.z - p.z) > w.overload) continue;
-          this.land(p, q, { dmg: 40, knock: 16, lift: 6, slot: 3 }, p);
+          this.land(p, q, { dmg: 40, knock: 16, lift: 6, slot: 3, weapon: true }, p);
           if (POWERS[q.power].path === 'tech' && !POWERS[q.power].insulated) { q.emp = Math.max(q.emp, w.emp * 1.6); this.emit('emp', q.id); }
         }
         this.wreck(p.x, p.z, w.overload, 9999, p);
@@ -1724,8 +1736,8 @@ const SIM = (() => {
       }
       if (p.wander && (p.wander.t -= dt) > 0) { wx = p.wander.x; wz = p.wander.z; }
       // never walk off a ledge: of eight headings, take the one nearest the wish that stays on solid ground
+      const safe = (x, z) => [0.5, 1, 1.5, 2, 2.5].every(k => onFloor(this.map, p.x + x * (k + R), p.z + z * (k + R))) || this.solids().some(b => b.y1 < p.y + 0.6 && b.y1 > p.y - 0.6 && p.x + x * 2 > b.x0 && p.x + x * 2 < b.x1 && p.z + z * 2 > b.z0 && p.z + z * 2 < b.z1);
       if (this.map.floors.length > 1) {
-        const safe = (x, z) => [1, 2.5].every(k => onFloor(this.map, p.x + x * k, p.z + z * k)) || this.solids().some(b => b.y1 < p.y + 0.6 && b.y1 > p.y - 0.6 && p.x + x * 2 > b.x0 && p.x + x * 2 < b.x1 && p.z + z * 2 > b.z0 && p.z + z * 2 < b.z1);
         if ((wx || wz) && !safe(wx, wz)) {
           let best = null, bestDot = -2;
           for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, x = Math.cos(a), z = Math.sin(a); if (safe(x, z) && x * wx + z * wz > bestDot) { bestDot = x * wx + z * wz; best = [x, z]; } }
@@ -1737,7 +1749,7 @@ const SIM = (() => {
       if (ahead < 1.3) {
         const high = this.rayWorld([p.x, p.y + 1.7, p.z], [wx, 0, wz], 1.3);
         if (high >= 1.3) p.wantJump = true;
-        else { const s = wx; wx = -wz * p.strafe; wz = s * p.strafe; }
+        else { const s = wx; wx = -wz * p.strafe; wz = s * p.strafe; if (this.map.floors.length > 1 && !safe(wx, wz)) { wx = 0; wz = 0; } }
       }
       // stuck: wander off for a moment
       if ((p.stuckT += dt) > 1.2) {
@@ -1901,7 +1913,8 @@ function questsFor(n) {
   return [
     { text: `Land ${ab[0].name} on enemies 60 times`, goal: 60, kind: 'hit', slot: 0, reward: 120 },
     { text: `Score 10 KOs as ${n}`, goal: 10, kind: 'ko', reward: 160 },
-    ult ? { text: `Hit enemies with ${ult.name} 8 times`, goal: 8, kind: 'hit', slot: ult.slot, reward: 200 }
+    ult && (ult.dmg || ult.dps || ult.slam) ? { text: `Hit enemies with ${ult.name} 8 times`, goal: 8, kind: 'hit', slot: ult.slot, reward: 200 }
+      : ult ? { text: `Use ${ult.name} 8 times`, goal: 8, kind: 'use', slot: ult.slot, reward: 200 }
       : { text: `Use ${other.name} 30 times`, goal: 30, kind: 'use', slot: other.slot, reward: 200 },
   ];
 }
@@ -1949,24 +1962,31 @@ const LOG_IDS = Object.keys(LORE.logs);
 
 // ---------------------------------------------------------------- the profile: everything this player has
 const rand4 = () => String(1000 + Math.floor(Math.random() * 9000));
+// older saves kept 'owned' as an array, or as {} when a Set was saved straight to JSON
+const ownedList = o => Array.isArray(o) ? o.filter(x => typeof x === 'string') : o && typeof o === 'object' ? Object.keys(o) : [];
+const fixStats = s => { const d = { matches: 0, wins: 0, kills: 0, deaths: 0, chromeEarned: 0 }; for (const k in d) if (Number.isFinite(s?.[k])) d[k] = s[k]; return d; };
 function loadProfile() {
-  const p = saved.get('profile', null) ?? {};
-  p.name ||= 'WANDERER-' + rand4();
-  p.chrome ??= 300;
-  p.owned = new Set([...(p.owned ?? []), ...ITEMS.filter(i => i.price === 0).map(i => i.id)]);
+  let p = saved.get('profile', null);
+  if (!p || typeof p !== 'object' || Array.isArray(p)) p = {};      // a broken save starts fresh rather than breaking the game
+  p.name = typeof p.name === 'string' && p.name ? p.name : 'WANDERER-' + rand4();
+  p.chrome = Number.isFinite(p.chrome) && p.chrome >= 0 ? p.chrome : 300;
+  p.owned = new Set([...ownedList(p.owned), ...ITEMS.filter(i => i.price === 0).map(i => i.id)]);
   p.equip = { ...DEFAULT_EQUIP, ...(p.equip ?? {}) };
   p.skins ??= {};
   p.kit = { ...SIM.DEFAULT_KIT, ...(p.kit ?? {}) };
-  p.mastery ??= {}; p.play ??= {}; p.quests ??= {}; p.logs ??= []; p.dev ??= false;
-  p.stats ??= { matches: 0, wins: 0, kills: 0, deaths: 0, chromeEarned: 0 };
+  for (const k of ['equip', 'skins', 'mastery', 'play', 'quests']) if (!p[k] || typeof p[k] !== 'object') p[k] = k === 'equip' ? { ...DEFAULT_EQUIP } : {};
+  if (!Array.isArray(p.logs)) p.logs = [];
+  p.dev = !!p.dev;
+  p.stats = fixStats(p.stats);
   p.server ??= '';
   return p;
 }
 const profile = loadProfile();
-const PROGRESS_KEYS = ['chrome', 'owned', 'equip', 'skins', 'kit', 'mastery', 'play', 'quests', 'logs', 'stats', 'dev'];
+const PROGRESS_KEYS = ['chrome', 'owned', 'equip', 'skins', 'kit', 'mastery', 'play', 'quests', 'logs', 'stats', 'dev', 'updatedAt'];
 const serialProfile = () => ({ ...profile, owned: [...profile.owned] });
 let syncT = null;
 function saveProfile() {
+  profile.updatedAt = Date.now();                       // which copy is newer, this device's or the account's
   saved.set('profile', serialProfile());
   // signed in: the server keeps the real copy, so progress follows the account to any device
   if (profile.account?.token && typeof netSend === 'function') { clearTimeout(syncT); syncT = setTimeout(() => netSend({ t: 'save', profile: progressOf() }), 800); }
@@ -1974,9 +1994,21 @@ function saveProfile() {
 const progressOf = () => Object.fromEntries(PROGRESS_KEYS.map(k => [k, k === 'owned' ? [...profile.owned] : profile[k]]));
 function adoptProgress(p) {
   if (!p) return;
-  for (const k of PROGRESS_KEYS) if (p[k] !== undefined) profile[k] = k === 'owned' ? new Set([...p.owned, ...ITEMS.filter(i => i.price === 0).map(i => i.id)]) : p[k];
+  if (typeof p !== 'object') return;
+  for (const k of PROGRESS_KEYS) if (p[k] !== undefined && p[k] !== null) profile[k] = k === 'owned' ? new Set([...ownedList(p.owned), ...ITEMS.filter(i => i.price === 0).map(i => i.id)]) : p[k];
+  profile.stats = fixStats(profile.stats);
+  if (!Number.isFinite(profile.chrome) || profile.chrome < 0) profile.chrome = 0;
+  for (const k of ['skins', 'mastery', 'play', 'quests']) if (!profile[k] || typeof profile[k] !== 'object') profile[k] = {};
+  if (!Array.isArray(profile.logs)) profile.logs = [];
   profile.equip = { ...DEFAULT_EQUIP, ...profile.equip };
   profile.kit = { ...SIM.DEFAULT_KIT, ...profile.kit };
+}
+// signing out puts back the progress this device had before signing in (or a fresh start)
+function restoreGuest() {
+  const fresh = { chrome: 300, owned: [], equip: { ...DEFAULT_EQUIP }, skins: {}, kit: { ...SIM.DEFAULT_KIT }, mastery: {}, play: {}, quests: {}, logs: [], stats: fixStats(null), dev: false };
+  adoptProgress(fresh);
+  adoptProgress(saved.get('guest', null));
+  profile.dev = false;
 }
 const isDev = () => !!profile.account?.dev;
 const devOn = () => profile.dev && isDev();
@@ -2700,7 +2732,7 @@ function reset() {
   meLocal = { id: 1, name: profile.name, bot: false, kit: myKit(), input: {} };
   buildMap(local.mapName);
   local.onRoster = () => setRoster(local.players.map(rosterOf), local.mode, 1, { cat: local.cat });
-  local.onFinish = r => matchOver({ team: r.team, mvp: r.mvp?.id, forfeit: r.forfeit, stats: local.players.map(statOf), mode: local.mode });
+  local.onFinish = r => { acceptSnap(local.snapshot()); matchOver({ team: r.team, mvp: r.mvp?.id, forfeit: r.forfeit, stats: local.players.map(statOf), mode: local.mode }); };   // the final blow and round land before the results
   local.add(meLocal);
   local.fillBots();
   const me = local.players.find(p => p.id === 1);
@@ -2713,7 +2745,10 @@ function clearMatchView() {
   for (const coll of [V.proj, V.walls, V.zones, V.turrets, V.traps]) { for (const [, o] of coll) scene.remove(o.mesh ?? o); coll.clear(); }
   for (const b of V.beams) scene.remove(b.mesh);
   for (const r of V.rings) scene.remove(r.mesh);
-  V.beams = []; V.rings = []; V.snap = null; V.snaps = [];
+  V.beams = []; V.rings = []; V.snap = null; V.snaps = []; V.roster = new Map();
+  for (const [, l] of grappleLines) scene.remove(l.mesh);
+  grappleLines.clear();
+  winFxQueue.length = 0;
   PRED.on = false; PRED.hist = [];
   $('feed').innerHTML = '';
   $('hud').classList.remove('show');
@@ -2722,6 +2757,7 @@ function clearMatchView() {
 function update(dt) {
   if (!cfg.started) return;
   const meS = mySnapState();
+  if (meS && !meS.alive && V.mode !== 'ffa' && (wasPressed('fire') || wasClicked(0))) { V.spectate++; edges.e0 = false; }   // down: next teammate to watch
   const inp = readInput(dt);
   if (local) {
     const me = meLocal;
@@ -2887,7 +2923,8 @@ function syncColl(coll, list, make, place) {
 }
 const skinOfCode = code => { const { power } = decode(code); return power; };
 function drawEntities(s, dt, k) {
-  const ownerSkin = (code) => { const { power } = decode(code); for (const [, r] of V.roster) if (r.kit?.skins?.[power] && (V.snap.players.get(r.id)?.power === power)) return r.kit.skins[power]; return null; };
+  // whose skin an effect wears: only knowable when one fighter has that power
+  const ownerSkin = (code) => { const { power } = decode(code); const users = [...V.roster.values()].filter(r => V.snap.players.get(r.id)?.power === power); return users.length === 1 ? users[0].kit?.skins?.[power] ?? null : null; };
   syncColl(V.proj, s.pr, e => {
     const { power, ab } = decode(e[4]);
     const col = powerColor(power, ownerSkin(e[4]));
@@ -2984,7 +3021,6 @@ function cameraFollow(dt) {
   if (meS && !meS.alive && V.mode !== 'ffa') {
     const mates = [...V.bodies.values()].filter(b => b.s?.alive && b.r.team === myTeam());
     if (mates.length) {
-      if (wasClicked(0) || edges.e0) { V.spectate++; edges.e0 = false; }
       const m = mates[V.spectate % mates.length];
       target = m.s;
       $('spec').hidden = false;
@@ -3198,6 +3234,7 @@ function matchOver({ team, mvp, forfeit, stats, mode }) {
   $('over-rewards').innerHTML = `<p><span class="diamond"></span><b>+${total} CHROME</b> <span class="dim">· ${V.earned.map(([w, n]) => `${esc(w)} ${n}`).join(' · ')}</span></p>`;
   const persistent = cfg.online && NET.room?.persistent;
   $('overkeys').innerHTML = persistent ? '<span class="key">The next match starts on its own</span> · <span class="key">Backspace</span> lobby' : '<span class="key">Space</span> again · <span class="key">Backspace</span> lobby';
+  if (history.length > 1) $('overkeys').innerHTML += ' · <span class="key">Esc</span> Game Vibes';
   $('overbtns').querySelector('[data-tap="Space"]').hidden = persistent;
   const title = mode === 'ffa' ? (won ? 'FIRST PLACE' : `PLACE ${place}`) : won ? 'VICTORY' : 'DEFEAT';
   const detail = forfeit ? 'Your opponent left.' : mode === 'siege' ? `${won ? 'Your team' : 'They'} took it ${stats.length ? `${V.snap?.sc?.[0] ?? 0} – ${V.snap?.sc?.[1] ?? 0}` : ''} · you ${myT === 'A' ? 'attacked' : 'defended'} with ${PATHS[V.cat[myT] ?? 'earth'].short}`
@@ -3306,7 +3343,7 @@ function drawHud(dt) {
   // the scoreboard while Tab is held
   const board = $('board');
   if (isHeld('board')) {
-    const rows = [...V.bodies.values()].filter(b => b.s).sort((a, b) => (V.mode === 'ffa' ? 0 : (a.r.team > b.r.team ? 1 : -1)) || b.s.score - a.s.score || b.s.kills - a.s.kills);
+    const rows = [...V.bodies.values()].filter(b => b.s).sort((a, b) => (V.mode === 'ffa' || a.r.team === b.r.team ? 0 : a.r.team > b.r.team ? 1 : -1) || b.s.score - a.s.score || b.s.kills - a.s.kills);
     board.innerHTML = `<div class="ph">${V.mode.toUpperCase()} · ${MAPS[mapName]?.name ?? ''}</div><table><tr class="dim"><th>NAME</th><th>POWER</th><th>K</th><th>D</th><th>SCORE</th></tr>${rows.map(b => `<tr class="${b.r.id === V.you ? 'me' : ''}"><td style="color:${colorFor(b.r)}">${esc(b.r.name)}${b.r.bot ? ' <span class="dim">cpu</span>' : ''}${V.mode === 'siege' ? ` <span class="dim">${b.r.team === 'A' ? 'ATK' : 'DEF'}</span>` : ''}</td><td>${chip(b.s.power)}</td><td>${b.s.kills}</td><td>${b.s.deaths}</td><td>${b.s.score}</td></tr>`).join('')}</table>`;
     board.classList.add('show');
   } else board.classList.remove('show');
@@ -3341,7 +3378,7 @@ function checkLogs(me) {
 }
 
 // ---------------------------------------------------------------- online: one websocket to server.mjs
-const NET = { ws: null, id: 0, lobby: null, room: null, matchMsg: null, inMatch: false, pending: [], searching: null, ping: 0 };
+const NET = { want: false, ws: null, id: 0, lobby: null, room: null, matchMsg: null, inMatch: false, pending: [], searching: null, ping: 0 };
 const servedHere = () => /^https?:$/.test(location.protocol) && /^\/(index\.html)?$/.test(location.pathname);
 const serverHost = () => servedHere() ? location.host : (profile.server || 'localhost:8420');
 function netConnect(then) {
@@ -3353,10 +3390,11 @@ function netConnect(then) {
   NET.ws = ws;
   setNetDot('CONNECTING…', false);
   ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', name: profile.name, kit: myKit(), token: profile.account?.token }));
-  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } netMessage(m); };
+  ws.onmessage = e => { if (NET.ws !== ws) return; let m; try { m = JSON.parse(e.data); } catch { return; } netMessage(m); };
   ws.onclose = () => {
+    if (NET.ws !== ws) return;                          // an older socket closing late must not wipe the new one
     const was = NET.id;
-    Object.assign(NET, { ws: null, id: 0, inMatch: false, matchMsg: null, pending: [], room: null });
+    Object.assign(NET, { ws: null, id: 0, inMatch: false, matchMsg: null, pending: [], room: null, want: false });
     setNetDot('OFFLINE', false);
     hideSearch();
     if (cfg.online && cfg.started && state !== 'title') { toast('Lost the connection to the server.'); toLobby(); }
@@ -3377,6 +3415,9 @@ function netMessage(m) {
     case 'lobby': NET.lobby = m; setNetDot(`ONLINE · ${m.online} here · ${m.playing} fighting`, true); if (LOBBY.tab === 'play' && state === 'title') renderRooms(); break;
     case 'queued': showSearch(`SEARCHING FOR A DUEL OPPONENT · ${m.pos} in queue`, true); break;
     case 'match': {
+      // only a match asked for (or the one being played): a late roster from a room just left is ignored
+      if (!NET.inMatch && !NET.want) { netSend({ t: 'leave' }); break; }
+      NET.want = false;
       hideSearch();
       const fresh = !NET.inMatch || NET.matchMsg?.room?.code !== m.room?.code || NET.matchMsg?.mode !== m.mode;
       NET.matchMsg = m; NET.room = m.room; NET.inMatch = true;
@@ -3386,19 +3427,30 @@ function netMessage(m) {
       } else netApplyMatch(m);
       break;
     }
-    case 's': if (NET.inMatch && cfg.online && cfg.started) acceptSnap(m); break;
+    case 's':
+      if (!(NET.inMatch && cfg.online && cfg.started)) break;
+      // a persistent room rolled into its next match: results are done with, rewards count again
+      if (V.ended && m.ph !== 'over') { V.ended = false; V.earned = []; if (state === 'over' || state === 'won') show('playing'); }
+      acceptSnap(m);
+      break;
     case 'end': if (cfg.online && cfg.started) { if (state === 'paused') show('playing'); matchOver(m); } break;
     case 'err':
-      toast(m.msg); hideSearch();
+      toast(m.msg); hideSearch(); NET.want = false;
+      if (m.lobby && cfg.online && cfg.started) { NET.inMatch = false; toLobby(); }
       if (m.expired) { profile.account = null; saveProfile(); renderAll(); }
       break;
     case 'account': {
-      if (!m.user) { profile.account = null; profile.dev = false; saveProfile(); renderAll(); toast('Logged out.'); break; }
+      if (!m.user) { if (profile.account) { profile.account = null; restoreGuest(); saveProfile(); renderAll(); } toast('Logged out.'); break; }
       const fresh = profile.account?.user !== m.user;
+      // what to put back on logout: progress moves into a newly made account, but is only lent to one you log into
+      if (fresh && !profile.account) saved.set('guest', NET.registering ? null : progressOf());
+      NET.registering = false;
       profile.account = { user: m.user, dev: m.dev, token: m.token ?? profile.account?.token };
       profile.name = m.user;
-      if (m.profile) adoptProgress(m.profile);
-      else if (fresh) netSend({ t: 'save', profile: progressOf() });       // a new account starts from this device's progress
+      // the same account again: whichever copy changed last wins (practice offline counts); another account: take its copy
+      const localNewer = !fresh && (profile.updatedAt ?? 0) > (m.profile?.updatedAt ?? 0);
+      if (m.profile && !localNewer) adoptProgress(m.profile);
+      else if (fresh || localNewer) netSend({ t: 'save', profile: progressOf() });
       if (!m.dev) profile.dev = false;
       saveProfile();
       renderAll(); syncKit();
@@ -3420,7 +3472,9 @@ function hideSearch() { $('search').hidden = true; NET.searching = null; }
 function toast(text) { const t = $('toast'); t.textContent = text; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => (t.style.display = 'none'), 3800); }
 function toLobby() {
   if (cfg.online) { netSend({ t: 'leave' }); NET.inMatch = false; NET.matchMsg = null; NET.room = null; }
+  NET.want = false;
   local = null; meLocal = null;
+  $('pauseroom').innerHTML = '';
   cfg = { ...cfg, started: false };
   clearMatchView();
   document.exitPointerLock?.();
@@ -3431,15 +3485,16 @@ function toLobby() {
 addEventListener('keydown', e => { if (state === 'paused' && e.code === 'KeyX') toLobby(); });
 
 // ---------------------------------------------------------------- starting things
-function practice(mode) { cfg = { online: false, mode, map: LOBBY.maps[mode], started: true }; hideSearch(); startRound(); }
+function practice(mode) { NET.want = false; cfg = { online: false, mode, map: LOBBY.maps[mode], started: true }; hideSearch(); startRound(); }
 function playOnline(mode) {
+  NET.want = true;
   netConnect(() => {
     if (mode === 'duel') { netSend({ t: 'queue' }); showSearch('SEARCHING FOR A DUEL OPPONENT…', true); }
     else { netSend({ t: 'quick', mode }); showSearch(`JOINING A PUBLIC ${mode === 'siege' ? 'SIEGE' : 'ARENA'}…`, false); }
   });
 }
-function hostRoom(mode) { netConnect(() => netSend({ t: 'create', mode, isPublic: LOBBY.host.public, bots: LOBBY.host.bots, map: LOBBY.maps[mode] })); }
-function joinRoom(code) { code = String(code ?? '').toUpperCase().replace(/[^A-Z]/g, ''); if (code.length !== 4) { toast('A room code is 4 letters.'); return; } netConnect(() => netSend({ t: 'join', code })); }
+function hostRoom(mode) { NET.want = true; netConnect(() => netSend({ t: 'create', mode, isPublic: LOBBY.host.public, bots: LOBBY.host.bots, map: LOBBY.maps[mode] })); }
+function joinRoom(code) { code = String(code ?? '').toUpperCase().replace(/[^A-Z]/g, ''); if (code.length !== 4) { toast('A room code is 4 letters.'); return; } NET.want = true; netConnect(() => netSend({ t: 'join', code })); }
 function syncKit() { saveProfile(); if (NET.ws?.readyState === 1) netSend({ t: 'kit', kit: myKit() }); refreshShowroom(); }
 
 // ---------------------------------------------------------------- the lobby
@@ -3611,14 +3666,15 @@ function act(el) {
     case 'hostbots': LOBBY.host.bots = !LOBBY.host.bots; break;
     case 'join': joinRoom($('codefield')?.value); return;
     case 'joincode': joinRoom(el.dataset.code); return;
-    case 'cancel': netSend({ t: 'cancel' }); hideSearch(); return;
+    case 'cancel': NET.want = false; netSend({ t: 'cancel' }); hideSearch(); return;
     case 'path': LOBBY.path = el.dataset.path; LOBBY.sel = profile.kit[LOBBY.path]; break;
     case 'sel': LOBBY.sel = el.dataset.power; break;
     case 'setmain': profile.kit.main = LOBBY.sel; syncKit(); toast(`${LOBBY.sel} for duels and the arena`); break;
     case 'setsiege': profile.kit[POWERS[LOBBY.sel].path] = LOBBY.sel; syncKit(); toast(`${LOBBY.sel} for siege`); break;
     case 'upgrade': {
       const n = LOBBY.sel, lvl = profile.mastery[n] ?? 0, next = MASTERY[lvl + 1];
-      if (next && profile.chrome >= next.cost) { profile.chrome -= next.cost; profile.mastery[n] = lvl + 1; syncKit(); sound(523, 0.3, 'triangle', 1046, 0.1); toast(`${n} reached mastery ${lvl + 1}`); }
+      const ready = next && Math.floor((profile.play[n] ?? 0) / 60) >= next.min && questsDone(n) >= next.quests;
+      if (ready && profile.chrome >= next.cost) { profile.chrome -= next.cost; profile.mastery[n] = lvl + 1; syncKit(); sound(523, 0.3, 'triangle', 1046, 0.1); toast(`${n} reached mastery ${lvl + 1}`); }
       break;
     }
     case 'skin': {
@@ -3647,10 +3703,11 @@ function act(el) {
     case 'login': case 'register': {
       const user = $('userfield')?.value ?? '', pass = $('passfield')?.value ?? '', devkey = $('devkeyfield')?.value || undefined;
       if (!user || !pass) { toast('Enter a name and a password.'); return; }
+      NET.registering = a === 'register';
       netConnect(() => netSend({ t: a, user, pass, devkey, profile: a === 'register' ? progressOf() : undefined }));
       return;
     }
-    case 'logout': netConnect(() => netSend({ t: 'logout', token: profile.account?.token })); profile.account = null; profile.dev = false; saveProfile(); break;
+    case 'logout': { const token = profile.account?.token; netConnect(() => netSend({ t: 'logout', token })); profile.account = null; restoreGuest(); saveProfile(); syncKit(); toast('Logged out.'); break; }
     case 'redeem': { const k = $('redeemfield')?.value; if (k) netConnect(() => netSend({ t: 'redeem', devkey: k })); return; }
   }
   renderPane();
@@ -3677,10 +3734,11 @@ function lobbyBuild() {
     const f = e.target.closest?.('input.field');
     if (!f) return;
     e.stopPropagation();
-    if (e.key === 'Enter') { enterField(f); f.blur(); }
+    if (e.key === 'Enter') { enterField(f); f._entered = true; f.blur(); }
     if (e.key === 'Escape') f.blur();
   }, true);
-  document.addEventListener('change', e => { const f = e.target.closest?.('input.field'); if (f && f.dataset.enter !== 'join') enterField(f); });
+  // name and server also save when the field loses focus; logins, codes and keys only go on Enter or their button
+  document.addEventListener('change', e => { const f = e.target.closest?.('input.field'); if (f && (f.dataset.enter === 'name' || f.dataset.enter === 'server') && !f._entered) enterField(f); if (f) f._entered = false; });
   $('tickertext').textContent = [...LORE.world.map(([t, b]) => `${t}: ${b}`), 'INTERCEPTED: "Three. Never four. Write it on every unit."', 'INTERCEPTED: "Defining elemental."', 'The blade was found on the bridge, humming.'].join('   ◆   ');
 }
 // keyboard focus around the lobby: arrows move to the nearest button that way

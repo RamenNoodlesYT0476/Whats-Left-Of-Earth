@@ -35,7 +35,7 @@ const TICK = 1 / 60, SEND = 1 / 20;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const num = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 
-let nextId = 1;
+let nextId = 1000001;                                // above every bot id (100000–999999)
 const clients = new Set();
 const duelQueue = [];
 const rooms = new Set();
@@ -71,15 +71,24 @@ const DEV_KEY = process.env.DEV_KEY ?? (() => {
 let accountsDirty = false;
 function flushAccounts() {
   if (!accountsDirty) return;
-  accountsDirty = false;
   const tmp = ACC_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(accounts));
-  fs.renameSync(tmp, ACC_FILE);                      // a crash mid-write never leaves a broken file
+  try { fs.writeFileSync(tmp, JSON.stringify(accounts)); fs.renameSync(tmp, ACC_FILE); accountsDirty = false; }
+  catch (err) { console.error('could not save accounts (will retry):', err.message); }                      // a crash mid-write never leaves a broken file
 }
 setInterval(flushAccounts, 3000);
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { flushAccounts(); process.exit(0); });
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
-const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString('hex');
+// hashing runs off the main thread so a burst of logins can't stall the matches
+const hashPw = (pw, salt) => new Promise((res, rej) => crypto.scrypt(pw, salt, 32, (err, k) => err ? rej(err) : res(k.toString('hex'))));
+// per-address limits: 20 login attempts per 10 minutes, 3 new accounts per hour
+const ipLog = new Map();
+function ipAllow(ip, kind, max, windowMs) {
+  const k = ip + '|' + kind, now = Date.now(), list = (ipLog.get(k) ?? []).filter(t => now - t < windowMs);
+  if (list.length >= max) { ipLog.set(k, list); return false; }
+  list.push(now); ipLog.set(k, list); return true;
+}
+setInterval(() => { const now = Date.now(); for (const [k, l] of ipLog) if (!l.some(t => now - t < 3600000)) ipLog.delete(k); }, 600000);
+const takenName = name => !!accounts[userKey(name)] || DEV_NAMES.includes(userKey(name));
 const userKey = u => String(u ?? '').toUpperCase().replace(/[^\w\-]/g, '').slice(0, 14);
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 function signIn(c, acc, token = null) {
@@ -92,16 +101,44 @@ function signIn(c, acc, token = null) {
 }
 function authFail(c, msg) {
   send(c, { t: 'err', msg, auth: true });
-  if (++c.fails > 8) c.socket.destroy();               // no guessing passwords all night
+  if (++c.fails > 8) c.socket.destroy();               // no guessing passwords all night (and see ipAllow)
 }
-function handleAccount(c, msg) {
+async function handleAccount(c, msg) {
+  if (['login', 'register', 'redeem'].includes(msg.t)) {
+    if (c.busy) return;                                 // one password check at a time per connection
+    if (!ipAllow(c.ip, 'auth', 20, 600000)) return authFail(c, 'Too many attempts. Try again in a few minutes.');
+    if (msg.t === 'register' && !ipAllow(c.ip, 'reg', 3, 3600000)) return authFail(c, 'Too many new accounts from here. Try again later.');
+    c.busy = true;
+    try { await handleAuth(c, msg); } catch (err) { console.error('auth:', err); } finally { c.busy = false; }
+    return;
+  }
   if (msg.t === 'auth') {
     const h = sha(String(msg.token ?? ''));
     const acc = Object.values(accounts).find(a => a.tokens?.includes(h));
     if (acc) signIn(c, acc, String(msg.token)); else send(c, { t: 'err', msg: 'Signed out: please log in again.', auth: true, expired: true });
     return;
   }
-  const user = userKey(msg.user), pass = String(msg.pass ?? '');
+  if (!c.account) return send(c, { t: 'err', msg: 'Log in first.' });
+  if (msg.t === 'save') {
+    if (msg.profile && typeof msg.profile === 'object' && !Array.isArray(msg.profile) && JSON.stringify(msg.profile).length < 100000) { c.account.profile = msg.profile; accountsDirty = true; }
+  } else if (msg.t === 'logout') {
+    c.account.tokens = (c.account.tokens ?? []).filter(h => h !== sha(String(msg.token ?? '')));
+    accountsDirty = true;
+    c.account = null; c.dev = false; c.name = `WANDERER-${c.id}`;
+    c.kit = kitFor(c.kit, c);                            // developer powers go with the account
+    if (c.room) c.room.setKit(c, c.kit);
+    send(c, { t: 'account', user: null, dev: false });
+  }
+}
+async function handleAuth(c, msg) {
+  const user = userKey(msg.user), pass = String(msg.pass ?? '').slice(0, 200);
+  if (msg.t === 'redeem') {
+    if (!c.account) return send(c, { t: 'err', msg: 'Log in first.' });
+    if (!same(msg.devkey ?? '', DEV_KEY)) return authFail(c, 'That developer key is wrong.');
+    c.account.dev = true; accountsDirty = true;
+    signIn(c, c.account, 'kept');
+    return;
+  }
   if (msg.t === 'register') {
     if (user.length < 3) return authFail(c, 'Names are 3 to 14 letters, digits, - or _.');
     if (pass.length < 6) return authFail(c, 'Passwords need at least 6 characters.');
@@ -109,30 +146,19 @@ function handleAccount(c, msg) {
     const keyOk = msg.devkey && same(msg.devkey, DEV_KEY);
     if (DEV_NAMES.includes(user) && !keyOk) return authFail(c, 'That name is reserved.');
     if (msg.devkey && !keyOk) return authFail(c, 'That developer key is wrong.');
-    const salt = crypto.randomBytes(16).toString('hex');
-    accounts[user] = { user, salt, hash: hashPw(pass, salt), dev: !!keyOk, created: Date.now(), tokens: [], profile: msg.profile && JSON.stringify(msg.profile).length < 100000 ? msg.profile : null };
+    const salt = crypto.randomBytes(16).toString('hex'), hash = await hashPw(pass, salt);
+    if (accounts[user]) return authFail(c, 'That name is taken.');
+    accounts[user] = { user, salt, hash, dev: !!keyOk, created: Date.now(), tokens: [], profile: msg.profile && JSON.stringify(msg.profile).length < 100000 ? msg.profile : null };
     accountsDirty = true;
     signIn(c, accounts[user]);
     return;
   }
   if (msg.t === 'login') {
     const acc = accounts[user];
-    if (!acc || !same(hashPw(pass, acc.salt), acc.hash)) return authFail(c, 'Wrong name or password.');
+    const hash = acc ? await hashPw(pass, acc.salt) : await hashPw(pass, 'no-such-account');   // same time either way
+    if (!acc || !same(hash, acc.hash)) return authFail(c, 'Wrong name or password.');
+    if (msg.devkey && same(msg.devkey, DEV_KEY) && !acc.dev) { acc.dev = true; accountsDirty = true; }
     signIn(c, acc);
-    return;
-  }
-  if (!c.account) return send(c, { t: 'err', msg: 'Log in first.' });
-  if (msg.t === 'save') {
-    if (msg.profile && typeof msg.profile === 'object' && JSON.stringify(msg.profile).length < 100000) { c.account.profile = msg.profile; accountsDirty = true; }
-  } else if (msg.t === 'redeem') {
-    if (!same(msg.devkey ?? '', DEV_KEY)) return authFail(c, 'That developer key is wrong.');
-    c.account.dev = true; accountsDirty = true;
-    signIn(c, c.account, 'kept');
-  } else if (msg.t === 'logout') {
-    c.account.tokens = (c.account.tokens ?? []).filter(h => h !== sha(String(msg.token ?? '')));
-    accountsDirty = true;
-    c.account = null; c.dev = false;
-    send(c, { t: 'account', user: null, dev: false });
   }
 }
 const MODE_NAME = { siege: 'SIEGE', duel: 'DUEL', ffa: 'ARENA' };
@@ -181,7 +207,13 @@ class Room extends SIM.Match {
     } catch (err) {
       // one broken room must never take the whole server down
       console.error(`room ${this.code || '(duel)'} ${this.mode}:`, err);
-      if (++this.errors > 30) { for (const p of this.players) { send(p, { t: 'err', msg: 'That match broke and was closed. Sorry.' }); p.room = null; } this.players = []; this.close(); }
+      const now = Date.now();
+      this.errorTimes = (this.errorTimes ?? []).filter(t => now - t < 10000); this.errorTimes.push(now);
+      if (this.errorTimes.length > 30) {                 // broken for good: everyone back to the lobby
+        for (const p of this.players) { send(p, { t: 'err', msg: 'That match broke and was closed. Sorry.', lobby: true }); p.room = null; }
+        this.players = []; this.close();
+        if (this.permanent) openPublic(this.mode, true);
+      }
     }
   }
 }
@@ -206,8 +238,10 @@ openPublic('ffa', true);
 
 function joinRoom(c, room) {
   if (!room) { send(c, { t: 'err', msg: 'No room with that code.' }); return; }
+  if (c.room === room) { room.onRoster(); return; }  // already here: just resend the roster
   if (room.full()) { send(c, { t: 'err', msg: `${room.name} is full.` }); return; }
   leaveAll(c);
+  if (!rooms.has(room)) { send(c, { t: 'err', msg: 'That room just closed.', lobby: true }); return; }
   c.kit = kitFor(c.kit, c);
   c.room = room;
   room.add(c);
@@ -223,6 +257,7 @@ function handle(c, msg) {
   switch (msg.t) {
     case 'hello':
       c.name = String(msg.name ?? '').toUpperCase().replace(/[^\w\- ]/g, '').trim().slice(0, 14) || `WANDERER-${c.id}`;
+      if (takenName(c.name)) c.name = `WANDERER-${c.id}`;   // a guest can't pass as someone with an account (signing in fixes the name below)
       c.kit = msg.kit;
       if (msg.token) handleAccount(c, { t: 'auth', token: msg.token });
       c.kit = kitFor(msg.kit, c);
@@ -253,6 +288,7 @@ function handle(c, msg) {
     }
     case 'create': {
       const mode = ['siege', 'duel', 'ffa'].includes(msg.mode) ? msg.mode : 'siege';
+      if (rooms.size >= 80) { send(c, { t: 'err', msg: 'The server is full of rooms right now. Try a public one.' }); break; }
       leaveAll(c);
       const room = new Room(mode, { name: `${c.name}'S ${MODE_NAME[mode]}`, isPublic: !!msg.isPublic, bots: msg.bots !== false, host: c, map: typeof msg.map === 'string' ? msg.map : null });
       joinRoom(c, room);
@@ -274,6 +310,8 @@ function handle(c, msg) {
       break;
     }
     case 'kit':
+      if (Date.now() - c.kitT < 250) break;
+      c.kitT = Date.now();
       c.kit = kitFor(msg.kit, c);
       if (c.room) c.room.setKit(c, c.kit);
       break;
@@ -289,8 +327,8 @@ setInterval(() => {
 // keepalive: a connection that stops answering pings is gone, even if TCP never said so
 setInterval(() => {
   for (const c of clients) {
-    if (!c.alive) { c.socket.destroy(); continue; }
-    c.alive = false;
+    if (!c.wsAlive) { c.socket.destroy(); continue; }
+    c.wsAlive = false;
     if (!c.socket.destroyed) c.socket.write(frame(Buffer.alloc(0), 0x9));
   }
 }, 20000);
@@ -314,10 +352,13 @@ const server = http.createServer((req, res) => {
 server.on('upgrade', (req, socket) => {
   const key = req.headers['sec-websocket-key'];
   if (!key || req.headers.upgrade?.toLowerCase() !== 'websocket') { socket.destroy(); return; }
+  const ip = req.socket.remoteAddress ?? '?';
+  if ([...clients].filter(o => o.ip === ip).length >= 8) { socket.destroy(); return; }   // 8 connections per address
   const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
   socket.setNoDelay(true);
-  const c = { id: nextId++, name: '', socket, room: null, alive: true, msgs: 0, msgT: Date.now(), fails: 0, account: null, dev: false };
+  // NOTE: c is also the sim's player object, so socket state must never use a name the sim uses (alive!)
+  const c = { id: nextId++, name: '', socket, ip: req.socket.remoteAddress ?? '?', room: null, wsAlive: true, msgs: 0, msgT: Date.now(), fails: 0, account: null, dev: false, kitT: 0, busy: false };
   clients.add(c);
   let buf = Buffer.alloc(0), parts = [];
   socket.on('data', chunk => {
@@ -328,18 +369,19 @@ server.on('upgrade', (req, socket) => {
       let len = buf[1] & 0x7f, off = 2;
       if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); off = 4; }
       else if (len === 127) { if (buf.length < 10) return; len = Number(buf.readBigUInt64BE(2)); off = 10; }
-      if (len > 1 << 16) { socket.destroy(); return; }
+      if (len > 1 << 16 || !masked) { socket.destroy(); return; }
       const need = off + (masked ? 4 : 0) + len;
       if (buf.length < need) return;
       let data = buf.subarray(off + (masked ? 4 : 0), need);
       if (masked) { const m = buf.subarray(off, off + 4); data = Buffer.from(data); for (let i = 0; i < data.length; i++) data[i] ^= m[i & 3]; }
       buf = buf.subarray(need);
-      c.alive = true;
+      c.wsAlive = true;
       if (op === 0x8) { socket.end(frame(Buffer.alloc(0), 0x8)); return; }
       if (op === 0x9) { socket.write(frame(data, 0xA)); continue; }
       if (op === 0xA) continue;
       if (op === 0x1 || op === 0x0) {
         parts.push(data);
+        if (parts.reduce((n, d) => n + d.length, 0) > 1 << 16) { socket.destroy(); return; }
         if (!fin) continue;
         const text = Buffer.concat(parts).toString('utf8');
         parts = [];
@@ -348,6 +390,7 @@ server.on('upgrade', (req, socket) => {
         if (now - c.msgT > 1000) { c.msgT = now; c.msgs = 0; }
         if (++c.msgs > 150) continue;
         try { handle(c, JSON.parse(text)); } catch {}
+        if (socket.destroyed) return;
       }
     }
   });
