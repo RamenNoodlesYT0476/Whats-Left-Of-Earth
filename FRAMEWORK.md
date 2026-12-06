@@ -12,6 +12,8 @@ What changed and when: [CHANGELOG.md](CHANGELOG.md) (also in the game: ARCHIVE �
 | `check.mjs` | The pre-ship check: loads the rules and runs bot matches on every map, then checks the patch notes. |
 | `changelog.mjs` | Writes `CHANGELOG.md` from `PATCHES` + git history and prints the next commit message. |
 | `auto-sync.sh` | Run on every save: check → changelog → commit → push to GitHub → `update-bloom.sh`. |
+| `stamp-build.mjs` | Stamps `const BUILD` in index.html with a content hash; run by `auto-sync.sh` before each commit. |
+| `update-client.sh` | For other devices that keep their own copy: pulls the newest build (git, else from the server). `--install` runs it every 3 min. |
 | `update-bloom.sh` | Uploads the game to the Bloom Host server through the panel API and restarts it. |
 | `launcher/Launcher.java` → `server.jar` | Bloom only runs Java: this downloads Node.js and starts `server.mjs`. |
 | `three.min.js` | three.js 0.180 (also loaded from `../three.min.js` inside Game Vibes). |
@@ -105,3 +107,13 @@ elemental. Director Kask wrote the Cinder Protocol to contain elementals; HALCYO
 After the Burning, the Elements pull elements from the ash, the Technology side lives on salvaged implants, and
 Chrome is currency. Vael took the Cyber Blade into the Spire and never came back. Key people: Dr. Amara Oyelaran,
 Mira Sol, Teodor Vance, Seren Adair, Rin Oda. Logs reveal the story map by map; keep new lore consistent with `LORE`.
+
+## Live updates
+
+Every copy of the game knows its `BUILD` (stamped by `stamp-build.mjs`). The server reads the build of the index.html
+it was started with and serves it at `/build.json` (CORS open) and in every `lobby`/`welcome` message. Copies poll
+`/build.json` every 2 minutes; when the server's build differs (and its version isn't older), the lobby shows
+UPDATE READY. Played from the server's address, UPDATE just reloads. A copy kept on a device reloads once its files
+have the new build, which `update-client.sh` (or a `git pull`) puts there. An unstamped copy (`BUILD = ''`) never asks.
+Flow: save here → auto-sync stamps, commits, pushes to GitHub, uploads to Bloom and restarts it → every running copy
+sees the new build within 2 minutes.

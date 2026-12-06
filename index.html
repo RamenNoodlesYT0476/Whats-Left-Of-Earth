@@ -171,7 +171,7 @@
   #ticker { grid-column: 1 / -1; overflow: hidden; white-space: nowrap; font-size: 11px; letter-spacing: 0.08em; padding: 7px 0; background: color-mix(in srgb, var(--background) 88%, transparent); border-top: 1px solid color-mix(in srgb, var(--foreground) 15%, transparent); }
   #ticker span { display: inline-block; padding-left: 100%; animation: tick 80s linear infinite; }
   @keyframes tick { to { transform: translateX(-100%); } }
-  #updatebar { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 10; display: none; align-items: center; gap: 12px; padding: 8px 10px 8px 16px;
+  #updatebar { position: fixed; left: 50%; top: 80px; transform: translateX(-50%); z-index: 10; display: none; align-items: center; gap: 12px; padding: 8px 10px 8px 16px;
     background: var(--background); border: 1px solid var(--green); box-shadow: 0 0 24px color-mix(in srgb, var(--green) 30%, transparent); font-size: 13px; max-width: 92vw; }
   #updatebar.show { display: flex; }
   #updatebar b { color: var(--green); letter-spacing: 0.12em; }
@@ -2332,7 +2332,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = '26a3ec58dd';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = '1c3d51a745';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [

@@ -125,7 +125,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 07:29 | 0.5.6 | this update | v0.5.6: Live updates | auto-sync.sh, index.html, server.mjs, stamp-build.mjs, update-client.sh |
+| 2026-12-06 07:32 | 0.5.6 | this update | v0.5.6 follow-up: FRAMEWORK.md, index.html, update-client.sh | FRAMEWORK.md, index.html, update-client.sh |
+| 2026-12-06 07:29 | 0.5.6 | `ca0dd2d` | v0.5.6: Live updates | auto-sync.sh, index.html, server.mjs, stamp-build.mjs, update-client.sh |
 | 2026-12-06 07:26 | 0.5.5 | `57e5ac5` | v0.5.5 follow-up: index.html | index.html |
 | 2026-12-06 07:22 | 0.5.5 | `ca55d27` | v0.5.5: Ultimates with style | index.html |
 | 2026-12-06 07:18 | 0.5.4 | `3ca8299` | v0.5.4: Dress for the end of the world | index.html |

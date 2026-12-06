@@ -45,7 +45,7 @@ if [[ ${1:-} == --uninstall ]]; then
 fi
 
 # the device that makes the game ships it; it never updates itself from the server
-if systemctl --user is-enabled --quiet whats-left-of-earth-sync.path 2>/dev/null || systemctl --user is-enabled --quiet whats-left-of-earth-sync.service 2>/dev/null; then
+if [[ -z ${ASHFALL_FORCE:-} ]] && { systemctl --user is-enabled --quiet whats-left-of-earth-sync.path 2>/dev/null || systemctl --user is-enabled --quiet whats-left-of-earth-sync.service 2>/dev/null; }; then
   echo "This is the device that publishes the game (auto-sync is on); nothing to update."; exit 0
 fi
 
