@@ -5,3 +5,4 @@ launcher/manifest.txt
 node/
 scratch.html
 .playwright-cli/
+data/

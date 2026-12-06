@@ -22,6 +22,17 @@ code=$(curl -sS -o /dev/null -w '%{http_code}' "${args[@]}" "$url&directory=%2F"
 [[ $code == 2* ]] || { echo "Upload failed (HTTP $code)"; exit 1; }
 echo "Uploaded ${FILES[*]}"
 
+# the developer key (kept in ~/.config, never in git) goes to data/devkey.txt on the server; accounts.json beside it is never touched
+DEVKEY="$HOME/.config/whats-left-of-earth/devkey"
+if [[ -s $DEVKEY ]]; then
+  api -X POST -H "Content-Type: application/json" -d '{"root":"/","name":"data"}' "$PANEL/api/client/servers/$SERVER/files/create-folder" -o /dev/null 2>/dev/null || true
+  tmp=$(mktemp -d); cp "$DEVKEY" "$tmp/devkey.txt"
+  url=$(api "$PANEL/api/client/servers/$SERVER/files/upload" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["attributes"]["url"])')
+  code=$(curl -sS -o /dev/null -w '%{http_code}' -F "files=@$tmp/devkey.txt" "$url&directory=%2Fdata")
+  rm -rf "$tmp"
+  [[ $code == 2* ]] && echo "Developer key in place" || echo "Developer key upload failed (HTTP $code)"
+fi
+
 state=$(api "$PANEL/api/client/servers/$SERVER/resources" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["attributes"]["current_state"])')
 if [[ $state == running || $state == starting ]]; then
   api -X POST -H "Content-Type: application/json" -d '{"signal":"restart"}' "$PANEL/api/client/servers/$SERVER/power" -o /dev/null
