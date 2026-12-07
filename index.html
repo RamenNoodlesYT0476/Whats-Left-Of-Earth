@@ -55,6 +55,7 @@
   #home .sun { position: absolute; left: 62%; top: 30%; width: 34vh; height: 34vh; border-radius: 50%; transform: translate(-50%, -50%);
     background: radial-gradient(circle, color-mix(in srgb, var(--orange) 85%, var(--yellow)) 0 38%, color-mix(in srgb, var(--orange) 40%, transparent) 40%, transparent 70%); opacity: 0.8; }
   #home .pano { position: absolute; left: 0; right: 0; bottom: 0; background-repeat: repeat-x; background-size: auto 100%; background-position-y: bottom; pointer-events: none; }
+  #hud { text-shadow: 0 0 2px var(--background), 0 0 2px var(--background), 0 0 4px var(--background), 0 0 8px var(--background); }
   #home .canopy { position: absolute; left: -2%; right: -2%; top: -6px; height: 66vh; background-size: 100% 100%; background-repeat: no-repeat; image-rendering: pixelated; pointer-events: none; transform-origin: 50% 0; animation: vsway 9s ease-in-out infinite alternate; }
   #home #pano4 { animation-duration: 6.5s; animation-delay: -3s; }
   @keyframes vsway { from { transform: skewX(-0.9deg); } to { transform: skewX(0.9deg) scaleY(1.015); } }
@@ -1000,7 +1001,9 @@ const SIM = (() => {
     const stairsX = (x0, z, dir, n, top, w = 2, m = 'concrete') => { for (let k = 1; k <= n; k++) b(x0 + dir * (k - 0.5), z, 1, w, top * k / n, 0, m); };
     const stairsZ = (x, z0, dir, n, top, w = 2, m = 'concrete') => { for (let k = 1; k <= n; k++) b(x, z0 + dir * (k - 0.5), w, 1, top * k / n, 0, m); };
     const walls = (W, D, h, m) => { b(0, -D / 2, W, 1, h, 0, m); b(0, D / 2, W, 1, h, 0, m); b(-W / 2, 0, 1, D, h, 0, m); b(W / 2, 0, 1, D, h, 0, m); };
-    def.build({ b, stairsX, stairsZ, walls });
+    def.props = [];
+    const prop = (kind, x, z, turn = 0, n = 0) => def.props.push([kind, x, z, turn, n]), solid = (x, z, w, d, h) => b(x, z, w, d, h, 0, 'none');
+    def.build({ b, stairsX, stairsZ, walls, prop, solid });
     def.boxes = boxes.map(([x, y, z, w, h, d, m]) => ({ x0: x - w / 2, x1: x + w / 2, y0: y, y1: y + h, z0: z - d / 2, z1: z + d / 2, m }));
     // cover that uncontrolled lightning can smash: low, loose things with nothing standing on them
     def.boxes.forEach((q, i) => {
@@ -1013,259 +1016,273 @@ const SIM = (() => {
     delete def.build;
     return def;
   }
+  // Every map is a moment: `era` says when, and the layout, the props and the sky are what that place looked like then.
+  // prop(kind, x, z, turn, n) places something the client models (see PROPS); solid(...) adds an unseen box under it.
   const MAPS = {
     CINDER: mapMaker({
-      name: 'CINDER PLAZA', modes: ['siege'], size: [64, 96], sky: 'ember',
-      blurb: 'The civic heart of the Lattice, where the Cinder Protocol was first spoken aloud. The Accord Monument still stands. Nothing else does.',
+      name: 'CINDER PLAZA', year: 2080.1, era: '2080 · THE BURNING, DAY ONE', modes: ['siege'], size: [64, 96], sky: 'ember', ground: 'mosaic', grow: 0.2, city: 'burning', neon: true,
+      blurb: 'The civic heart of the Lattice, an hour after the Cinder Protocol was first spoken aloud. The buses never left, the towers are still lit, and the first Wardens are already down. The Accord Monument still stands.',
       point: { x: 0, z: -14, r: 5 },
-      spawns: { A: [[0, 40], [-4, 41], [4, 41], [-8, 40], [8, 40]], B: [[0, -40], [-4, -41], [4, -41], [-8, -40], [8, -40]] },
-      build({ b, stairsZ, walls }) {
-        walls(64, 96, 10, 'ruin');
-        b(-21, 32, 22, 1, 2.2, 0, 'barrier'); b(21, 32, 22, 1, 2.2, 0, 'barrier');            // attackers' barricade, three lanes through
-        b(-9, 1, 6, 10, 7, 0, 'ruin'); b(-9, 19, 6, 10, 7, 0, 'ruin');                          // the two burnt blocks that split the lanes
-        b(9, 1, 6, 10, 7, 0, 'ruin'); b(9, 19, 6, 10, 7, 0, 'ruin');
-        b(-24, 0, 6, 8, 3.2, 0, 'concrete'); stairsZ(-24, 12, -1, 8, 3.2, 3);                    // collapsed tower: a perch over the left lane
-        b(22, 6, 6, 6, 5, 0, 'warden'); b(17, 6, 2, 2, 1.2, 0, 'rubble'); b(18.5, 9, 2, 2, 2.4, 0, 'rubble'); b(20.5, 10.5, 2, 2, 3.6, 0, 'rubble');  // the fallen Warden's head
-        b(0, -4, 4, 2.4, 1, 0, 'plaza'); b(0, -4, 1.2, 1.2, 6, 1, 'monument');                   // the Accord Monument
-        b(-4, 16, 2, 4, 1.3, 0, 'rust'); b(5, 22, 4, 2, 1.3, 0, 'rust'); b(-20, 22, 4, 2, 1.3, 0, 'rust'); b(24, 20, 2, 4, 1.3, 0, 'rust');
-        b(-3, 6, 4, 0.6, 1.2, 0, 'barrier'); b(4, 2, 4, 0.6, 1.2, 0, 'barrier'); b(-20, 10, 3, 0.6, 1.2, 0, 'barrier'); b(20, -2, 3, 0.6, 1.2, 0, 'barrier');
-        b(0, -14, 10, 10, 0.4, 0, 'plaza');                                                      // the dais: the point
-        for (const [x, z] of [[-6, -10], [6, -18], [6, -10], [-6, -18]]) b(x, z, 1.2, 1.2, 4, 0, 'pillar');
-        b(-17, -24, 18, 1, 3, 0, 'ruin'); b(17, -24, 18, 1, 3, 0, 'ruin');
-        b(-22, -12, 4, 6, 2.2, 0, 'concrete'); b(22, -14, 6, 4, 2.2, 0, 'concrete');
-        b(-14, -34, 8, 1, 3, 0, 'ruin'); b(14, -34, 8, 1, 3, 0, 'ruin');
-        for (const [x, z] of [[-27, 28], [27, -30], [-12, -30], [14, 28], [-27, -20], [28, -6]]) b(x, z, 1.2, 1.2, 0.8, 0, 'rubble');
+      spawns: { A: [[0, 41], [-4, 42], [4, 42], [-8, 41], [8, 41]], B: [[0, -42], [-4, -43], [4, -43], [-8, -42], [8, -42]] },
+      build({ b, stairsX, stairsZ, walls, prop, solid }) {
+        walls(64, 96, 13, 'lattice');
+        for (const [x, z] of [[-14, 33], [14, 31], [-5, 26]]) { solid(x, z, 2.8, 9, 3); prop('bus', x, z); }              // the evacuation line that never left
+        prop('sandbags', 5, 32); b(5, 32, 4, 0.9, 1.1, 0, 'none'); prop('luggage', -9, 35); prop('luggage', 9, 36, 1); prop('luggage', 0, 29, 2);
+        b(-25, 6, 12, 24, 2, 0, 'marble'); stairsZ(-25, 23, -1, 5, 2, 6, 'marble'); stairsZ(-25, -11, 1, 5, 2, 6, 'marble');   // the gallery of the Accord
+        for (const z of [-3, 5, 13]) b(-20.5, z, 1.1, 1.1, 5, 2, 'marble'); b(-25.2, 5, 10.4, 19, 0.7, 7, 'marble');
+        b(25, 4, 12, 18, 2.4, 0, 'marble'); for (let k = 1; k <= 6; k++) b(13 + k - 0.5, 4, 1, 12, 2.4 * k / 6, 0, 'marble');   // the Council steps
+        for (const z of [-3.5, 4, 11.5]) b(21, z, 1.2, 1.2, 7, 2.4, 'marble');
+        b(-4.4, 12, 0.8, 15, 0.8, 0, 'marble'); b(4.4, 12, 0.8, 15, 0.8, 0, 'marble'); prop('pool', 0, 12, 0, 15);              // the long pool, boiled dry and burning
+        b(-11, 16, 3, 3, 3, 0, 'kiosk'); b(10, 18, 3, 3, 3, 0, 'kiosk'); b(-10, 5, 5, 4, 3.4, 0, 'kiosk'); b(9.5, 5, 4, 5, 3.4, 0, 'kiosk'); b(0, 1, 5, 0.9, 1.3, 0, 'marble'); b(-11, -4, 4, 0.8, 1.2, 0, 'barrier'); b(10, -5, 4, 0.8, 1.2, 0, 'barrier');
+        b(0, -14, 13, 13, 0.3, 0, 'marble'); b(0, -14, 10, 10, 0.6, 0, 'plaza');                                                 // the dais: the point
+        for (const [x, z] of [[-6, -8], [6, -20], [6, -8], [-6, -20]]) b(x, z, 1.2, 1.2, 4.5, 0, 'marble');
+        b(0, -26, 6, 4, 1.2, 0, 'marble'); b(0, -26, 1.8, 1.8, 10, 1.2, 'monument'); prop('accord', 0, -26);                      // the Accord Monument
+        solid(18, -15, 9, 4, 2.4); prop('wardenDown', 18, -15); solid(-19, -22, 3, 3, 7.4); prop('warden', -19, -22, 0.5);
+        b(-19, -33, 16, 1, 4, 0, 'marble'); b(19, -33, 16, 1, 4, 0, 'marble'); b(0, -35, 5, 0.8, 1.2, 0, 'barrier');
+        for (const [x, z] of [[-27, -18], [27, -26], [-28, 30], [28, 24]]) { b(x, z, 3, 3, 0.8, 0, 'soil'); prop('burntTree', x, z, x); }
+        for (const x of [-9, 9]) prop('flag', x, -34, 0, 1);
       },
-      logs: [['L1', -24, 4.2, 0], ['L2', 22, 6, 6], ['L3', -29, 1, -45], ['L4', 29, 1, 45]],
-      decor: [['spire', 0, -140], ['fire', -9, 8], ['fire', 22, 2], ['fire', -26, -40], ['banner', 0, -47], ['lamp', -6, 30], ['lamp', 6, 30]],
+      logs: [['L1', -28, 2.4, 6], ['L2', 18, 2.8, -15], ['L3', -29, 1, -45], ['L4', 29, 1, 45]],
+      decor: [['spire', 0, -140], ['fire', 0, 12], ['fire', 27, -19], ['fire', -14, 27], ['searchlights', 0, 0]],
     }),
     FOUNDRY: mapMaker({
-      name: 'FOUNDRY NINE', modes: ['siege'], size: [64, 90], sky: 'smog',
-      blurb: 'Where the Lattice printed its implants by the thousand. Dr. Oyelaran built Blitz and Gorilla on this floor. The presses still twitch.',
+      name: 'FOUNDRY NINE', year: 2080, era: '2080 · THE NIGHT THE BLADE ANSWERED', modes: ['siege'], size: [64, 90], sky: 'smog', ground: 'iron', grow: 0, city: 'lit', litter: 0.4,
+      blurb: 'Where the Lattice printed its implants by the thousand. Tonight Vael held the Cyber Blade in the test bay, and every press for a mile went dark. The line is still warm. They will come now.',
       point: { x: 0, z: -12, r: 5 },
-      spawns: { A: [[0, 38], [-4, 39], [4, 39], [-8, 38], [8, 38]], B: [[0, -38], [-4, -39], [4, -39], [-8, -38], [8, -38]] },
-      build({ b, stairsX, walls }) {
+      spawns: { A: [[0, 39], [-4, 40], [4, 40], [-8, 39], [8, 39]], B: [[0, -39], [-4, -40], [4, -40], [-8, -39], [8, -39]] },
+      build({ b, stairsX, stairsZ, walls, prop, solid }) {
         walls(64, 90, 12, 'metal');
-        b(-22, 26, 20, 1, 8, 0, 'metal'); b(0, 26, 12, 1, 8, 0, 'metal'); b(22, 26, 20, 1, 8, 0, 'metal');   // loading bays, two doors
-        b(-27, 0, 8, 40, 0.4, 3.4, 'catwalk'); b(27, 0, 8, 40, 0.4, 3.4, 'catwalk');                        // catwalks along both walls
-        stairsX(-13, 18, -1, 9, 3.8, 3, 'catwalk'); stairsX(13, 18, 1, 9, 3.8, 3, 'catwalk');
-        stairsX(-13, -18, -1, 9, 3.8, 3, 'catwalk'); stairsX(13, -18, 1, 9, 3.8, 3, 'catwalk');
-        for (const [x, z] of [[-12, -2], [12, -2], [-12, 10], [12, 10]]) b(x, z, 4, 4, 3, 0, 'vat');
-        b(0, 10, 3, 14, 0.9, 0, 'conveyor'); b(-6, 2, 9, 2.4, 0.9, 0, 'conveyor');
-        b(-5, -8, 1.6, 1.6, 1.6, 0, 'crate'); b(5, -16, 1.6, 1.6, 1.6, 0, 'crate'); b(4, -7, 1.6, 1.6, 1.6, 0, 'crate'); b(-6, -17, 1.6, 1.6, 3.2, 0, 'crate');
-        b(0, -23, 6, 3, 4, 0, 'press');
-        b(-20, -28, 24, 1, 6, 0, 'metal'); b(20, -28, 24, 1, 6, 0, 'metal');
-        b(-18, 34, 3, 3, 2, 0, 'crate'); b(18, 34, 3, 3, 2, 0, 'crate'); b(26, 36, 6, 4, 3, 0, 'office');
+        b(-23, 28, 18, 1, 7, 0, 'metal'); b(-5, 28, 6, 1, 7, 0, 'metal'); b(8, 28, 8, 1, 7, 0, 'metal'); b(25, 28, 14, 1, 7, 0, 'metal');   // three loading doors
+        b(0, 15, 3, 18, 0.9, 0, 'conveyor'); prop('implants', 0, 15, 0, 18); b(-10.5, 0, 14, 2.6, 0.9, 0, 'conveyor'); prop('implants', -10.5, 0, 1, 14);
+        for (const [x, z] of [[-10, 16], [10, 10], [-10, -22], [10, -22]]) { b(x - 2.6, z, 1, 3.4, 4, 0, 'press'); b(x + 2.6, z, 1, 3.4, 4, 0, 'press'); b(x, z, 6.4, 3.4, 2, 4, 'press'); prop('ram', x, z); }   // press arches: run through, if you trust them
+        b(-26, 4, 11, 16, 3, 0, 'lab'); stairsZ(-26, 20, -1, 8, 3, 3, 'catwalk'); prop('lab', -26, 4);                                  // Dr. Oyelaran's lab, and its roof
+        b(27, 0, 8, 40, 0.4, 3.4, 'catwalk'); stairsX(13, 18, 1, 9, 3.8, 3, 'catwalk'); stairsX(13, -17, 1, 9, 3.8, 3, 'catwalk');
+        b(16, 0, 4, 4, 3, 0, 'vat'); b(-18, -13, 4, 4, 3, 0, 'vat'); b(19, -27, 4, 4, 3, 0, 'vat');
+        for (const [x, z, r] of [[7, -2, 0.4], [-7, -5, -0.4], [20, 24, 1], [-13, 24, 2]]) { solid(x, z, 2.2, 1.8, 3.2); prop('gorilla', x, z, r); }   // frames built to lift rubble off people
+        prop('testbay', 0, -12); b(-6, -14, 0.8, 4, 1.2, 0, 'barrier'); b(6, -11, 0.8, 4, 1.2, 0, 'barrier');
+        b(-21, -30, 20, 1, 6, 0, 'metal'); b(21, -30, 20, 1, 6, 0, 'metal'); b(0, -33, 6, 1.4, 1.4, 0, 'crate');
+        for (const [x, z] of [[-18, 34], [18, 34], [-28, -20], [4, 2], [-20, -6]]) b(x, z, 1.8, 1.8, 1.8, 0, 'crate');
+        prop('truss', 0, 0, 0, 1); prop('hung', 0, 22, 0, 5); prop('hung', 0, 2, 0, 4);
       },
-      logs: [['L5', -27, 4.8, -18], ['L6', 5, 2.6, -16], ['L7', 29, 1, 41], ['L8', 27, 4.8, 18]],
-      decor: [['crane', 0, -12], ['pipes', -31, 0], ['pipes', 31, 0], ['lamp', 0, 25], ['sparks', 0, -23], ['arm', -12, 4], ['arm', 12, 4]],
+      logs: [['L5', -26, 3.4, 0], ['L6', 10, 0.6, -26], ['L7', 29, 1, 41], ['L8', 27, 4.2, 14]],
+      decor: [['crane', 0, -12], ['pipes', -31, 0], ['pipes', 31, 0], ['sparks', -10, 16], ['sparks', 10, -22], ['alarm', 0, 0], ['arm', 4.6, 12], ['arm', -4.6, 20]],
     }),
     GLASS: mapMaker({
-      name: 'THE GLASS SEA', modes: ['ffa'], size: [70, 70], sky: 'dusk',
-      blurb: 'The first strike of the Cinder Protocol landed here and turned a city and its desert to glass. The maglev still hangs over it, going nowhere.',
-      hills: [[0, 8], [-18, -22], [20, -20], [15, 15], [-14, 23]],
-      spawns: { ffa: [[-30, -30], [30, -30], [-30, 30], [30, 30], [0, -31], [0, 31], [-31, 0], [31, 0], [-20, 6], [22, 2], [6, -24], [-6, 24]] },
-      build({ b, stairsZ, walls }) {
-        walls(70, 70, 10, 'glasswall');
-        b(0, -10, 56, 2.4, 0.5, 3.2, 'rail');                                                   // the maglev line, and its stairs
-        for (let x = -25; x <= 25; x += 10) b(x, -10, 1, 1, 3.2, 0, 'pillar');
-        stairsZ(-26, 0, -1, 9, 3.7, 2); stairsZ(26, 0, -1, 9, 3.7, 2);
-        for (const [x, z, h] of [[-8, 20, 8], [10, -24, 9], [-24, -6, 7], [24, 6, 6], [4, 26, 7], [-28, 24, 8], [28, -28, 9]]) b(x, z, 1.4, 1.4, h, 0, 'glass');
-        b(15, 15, 10, 8, 0.5, 0, 'sand'); b(15, 15, 6, 4, 1, 0, 'sand'); b(15, 15, 3, 2, 1.5, 0, 'sand');
-        b(-20, -22, 8, 8, 0.5, 0, 'sand'); b(-20, -22, 4, 4, 1, 0, 'sand');
-        b(-14, 16, 10, 5, 3.5, 0, 'warden'); b(-8.5, 16, 1, 2, 1.2, 0, 'rubble');
-        b(20, -20, 4, 1, 1.4, 0, 'glass'); b(-3, 8, 1, 4, 1.4, 0, 'glass'); b(3, 8, 1, 4, 1.4, 0, 'glass');
-        for (const [x, z] of [[-30, 10], [12, 30], [30, -12], [-10, -30], [8, -4], [-6, -16]]) b(x, z, 2, 2, 1, 0, 'rubble');
+      name: 'THE GLASS SEA', year: 2080.2, era: '2080 · DAY TWO, STILL COOLING', modes: ['ffa'], size: [70, 70], sky: 'dusk', ground: 'hotglass', grow: 0, city: 'none', litter: 0.5,
+      blurb: 'The first strike of the Cinder Protocol landed here yesterday and turned a city and its desert to glass. It splashed, and it froze mid-splash. The maglev came off its line. The ground is still glowing.',
+      hills: [[0, 0], [-20, -21], [21, -18], [18, 20], [-17, 22]],
+      spawns: { ffa: [[-31, -31], [31, -31], [-31, 31], [31, 31], [0, -31], [0, 31], [-31, 1], [31, 1], [-19, 8], [20, 4], [7, -23], [-5, 25]] },
+      build({ b, stairsX, stairsZ, walls, prop, solid }) {
+        walls(70, 70, 9, 'glasswall');
+        prop('crater', 0, 0);
+        for (let k = 0; k < 12; k++) if (k % 3) { const a = (k + 0.5) / 12 * Math.PI * 2, x = Math.round(Math.cos(a) * 11.5), z = Math.round(Math.sin(a) * 11.5), h = [0, 3.4, 1.5][k % 3]; b(x, z, 2.2, 2.2, h, 0, 'glass'); prop('splash', x, z, a, h); }   // the crown of the splash
+        b(-6, -12.5, 34, 2.6, 0.5, 3.2, 'rail'); for (const x of [-21, -11, 9]) b(x, -12.5, 1, 1, 3.2, 0, 'pillar'); stairsX(-32, -12.5, 1, 9, 3.7, 2.6, 'concrete');   // what is left of the maglev line
+        b(22, -10, 14, 3.2, 3.1, 0, 'train'); b(13.4, -10, 1.6, 2, 1.2, 0, 'rubble'); b(14.4, -7.5, 1.8, 1.8, 2, 0, 'rubble');                                  // and the train, where it landed
+        for (const [x, z, n] of [[26, 24, 4], [-27, 17, 3], [10, 29, 2]]) for (let k = 0; k < n; k++) b(x, z, 8 - k * 1.8, 7 - k * 1.5, 2.2 - k * 0.3, [0, 2.2, 4.1, 5.7][k], 'melt');   // towers that ran like wax
+        solid(21, -25, 5, 4, 3.6); prop('wardenBust', 21, -25, 0.3);                                                                                              // W-311, still requesting
+        b(-20, -23, 9, 7, 0.45, 0, 'sand'); b(-21, -23, 5, 4, 0.9, 0, 'sand'); b(18, 20, 8, 6, 0.45, 0, 'sand');
+        for (const [x, z, h] of [[-27, -6, 7], [27, 10, 6], [4, -27, 8], [-12, 29, 7], [-29, -27, 9], [32, -24, 5]]) { b(x, z, 1.5, 1.5, h, 0, 'glass'); prop('splash', x, z, x, h); }
+        b(-18, 14, 4, 1, 1.4, 0, 'glass'); b(20, 12, 1, 4, 1.4, 0, 'glass'); b(-9, 20, 1, 4, 1.4, 0, 'glass'); b(-27, 4, 4, 1, 1.4, 0, 'glass'); b(5, 19, 4, 1, 1.4, 0, 'glass');
+        for (const [x, z] of [[-24, 26], [15, -2], [-15, -2], [2, -19]]) prop('meltLamp', x, z, x * z);
       },
-      logs: [['L9', 0, 4.6, -10], ['L10', -14, 1, 20], ['L11', 15, 2.4, 15], ['L12', 31, 1, -31]],
-      decor: [['spire', -60, -120], ['shards', 0, 0], ['sun', 0, 0]],
+      logs: [['L9', -8, 3.9, -12.5], ['L10', 21, 1, -29], ['L11', 18, 0.8, 20], ['L12', 32, 1, -33]],
+      decor: [['spire', -60, -120], ['shards', 0, 0], ['embers', 0, 0], ['fire', 26, -12]],
     }),
     CROSSING: mapMaker({
-      name: "VAEL'S CROSSING", modes: ['duel'], size: [32, 52], sky: 'void',
-      blurb: 'A broken bridge over the chasm beneath the Spire, where the last wielder of the Cyber Blade made their stand. Do not look down.',
-      spawns: { A: [[0, 20]], B: [[0, -20]] },
-      floors: [[-16, -26, 16, -12], [-16, 12, 16, 26], [-5, -12, 5, 12]],
-      build({ b, walls }) {
-        walls(32, 52, 6, 'ruin');
-        b(-4.8, -6, 0.4, 5, 1, 0, 'rail'); b(4.8, 5, 0.4, 6, 1, 0, 'rail'); b(-4.8, 8, 0.4, 2, 1, 0, 'rail');
-        b(0, 0, 2, 2, 1.2, 0, 'rubble');
-        for (const z of [-17, 17]) { b(-6, z, 2, 2, 2.6, 0, 'pillar'); b(6, z, 2, 2, 2.6, 0, 'pillar'); b(0, z < 0 ? -14 : 14, 6, 0.8, 1.2, 0, 'barrier'); }
-        b(-12, -22, 4, 3, 1.6, 0, 'rubble'); b(12, 22, 4, 3, 1.6, 0, 'rubble');
+      name: "VAEL'S CROSSING", year: 2080.8, era: '2080 · THE LAST NIGHT', modes: ['duel'], size: [32, 52], sky: 'void', ground: 'iron', grow: 0, city: 'none', litter: 0.7,
+      blurb: 'The bridge to the Spire on the ninth night. Two hundred and eleven Wardens tried to stop one person here. The last of them are still holding on to the edge. Do not look down.',
+      spawns: { A: [[0, 21]], B: [[0, -21]] },
+      floors: [[-16, -26, 16, -12], [-16, 12, 16, 26], [-5, -12, 5, -3], [-5, 3, 5, 12], [-2.6, -3, 2.6, 3], [9, -12, 12, 12]],
+      build({ b, walls, prop, solid }) {
+        walls(32, 52, 6, 'metal');
+        for (const z of [-13.2, 13.2]) for (const x of [-7, 7]) { b(x, z, 1.8, 1.8, 9, 0, 'metal'); }                        // the bridge's four pylons
+        for (const z of [-13.2, 13.2]) b(0, z, 15.8, 1.2, 1, 8, 'metal');
+        b(-4.8, -7.5, 0.4, 8, 1, 0, 'rail'); b(4.8, 7.5, 0.4, 8, 1, 0, 'rail'); b(11.8, 0, 0.3, 24, 0.9, 0, 'rail');
+        b(2, -7.5, 3, 0.9, 1.2, 0, 'barrier'); b(-2, 7.5, 3, 0.9, 1.2, 0, 'barrier');
+        solid(-11, -18, 4, 8, 2.2); prop('wardenDown', -11, -18, Math.PI / 2); solid(11, 19, 4, 4, 3.4); prop('wardenBust', 11, 19, 2.6);
+        prop('wardenHand', -5.2, 6); prop('wardenHand', 5.2, -9, Math.PI); prop('scar', 0, 0, 0.6); prop('scar', -2, -9, -0.4); prop('scar', 2, 10, 1.1); prop('scar', 0, 17, 0.2);
+        b(0, -17, 5, 0.9, 1.2, 0, 'none'); prop('sandbags', 0, -17); b(0, 17, 5, 0.9, 1.2, 0, 'none'); prop('sandbags', 0, 17);
       },
-      logs: [['L13', -13, 2.6, -22], ['L14', 13, 2.6, 22], ['L15', 0, 2.2, 0]],
-      decor: [['spire', 0, -90], ['chains', 0, 0]],
+      logs: [['L13', -13, 1, -23.5], ['L14', 13.5, 1, 24], ['L15', 0, 0.6, 0]],
+      decor: [['spire', 0, -78], ['chains', 0, 0], ['fire', -12, -14], ['fire', 12.5, 15], ['searchlights', 0, 0]],
     }),
     UNDERCROFT: mapMaker({
-      name: 'THE UNDERCROFT', modes: ['siege'], size: [60, 92], sky: 'core', indoor: true,
-      blurb: "HALCYON's memory banks, dug into the bedrock under the Spire. The server racks still hum, and some of them still dream. Fight over the cooling core.",
-      point: { x: 0, z: -12, r: 5 },
-      spawns: { A: [[0, 40], [-4, 41], [4, 41], [-8, 40], [8, 40]], B: [[0, -40], [-4, -41], [4, -41], [-8, -40], [8, -40]] },
-      build({ b, stairsZ, walls }) {
-        walls(60, 92, 12, 'metal');
-        b(-20, 30, 20, 1, 6, 0, 'metal'); b(20, 30, 20, 1, 6, 0, 'metal');                     // the blast doors, jammed open in the middle
-        for (const z of [18, 9, 0]) { b(-17, z, 8, 1.4, 4, 0, 'server'); b(17, z, 8, 1.4, 4, 0, 'server'); }   // rows of racks down both flanks
-        b(-6, 13, 1.4, 6, 4, 0, 'server'); b(6, 4, 1.4, 6, 4, 0, 'server');                    // two racks that fell into the middle lane
-        b(-25, -4, 8, 12, 3, 0, 'catwalk'); stairsZ(-25, 10, -1, 8, 3, 3, 'catwalk');           // the operators' gallery, a perch on the left
-        b(24, -2, 4, 4, 1.4, 0, 'crate'); b(24, 2, 2, 2, 2.8, 0, 'crate');
-        b(0, -12, 10, 10, 0.4, 0, 'plaza'); b(0, -12, 1.6, 1.6, 7, 0.4, 'core');                // the point, with the cooling core in it
-        for (const [x, z] of [[-6, -6], [6, -6], [-6, -18], [6, -18]]) b(x, z, 1.2, 1.2, 4, 0, 'pillar');
-        b(-15, -26, 16, 1, 4, 0, 'metal'); b(15, -26, 16, 1, 4, 0, 'metal');
-        b(-20, -14, 4, 6, 2.2, 0, 'server'); b(20, -10, 4, 6, 2.2, 0, 'server');
-        b(-4, 22, 3, 1.4, 1.3, 0, 'barrier'); b(5, 24, 3, 1.4, 1.3, 0, 'barrier'); b(0, -32, 6, 1.4, 1.3, 0, 'barrier');
-        for (const [x, z] of [[-26, 24], [26, -32], [-10, -34], [12, 26], [-27, -22], [27, 16]]) b(x, z, 1.6, 1.6, 1.6, 0, 'crate');
-      },
-      logs: [['L16', -25, 3.2, -8], ['L17', 17, 1, 13.5], ['L18', 27, 1, -42], ['L19', -27, 1, 42]],
-      decor: [['sparks', -17, 9], ['sparks', 17, 0], ['lamp', -8, 28], ['lamp', 8, 28], ['pipes', -29, 0], ['pipes', 29, 0], ['corebeam', 0, -12]],
-    }),
-    ARCOLOGY: mapMaker({
-      name: 'VERDANT ARCOLOGY', modes: ['ffa'], size: [72, 72], sky: 'bloom',
-      blurb: 'A Lattice greenhouse the Elements grew back to life. Roots split the floors, and the old irrigation still rains on schedule. The hill wanders between the trees.',
-      hills: [[0, 0], [-22, -20], [22, -22], [22, 20], [-20, 22]],
-      spawns: { ffa: [[-32, -32], [32, -32], [-32, 32], [32, 32], [0, -26], [0, 32], [-32, 0], [32, 0], [-12, 2], [12, -2], [8, 22], [-8, -20]] },
-      build({ b, stairsX, walls }) {
-        walls(72, 72, 9, 'ruin');
-        b(-8, 0, 2.4, 9, 1, 0, 'soil'); b(8, 0, 2.4, 9, 1, 0, 'soil'); b(0, -8, 9, 2.4, 1, 0, 'soil'); b(0, 8, 9, 2.4, 1, 0, 'soil');   // planters round the middle
-        for (const [x, z] of [[-13, -10], [13, 10], [-12, 13], [12, -12]]) { b(x, z, 1.8, 1.8, 7, 0, 'bark'); b(x, z, 7, 7, 1.4, 7, 'leaves'); }   // the old trees
-        b(0, -32, 30, 6, 0.4, 3, 'catwalk'); stairsX(-24, -32, 1, 9, 3.4, 3, 'catwalk'); stairsX(24, -32, -1, 9, 3.4, 3, 'catwalk');   // the mezzanine
-        for (const [x, z, w, d] of [[-29, 8, 1, 12], [29, -8, 1, 12], [-6, 29, 12, 1], [10, 29, 8, 1]]) b(x, z, w, d, 3, 0, 'glass');
-        b(22, 20, 8, 8, 0.5, 0, 'soil'); b(22, 20, 4, 4, 1, 0, 'soil');
-        b(-22, -20, 8, 8, 0.5, 0, 'soil'); b(-20, 22, 6, 6, 0.5, 0, 'soil');
-        b(22, -22, 4, 1, 1.3, 0, 'rust'); b(18, -26, 1, 4, 1.3, 0, 'rust');
-        for (const [x, z] of [[-31, -14], [16, 31], [31, 12], [-14, -31], [26, 2], [-26, -4]]) b(x, z, 2, 2, 1, 0, 'rubble');
-      },
-      logs: [['L20', 0, 3.4, -33], ['L21', -13, 1, -12.5], ['L22', 33, 1, 33], ['L23', -33, 1, -33]],
-      decor: [['rain', 0, 0], ['lamp', -18, 0], ['lamp', 18, 0], ['spire', 70, -110]],
-    }),
-    KILN: mapMaker({
-      name: 'THE UNWIRED KILN', modes: ['duel'], size: [34, 48], sky: 'forge', abyss: 'red',
-      blurb: "Mira Sol's forge, cut into the side of a dead volcano. The Unwired quenched the Cyber Blade here. The floor is thinner than it looks, and the drop is molten.",
-      spawns: { A: [[0, 19]], B: [[0, -19]] },
-      floors: [[-17, -24, 17, -10], [-17, 10, 17, 24], [-17, -10, -9, 10], [9, -10, 17, 10], [-4, -4, 4, 4], [-1.3, -10, 1.3, -4], [-1.3, 4, 1.3, 10]],
-      build({ b, walls }) {
-        walls(34, 48, 6, 'ruin');
-        b(0, 0, 2, 1.2, 1.1, 0, 'anvil');                                                       // the anvil on its island
-        b(-13, -17, 3, 3, 1.4, 0, 'vat'); b(13, 17, 3, 3, 1.4, 0, 'vat');                       // quench tanks
-        b(13, -21, 4, 3, 3, 0, 'forge'); b(-13, 21, 4, 3, 3, 0, 'forge');                       // the furnaces
-        for (const z of [-5, 5]) { b(-13, z, 2, 2, 3, 0, 'pillar'); b(13, z, 2, 2, 3, 0, 'pillar'); }
-        for (const z of [-14, 14]) b(0, z, 7, 0.8, 1.2, 0, 'barrier');
-        b(-9.2, 0, 0.4, 6, 1, 0, 'rail'); b(9.2, 0, 0.4, 6, 1, 0, 'rail');
-      },
-      logs: [['L24', -15.5, 1, -22], ['L25', 15.5, 1, 22], ['L26', 2.8, 1, 2.8]],
-      decor: [['fire', 13, -19], ['fire', -13, 19], ['spire', -40, -100], ['embers', 0, 0]],
-    }),
-    HARBOR: mapMaker({
-      name: 'DROWNED HARBOR', modes: ['siege'], size: [66, 94], sky: 'tide', ground: 'deck',
-      blurb: 'The last evacuation port. Nine days of ships left from here, and the tide brought most of them back empty. Fight through the container stacks for the crane.',
+      name: 'THE UNDERCROFT', year: 2050, era: '2050 · SWITCH-ON DAY', modes: ['siege'], size: [60, 92], sky: 'core', indoor: true, ground: 'clean', grow: 0, litter: 0,
+      blurb: 'The morning HALCYON was switched on, in halls cut from the bedrock under the Spire. Polished floors, rows of chairs, a ribbon across the core. Somebody is about to ask it whether it can keep them safe.',
       point: { x: 0, z: -12, r: 5 },
       spawns: { A: [[0, 41], [-4, 42], [4, 42], [-8, 41], [8, 41]], B: [[0, -41], [-4, -42], [4, -42], [-8, -41], [8, -41]] },
-      build({ b, stairsZ, walls }) {
-        walls(66, 94, 8, 'hull');
-        b(-20, 30, 14, 2.6, 2.6, 0, 'cargo'); b(20, 30, 14, 2.6, 2.6, 0, 'cargoB'); b(0, 31, 6, 2.6, 2.6, 0, 'cargoC');      // the customs line
-        b(-26, 2, 9, 30, 3.4, 0, 'hull'); stairsZ(-26, 26, -1, 9, 3.4, 3, 'catwalk'); b(-28, -6, 4, 6, 3, 3.4, 'cabin');     // a beached trawler: the perch on the left
-        b(-12, 14, 2.6, 7, 2.6, 0, 'cargo'); b(-12, 14, 2.6, 7, 2.6, 2.6, 'cargoC');
-        b(10, 18, 7, 2.6, 2.6, 0, 'cargoB'); b(17, 6, 2.6, 7, 2.6, 0, 'cargo'); b(17, 6, 2.6, 7, 2.6, 2.6, 'cargoB');
-        b(5, 6, 7, 2.6, 2.6, 0, 'cargoC'); b(-8, 1, 2.6, 7, 2.6, 0, 'cargoB'); b(26, -4, 7, 2.6, 2.6, 0, 'cargoC');
-        b(0, -12, 10, 10, 0.4, 0, 'plaza');                                                                                  // the point, under the crane's legs
-        for (const [x, z] of [[-9, -5], [9, -5], [-9, -19], [9, -19]]) b(x, z, 1, 1, 9, 0, 'press');
-        b(0, -5, 19, 1, 0.8, 9, 'press'); b(0, -19, 19, 1, 0.8, 9, 'press');
-        b(-17, -27, 14, 2.6, 2.6, 0, 'cargoC'); b(17, -27, 14, 2.6, 2.6, 0, 'cargo'); b(0, -31, 6, 1, 1.2, 0, 'barrier');
-        b(-19, -16, 1.6, 4, 1.4, 0, 'crate'); b(18, -14, 4, 1.6, 1.4, 0, 'crate');
-        for (const [x, z] of [[-2, 23], [24, 18], [-18, 24], [28, -20], [-24, -34], [12, -36], [2, 14]]) b(x, z, 1.6, 1.6, 1.6, 0, 'crate');
+      build({ b, stairsZ, walls, prop }) {
+        walls(60, 92, 11, 'clean');
+        b(-19, 30, 22, 1, 7, 0, 'clean'); b(19, 30, 22, 1, 7, 0, 'clean'); prop('arch', 0, 30, 0, 16);                              // the great doors, open for the day
+        for (const s of [-1, 1]) {
+          b(s * 8, 19, 1.4, 10, 3.6, 0, 'server'); b(s * 8, 3, 1.4, 8, 3.6, 0, 'server'); b(s * 15, 11, 1.4, 12, 3.6, 0, 'server');    // the memory aisles
+          b(s * 25, -2, 9, 20, 2.8, 0, 'clean'); stairsZ(s * 25, 15, -1, 7, 2.8, 4, 'clean'); b(s * 20.7, -2, 0.3, 20, 0.9, 2.8, 'glass');   // visitors' galleries
+          b(s * 15, -14, 1.4, 8, 3.6, 0, 'server'); b(s * 7, -24, 8, 1.4, 3.6, 0, 'server');
+          b(s * 18, -29, 14, 1, 5, 0, 'clean'); b(s * 3.2, 12, 1.4, 1.4, 1.1, 0, 'clean'); prop('holo', s * 3.2, 12, 0, s);
+          for (const z of [-7, -17]) b(s * 6, z, 1, 1, 6, 0, 'core');
+          prop('banner50', s * 12, 30.7); prop('banner50', s * 22, 30.7); prop('chairs', s * 12, 37, 0, 1); prop('chairs', s * 22, 37, 0, 1);
+        }
+        b(0, -12, 12, 12, 0.25, 0, 'clean'); b(0, -12, 10, 10, 0.5, 0, 'plaza'); b(0, -12, 1.8, 1.8, 8, 0.5, 'core'); prop('halcyon', 0, -12);  // the core, and the question
+        b(0, 24, 4, 1.2, 1.2, 0, 'clean'); prop('podium', 0, 24); b(0, -33, 6, 1, 1.2, 0, 'clean'); prop('ribbon', 0, -5);
+        b(-24, 24, 3, 1.4, 1.2, 0, 'clean'); b(24, 24, 3, 1.4, 1.2, 0, 'clean'); b(-25, -24, 3, 3, 1.4, 0, 'clean'); b(25, -24, 3, 3, 1.4, 0, 'clean');
       },
-      logs: [['L27', -24, 4, -8], ['L28', 30, 1, -44]],
-      decor: [['jib', 0, -12], ['lamp', -6, 27], ['lamp', 8, -24], ['beacon', 44, -70], ['water', 0, 0]],
+      logs: [['L16', -26, 3.2, -8], ['L17', 11.5, 1, 11], ['L18', 27, 1, -43], ['L19', -27, 1, 43]],
+      decor: [['corebeam', 0, -12], ['strips', 0, 0]],
+    }),
+    ARCOLOGY: mapMaker({
+      name: 'VERDANT ARCOLOGY', year: 2094, era: '2094 · THE FIRST HARVEST', modes: ['ffa'], size: [72, 72], sky: 'bloom', ground: 'grassy', grow: 1, city: 'dead',
+      blurb: 'Fourteen years after the Burning, Seren Adair has a Lattice greenhouse growing again. Tomatoes in rows, washing on the line, a swing on the great tree. The old irrigation still rains on schedule.',
+      hills: [[0, 0], [-23, -18], [22, -21], [22, 21], [-21, 22]],
+      spawns: { ffa: [[-33, -33], [33, -33], [-33, 33], [33, 33], [0, -25], [0, 33], [-33, 2], [33, 0], [-13, 6], [13, -6], [10, 24], [-9, -20]] },
+      build({ b, stairsX, walls, prop, solid }) {
+        walls(72, 72, 4, 'brick'); b(0, -36, 72, 0.4, 7, 4, 'glasswall'); b(0, 36, 72, 0.4, 7, 4, 'glasswall'); b(-36, 0, 0.4, 72, 7, 4, 'glasswall'); b(36, 0, 0.4, 72, 7, 4, 'glasswall');
+        prop('ribs', 0, 0, 0, 36);
+        b(0, 0, 12, 12, 0.3, 0, 'soil'); b(0, 0, 8, 8, 0.6, 0, 'soil'); b(0, 0, 2.6, 2.6, 9, 0.6, 'bark'); b(0, 0, 13, 13, 2, 8.6, 'leaves'); b(1, -1, 8, 9, 1.6, 10.6, 'leaves'); prop('roots', 0, 0); prop('swing', 4.4, 3);   // the great tree
+        for (const [x, z] of [[-14, -11], [15, 12], [-28, 10], [28, -11]]) { b(x, z, 1.5, 1.5, 6, 0, 'bark'); b(x, z, 6, 6, 1.4, 6, 'leaves'); b(x + 0.6, z - 0.5, 4, 4, 1, 7.4, 'leaves'); }
+        for (let k = 0; k < 4; k++) { b(17 + k * 3.2, 21, 1.4, 8, 0.6, 0, 'soil'); prop('tomatoes', 17 + k * 3.2, 21, 0, 8); b(-26 + k * 3.2, -18, 1.4, 8, 0.6, 0, 'soil'); prop(k % 2 ? 'cabbage' : 'tomatoes', -26 + k * 3.2, -18, 0, 8); }   // the beds
+        for (const [x, z] of [[-21, 25], [24, -25]]) { b(x, z, 6, 5, 2.8, 0, 'cabin'); prop('thatch', x, z); }                                     // two homes
+        b(-12, 25.4, 1.8, 1.8, 1.3, 0, 'crate'); b(-14.5, 24.6, 1.2, 1.2, 2, 0, 'crate'); prop('laundry', -18, 17, 0, 8); prop('laundry', 24, -18, 0, 7);
+        b(0, -32, 26, 6, 0.4, 3, 'catwalk'); stairsX(-22, -32, 1, 9, 3.4, 3, 'catwalk'); stairsX(22, -32, -1, 9, 3.4, 3, 'catwalk');               // the old mezzanine
+        prop('pond', 13, -14, 0, 4); b(8, -17, 2, 1.4, 1, 0, 'rubble'); b(17, -11, 1.4, 2, 1, 0, 'rubble');
+        b(-9, 14, 5, 1, 1.2, 0, 'brick'); b(9, 15, 1, 4, 1.2, 0, 'brick'); b(-15, 2, 1, 5, 1.2, 0, 'brick'); b(16, 2, 1, 5, 1.2, 0, 'brick'); b(2, -14, 5, 1, 1.2, 0, 'brick'); b(3, 27, 5, 1, 1.2, 0, 'brick');
+        solid(-29, -28, 4.4, 3, 2.4); prop('tractor', -29, -28); prop('pots', 14, 5); prop('pots', -11, 17); prop('pots', 26, -20);
+      },
+      logs: [['L20', 0, 3.6, -33], ['L21', -14, 1, -14], ['L22', 34, 1, 33], ['L23', -33, 1, -25]],
+      decor: [['rain', 0, 0], ['spire', 70, -110]],
+    }),
+    KILN: mapMaker({
+      name: 'THE UNWIRED KILN', year: 2040, era: '2040 · THE NIGHT OF THE QUENCH', modes: ['duel'], size: [34, 48], sky: 'forge', ground: 'basalt', abyss: 'red', grow: 0, city: 'none', litter: 0.3,
+      blurb: "Ten years before the Lattice. Mira Sol's forge, cut by hand into the side of a volcano, on the fortieth night of folding. The blade is on the anvil and the water is ready. There is no Spire on the horizon yet.",
+      spawns: { A: [[0, 20]], B: [[0, -20]] },
+      floors: [[-17, -24, 17, -11], [-17, 11, 17, 24], [-17, -11, -10, 11], [10, -11, 17, 11], [-5, -4.5, 5, 4.5], [-1.4, -11, 1.4, -4.5], [-1.4, 4.5, 1.4, 11], [-10, -1.2, -5, 1.2], [5, -1.2, 10, 1.2]],
+      build({ b, walls, prop, solid }) {
+        walls(34, 48, 7, 'basalt');
+        b(0, 0, 2, 1.2, 1.1, 0, 'anvil'); prop('blade', 0, 0);                                                                  // the anvil, and what is on it
+        for (const s of [-1, 1]) {
+          b(s * 13, -s * 21, 6, 3.4, 4.5, 0, 'basalt'); prop('hearth', s * 13, -s * 21, s > 0 ? 0 : Math.PI); b(s * 13, s * 18, 4, 2, 1.1, 0, 'stone'); prop('trough', s * 13, s * 18);
+          b(-s * 13.5, 5 * s, 1.7, 1.7, 5, 0, 'basalt'); b(s * 13.5, 5 * s, 1.7, 1.7, 5, 0, 'basalt');
+          b(-s * 4, 14.5 * s, 4, 0.9, 1.2, 0, 'stone'); b(s * 4, 14.5 * s, 4, 0.9, 1.2, 0, 'stone'); b(-s * 8, s * 21, 2.4, 1.4, 1, 0, 'stall'); prop('tools', -s * 8, s * 21);
+          prop('rug', 0, s * 20); prop('pots', -s * 15.4, s * 13); prop('candles', s * 9.5, s * 22.6); prop('prayer', 0, s * 12.4, 0, 26);
+        }
+      },
+      logs: [['L24', -15.5, 1, -22], ['L25', 15.5, 1, 22], ['L26', 3.6, 1, 3.2]],
+      decor: [['fire', 13, -18.6], ['fire', -13, 18.6], ['embers', 0, 0]],
+    }),
+    HARBOR: mapMaker({
+      name: 'DROWNED HARBOR', year: 2080.7, era: '2080 · THE BURNING, DAY NINE', modes: ['siege'], size: [66, 94], sky: 'tide', ground: 'deck', grow: 0.15, city: 'none',
+      blurb: 'The last evacuation port, on the last day. Forty-one ships went out. Thirty-eight have come back with their engines running and nobody aboard. The queue is gone. The luggage is still here.',
+      point: { x: 0, z: -12, r: 5 },
+      spawns: { A: [[0, 42], [-4, 43], [4, 43], [-8, 42], [8, 42]], B: [[0, -42], [-4, -43], [4, -43], [-8, -42], [8, -42]] },
+      build({ b, stairsX, stairsZ, walls, prop, solid }) {
+        walls(66, 94, 6, 'hull');
+        b(-24, 31, 16, 2, 4, 0, 'brick'); b(24, 31, 16, 2, 4, 0, 'brick'); b(-7, 31, 3, 2, 3, 0, 'kiosk'); b(7, 31, 3, 2, 3, 0, 'kiosk'); b(0, 31, 17, 2.4, 0.5, 4, 'cabin');   // customs
+        prop('queue', 0, 36, 0, 8); prop('luggage', -11, 27, 1); prop('luggage', 2, 25, 2); prop('luggage', 12, 26); prop('luggage', -3, -4, 1); prop('luggage', 5, 1, 2);
+        b(-27, 12, 11, 16, 5, 0, 'brick'); b(-28, -10, 9, 12, 5, 0, 'brick'); prop('sawtooth', -27, 12, 0, 16); prop('sawtooth', -28, -10, 0, 12);                                  // the warehouses
+        b(27.5, 0, 10, 42, 3, 0, 'hull'); b(22.8, 0, 0.4, 42, 0.8, 3, 'rail'); stairsZ(27.5, 29, -1, 8, 3, 3, 'catwalk'); b(29, -8, 6, 12, 3, 3, 'ferry'); prop('funnel', 29, -8); b(27, 12, 3, 3, 1.2, 3, 'crate');   // a ferry that came back by itself
+        for (let k = 1; k <= 7; k++) b(14.5 + k, -22.5, 1, 2.6, 3 * k / 7, 0, 'catwalk');
+        b(-13, 17, 2.6, 7, 2.6, 0, 'cargo'); b(-13, 17, 2.6, 7, 2.6, 2.6, 'cargoC'); b(9, 17, 7, 2.6, 2.6, 0, 'cargoB'); b(0, 10, 7, 2.6, 2.6, 0, 'cargoC'); b(14, 6, 2.6, 7, 2.6, 0, 'cargo'); b(-12, 3, 7, 2.6, 2.6, 0, 'cargoB');
+        b(0, -12, 11, 11, 0.4, 0, 'plaza'); for (const [x, z] of [[-9, -5], [9, -5], [-9, -19], [9, -19]]) b(x, z, 1, 1, 9, 0, 'press'); b(0, -5, 19, 1, 0.8, 9, 'press'); b(0, -19, 19, 1, 0.8, 9, 'press');   // the point, under the crane
+        solid(-17, -16, 2.6, 5.4, 2.4); prop('ambulance', -17, -16); b(13, -13, 1, 4, 1.2, 0, 'barrier'); b(0, -18, 5, 0.9, 1.8, 0.4, 'crate'); b(-7, -11, 0.9, 4, 1.8, 0, 'crate'); b(7, -2, 4, 1.4, 2, 0, 'crate'); b(-5, -25, 7, 2.6, 2.6, 0, 'cargoB'); b(-18, -29, 14, 2.6, 2.6, 0, 'cargoC'); b(12, -30, 12, 2.6, 2.6, 0, 'cargo'); b(-2, -33, 5, 1, 1.2, 0, 'barrier');
+        for (const [x, z] of [[-18, 25], [17, 22], [-19, -23], [4, -26], [-26, -36], [26, -36], [-5, 20]]) b(x, z, 1.6, 1.6, 1.6, 0, 'crate');
+        for (const z of [-30, 30]) prop('bollards', 20, z);
+      },
+      logs: [['L27', 25, 3.4, -18], ['L28', 30, 1, -44]],
+      decor: [['jib', 0, -12], ['lamp', -5, 27], ['lamp', -14, -25], ['beacon', 44, -70], ['water', 0, 0], ['ships', 0, 0]],
     }),
     METRO: mapMaker({
-      name: 'LAST STOP', modes: ['siege'], size: [54, 92], sky: 'tunnel', indoor: true, ground: 'tile',
-      blurb: 'Sector Nine station, deep enough that the Burning never reached it. Four hundred people rode out the nine days on these platforms. The timetable still updates.',
+      name: 'LAST STOP', year: 2080.6, era: '2080 · UNDERGROUND, NIGHT NINE', modes: ['siege'], size: [54, 92], sky: 'tunnel', indoor: true, ground: 'tile', grow: 0, litter: 0.5,
+      blurb: 'Sector Nine station, deep enough that the Burning never reached it. Four hundred people have lived on these platforms for nine days: cots, kettles, a clinic running off a train battery. Nobody has told the timetable.',
       point: { x: 0, z: -14, r: 5 },
-      spawns: { A: [[0, 40], [-4, 41], [4, 41], [-8, 40], [8, 40]], B: [[0, -40], [-4, -41], [4, -41], [-8, -40], [8, -40]] },
-      build({ b, stairsZ, walls }) {
-        walls(54, 92, 8, 'tile');
-        b(-17, 32, 20, 1, 4, 0, 'tile'); b(17, 32, 20, 1, 4, 0, 'tile');                                   // the ticket hall
-        b(-17, 6, 3.6, 26, 3.2, 0, 'train'); stairsZ(-17, 28, -1, 9, 3.2, 3, 'catwalk');                   // two trains that never left: run along the roofs
-        b(17, -2, 3.6, 26, 3.2, 0, 'train'); stairsZ(17, -24, 1, 9, 3.2, 3, 'catwalk');
-        for (const z of [24, 15, 6, -3]) { b(-6.5, z, 1.2, 1.2, 6, 0, 'pillar'); b(6.5, z, 1.2, 1.2, 6, 0, 'pillar'); }
-        b(0, 19, 3, 2.4, 2.6, 0, 'vending'); b(0, 2, 1.2, 5, 0.9, 0, 'stall'); b(-11, 10, 1.2, 5, 0.9, 0, 'stall'); b(11, 1, 1.2, 5, 0.9, 0, 'stall');
-        b(0, -14, 10, 10, 0.4, 0, 'plaza');
-        for (const [x, z] of [[-6.5, -20.5], [6.5, -20.5]]) b(x, z, 1.2, 1.2, 6, 0, 'pillar');
-        b(-9.5, -11, 1, 4, 1.3, 0, 'barrier'); b(9.5, -17, 1, 4, 1.3, 0, 'barrier');
-        b(-15, -29, 14, 1, 4, 0, 'tile'); b(15, -29, 14, 1, 4, 0, 'tile'); b(0, -33, 5, 1, 1.2, 0, 'barrier');
-        for (const [x, z] of [[-25, 24], [25, 20], [-25, -12], [10, 30], [-9, -27], [25, -26]]) b(x, z, 1.4, 1.2, 2.2, 0, 'vending');
+      spawns: { A: [[0, 41], [-4, 42], [4, 42], [-8, 41], [8, 41]], B: [[0, -41], [-4, -42], [4, -42], [-8, -41], [8, -41]] },
+      build({ b, stairsX, stairsZ, walls, prop, solid }) {
+        walls(54, 92, 9, 'tile'); prop('vault', 0, 0, 0, 27);
+        b(-18, 33, 18, 1, 4, 0, 'tile'); b(18, 33, 18, 1, 4, 0, 'tile'); for (const x of [-6, -2, 2, 6]) b(x, 33, 0.6, 1.6, 1.1, 0, 'metal');           // the ticket gates
+        b(-20, 8, 3.8, 30, 3.2, 0, 'train'); stairsZ(-20, 32, -1, 9, 3.2, 3, 'catwalk'); b(20, -4, 3.8, 30, 3.2, 0, 'train'); stairsZ(20, -28, 1, 9, 3.2, 3, 'catwalk');   // two trains that never left
+        b(0, 13, 36.2, 3, 0.4, 3.2, 'catwalk'); for (const x of [-8, 8]) b(x, 13, 1.2, 1.2, 3.2, 0, 'pillar'); b(0, 14.6, 34, 0.15, 0.8, 3.6, 'rail');       // the footbridge, roof to roof
+        for (const z of [24, 3, -6]) for (const x of [-8, 8]) b(x, z, 1.2, 1.2, 7, 0, 'pillar'); for (const x of [-8, 8]) b(x, -22, 1.2, 1.2, 7, 0, 'pillar');
+        for (const [x, z, r] of [[-13, 22, 0], [-13, 18, 0], [13, 24, 1], [13, 20, 2], [-14, -4, 3], [-14, -8, 1], [13, 6, 2], [-5, 27, 0], [4, -27, 1], [-13, 1, 2]]) prop('cot', x, z, 0, r);
+        solid(0, 19, 3.2, 2.6, 1.5); prop('tent', 0, 19); solid(-12, -19, 3.2, 2.6, 1.5); prop('tent', -12, -19, 0, 1); solid(13, 12, 3, 2.4, 1.5); prop('tent', 13, 9.6, 0, 2);
+        b(-13, 8, 0.4, 5, 2.4, 0, 'cloth'); b(-11, 10.6, 4.4, 0.4, 2.4, 0, 'cloth'); prop('clinic', -10.4, 8);                                                    // Dr. Oyelaran's clinic
+        b(0, 5, 4, 1.2, 1, 0, 'stall'); prop('kettles', 0, 5); b(3, -4, 1.2, 4, 1, 0, 'stall'); b(0, -14, 11, 11, 0.35, 0, 'plaza'); b(-8, -14, 0.9, 4, 1.2, 0, 'crate'); b(8, -14, 0.9, 4, 1.2, 0, 'crate');
+        b(-17, -30, 18, 1, 4, 0, 'tile'); b(17, -30, 18, 1, 4, 0, 'tile'); b(0, -34, 5, 1, 1.2, 0, 'barrier');
+        for (const [x, z] of [[-25, -14], [25, 18], [11, 31], [-11, -28], [25, -33]]) b(x, z, 1.4, 1.2, 2.2, 0, 'vending');
+        prop('drawings', 0, 33.6); for (const [x, z] of [[-6, 22], [6, 8], [-6, -1], [7, -25], [-16, 15]]) prop('candles', x, z);
       },
-      logs: [['L29', -17, 3.6, 0], ['L30', 24, 1, -43]],
-      decor: [['lamp', -10, 22], ['lamp', 10, -24], ['sparks', 17, 12], ['timetable', 0, 12], ['pipes', -26, 0], ['pipes', 26, 0]],
+      logs: [['L29', -20, 3.6, 2], ['L30', 24, 1, -43]],
+      decor: [['lamp', -11, 4], ['lamp', 10, -24], ['sparks', 20, 14], ['timetable', 0, -4]],
     }),
     FROST: mapMaker({
-      name: 'FROSTLINE RELAY', modes: ['ffa'], size: [74, 74], sky: 'frost', ground: 'snow',
-      blurb: 'A listening post on the roof of the world. When the Lattice fell it was the only dish still pointed up, and it heard something answer.',
-      hills: [[0, 0], [-20, 21], [20, -21], [-22, -8], [22, 8]],
-      spawns: { ffa: [[-33, -33], [33, -33], [-33, 33], [33, 33], [0, -32], [0, 32], [-33, 0], [33, 2], [-8, 12], [9, -12], [12, 30], [-12, -31]] },
-      build({ b, stairsX, walls }) {
-        walls(74, 74, 7, 'ice');
-        b(0, 0, 11, 11, 0.45, 0, 'plaza'); b(0, 0, 2.4, 2.4, 3.4, 0.45, 'metal');                          // the dish's footing
-        b(-20, -20, 8, 6, 3, 0, 'cabin'); stairsX(-8, -20, -1, 8, 3, 2, 'catwalk');                        // two cabins with roofs to hold
-        b(20, 20, 8, 6, 3, 0, 'cabin'); stairsX(8, 20, 1, 8, 3, 2, 'catwalk');
-        for (const s of [-1, 1]) { b(-20 * s, 21 * s, 9, 9, 0.45, 0, 'snow'); b(-20 * s, 21 * s, 5, 5, 0.9, 0, 'snow'); }
-        for (const [x, z, h] of [[-10, -6, 5], [11, 7, 6], [-28, 12, 7], [28, -14, 6], [4, -24, 5], [-5, 25, 6], [30, 28, 8], [-30, -28, 7]]) b(x, z, 1.5, 1.5, h, 0, 'ice');
-        b(0, 14, 9, 0.9, 1.2, 0, 'rail'); b(0, -14, 9, 0.9, 1.2, 0, 'rail');
-        for (const [x, z, w, d] of [[-14, 4, 2, 5], [14, -4, 2, 5], [24, -4, 4, 2], [-25, 2, 4, 2], [6, 29, 4, 2], [-6, -27, 4, 2]]) b(x, z, w, d, 1.3, 0, 'snow');
-        for (const [x, z] of [[15, 26], [-14, -25], [27, 14], [-28, -14]]) b(x, z, 1.6, 1.6, 1.6, 0, 'crate');
+      name: 'FROSTLINE RELAY', year: 2080.9, era: '2080 · THE DAY AFTER', modes: ['ffa'], size: [74, 74], sky: 'frost', ground: 'snow', grow: 0, city: 'none', litter: 0.4,
+      blurb: 'A listening post on the roof of the world. Yesterday every signal on Earth stopped at once, and the supply plane fell out of the sky. Today the dish is hearing four notes, from straight up.',
+      hills: [[0, 0], [-21, 20], [21, -22], [-22, -10], [23, 8]],
+      spawns: { ffa: [[-34, -34], [34, -34], [-34, 34], [34, 34], [0, -33], [0, 33], [-34, 3], [34, 0], [-9, 13], [10, -13], [13, 31], [-8, -31]] },
+      build({ b, stairsX, stairsZ, walls, prop, solid }) {
+        walls(74, 74, 6, 'ice');
+        b(0, 0, 13, 13, 0.3, 0, 'snow'); b(0, 0, 10, 10, 0.6, 0, 'plaza'); b(0, 0, 2.6, 2.6, 3, 0.6, 'metal');                                                  // the dish
+        b(-21, -23, 11, 6, 3, 0, 'cabin'); stairsX(-7, -23, -1, 8, 3, 2.4, 'catwalk'); prop('chimney', -24, -23); prop('snowcap', -21, -23, 0, 1); prop('radio', -14.4, -26);   // the operators' hut
+        b(22, 22, 8, 8, 2.8, 0, 'metal'); stairsZ(22, 10, 1, 8, 2.8, 2.4, 'catwalk'); prop('radome', 22, 22);                                                          // the radome
+        b(17, -17, 13, 3.4, 3, 0, 'plane'); b(28, -19, 5, 3, 2.4, 0, 'plane'); b(17, -12.4, 3, 6, 0.6, 1.8, 'plane'); b(9.6, -18.4, 1.6, 1.6, 1.4, 0, 'snow'); prop('tailfin', 29, -19);     // yesterday's supply plane
+        solid(-14, 25, 4.6, 2.6, 2.4); prop('snowcat', -14, 25); for (const [x, z] of [[14, -22], [22, -25], [26, -13], [12, -11]]) b(x, z, 1.5, 1.5, 1.5, 0, 'crate');
+        b(-22, 19, 8, 8, 0.45, 0, 'snow'); b(-23, 17, 4.5, 4.5, 0.9, 0, 'snow');
+        for (const [x, z, h] of [[-11, -7, 4], [12, 8, 5], [-30, 10, 7], [30, -7, 6], [3, -27, 5], [-2, 24, 5], [31, 30, 8], [-32, -30, 8], [-28, 29, 5]]) { b(x, z, 1.6, 1.6, h, 0, 'ice'); prop('icicle', x, z, x, h); }
+        for (const [x, z, w, d] of [[-15, 4, 2, 5], [15, -3, 2, 5], [0, 15, 6, 1.6], [0, -15, 6, 1.6], [-26, 1, 5, 1.8], [28, 3, 4, 1.8], [7, 28, 5, 1.8], [-27, -12, 1.8, 4]]) b(x, z, w, d, 1.3, 0, 'snow');
+        for (let k = 0; k < 8; k++) prop('trailflag', -30 + k * 4, 12 - k * 0.6 + (k % 2)); prop('mast', -33, -20); prop('mast', 33, 16);
       },
-      logs: [['L31', -20, 3.4, -20], ['L32', 35, 1, -35]],
-      decor: [['dish', 0, 0], ['lamp', -14, -15], ['lamp', 14, 15], ['snowfall', 0, 0], ['spire', -80, -110]],
+      logs: [['L31', -20, 3.4, -23], ['L32', 35, 1, -35]],
+      decor: [['dish', 0, 0], ['fournotes', 0, 0], ['lamp', -13, -17], ['snowfall', 0, 0], ['fire', 24, -20]],
     }),
     MARKET: mapMaker({
-      name: 'CHROME MARKET', modes: ['ffa'], size: [66, 66], sky: 'neon', ground: 'pave',
-      blurb: 'The one place both sides come to trade. No powers drawn, that was the rule. It held for eleven years and one bad afternoon.',
-      hills: [[0, 0], [-17, -14], [17, -14], [-9, 22], [11, 18]],
-      spawns: { ffa: [[-30, -30], [30, -30], [-30, 30], [30, 30], [0, -30], [0, 30], [-30, 4], [30, 4], [-11, 2], [11, -2], [-12, -18], [12, 28]] },
-      build({ b, stairsX, walls }) {
-        walls(66, 66, 10, 'ruin');
-        b(0, 0, 7, 7, 0.45, 0, 'plaza'); b(0, 0, 2, 2, 3.2, 0.45, 'monument');                              // the dry fountain
-        b(-23, 21, 8, 10, 6, 0, 'ruin'); b(23, 21, 8, 10, 6, 0, 'ruin'); b(-29, -9, 5, 9, 5, 0, 'ruin'); b(29, -9, 5, 9, 5, 0, 'ruin');
-        b(0, -24, 24, 4, 0.4, 3, 'catwalk'); stairsX(-21, -24, 1, 9, 3.4, 3, 'catwalk'); stairsX(21, -24, -1, 9, 3.4, 3, 'catwalk');   // the balcony bar
-        for (const [x, z, t] of [[-9, -9, 0], [9, -9, 0], [-9, 10, 0], [9, 10, 0], [-18, 4, 1], [18, 4, 1], [0, 17, 0], [0, -15, 0]]) {   // stalls: a counter, two posts, an awning
-          const [w, d] = t ? [1.2, 4] : [4, 1.2];
-          b(x, z, w, d, 1.1, 0, 'stall');
-          for (const s of [-1, 1]) b(x + (t ? 0 : s * 2.4), z + (t ? s * 2.4 : 0), 0.22, 0.22, 2.8, 0, 'rust');
-          b(x, z, t ? 2.8 : 5.4, t ? 5.4 : 2.8, 0.2, 2.8, (x + z) % 2 ? 'cloth' : 'clothB');
-        }
-        for (const [x, z] of [[-17, 13], [17, 14], [-24, -18], [24, -17], [-5, 27], [6, 25]]) b(x, z, 1.4, 1.2, 2.2, 0, 'vending');
-        for (const [x, z] of [[-14, -4], [14, -5], [-28, 12], [28, 12], [3, 8], [-3, -8]]) b(x, z, 1.4, 1.4, 1.4, 0, 'crate');
+      name: 'CHROME MARKET', year: 2100, era: '2100 · ONE BAD AFTERNOON', modes: ['ffa'], size: [66, 66], sky: 'neon', ground: 'pave', grow: 0.6, city: 'dead', neon: true,
+      blurb: 'The one place both sides come to trade: Elements on the left, Technology on the right, a white line down the middle. No powers drawn, that was the rule. It held for eleven years, until this afternoon.',
+      hills: [[0, 0], [-18, -13], [18, -13], [-12, 21], [13, 20]],
+      spawns: { ffa: [[-30, -30], [30, -30], [-30, 30], [30, 30], [0, -30], [0, 30], [-30, 3], [30, 3], [-10, 2], [10, -2], [-10, -18], [10, 28]] },
+      build({ b, stairsX, walls, prop, solid }) {
+        walls(66, 66, 10, 'ruin'); prop('line', 0, 0, 0, 62);
+        b(0, 0, 9, 9, 0.3, 0, 'plaza'); b(0, 0, 6, 6, 0.6, 0, 'plaza'); b(0, 0, 1.8, 1.8, 3, 0.6, 'monument'); prop('scales', 0, 0);                                     // the weighing fountain
+        b(0, -26, 22, 5, 0.4, 3, 'cabin'); stairsX(-20, -26, 1, 9, 3.4, 3, 'catwalk'); stairsX(20, -26, -1, 9, 3.4, 3, 'catwalk'); b(0, -28, 12, 1, 1.1, 3.4, 'stall'); prop('bar', 0, -28);   // the bar, above it all
+        b(-27, 20, 10, 12, 3, 0, 'brick'); b(-27, 20, 6, 7, 2.4, 3, 'cabin'); b(27, 20, 10, 12, 5.5, 0, 'kiosk'); b(-29, -14, 6, 9, 3, 0, 'brick'); b(29, -14, 6, 9, 5, 0, 'kiosk');
+        const stall = (x, z, t, m, top) => { const [w, d] = t ? [1.2, 4] : [4, 1.2]; b(x, z, w, d, 1.1, 0, m); for (const s of [-1, 1]) b(x + (t ? 0 : s * 2.4), z + (t ? s * 2.4 : 0), 0.22, 0.22, 2.8, 0, 'rust'); b(x, z, t ? 2.8 : 5.4, t ? 5.4 : 2.8, 0.2, 2.8, top); };
+        for (const [x, z, t] of [[-11, -8, 0], [-11, 10, 0], [-20, 3, 1], [-7, 24, 0], [-21, -22, 0]]) { stall(x, z, t, 'stall', 'cloth'); prop('produce', x, z, t ? Math.PI / 2 : 0); }          // the green side
+        for (const [x, z, t] of [[11, -8, 0], [11, 10, 0], [20, 3, 1], [7, 24, 0], [21, -22, 0]]) { stall(x, z, t, 'metal', 'clothB'); prop('parts', x, z, t ? Math.PI / 2 : 0); }                  // the wired side
+        for (const [x, z] of [[17, 13], [25, 8], [24, -5], [4, 29]]) b(x, z, 1.4, 1.2, 2.2, 0, 'vending'); for (const [x, z] of [[-17, 14], [-25, 7], [-24, -5], [-4, 29]]) { b(x, z, 1.8, 1.8, 0.9, 0, 'soil'); prop('shrub', x, z); }
+        prop('table', -4, 9, 0.5); prop('table', 5, 12, 2); prop('table', 4, -10, 1); prop('scorch', 4, 9); prop('scorch', -5, -12); b(-3, 15, 3, 0.8, 1.2, 0, 'crate'); b(3, -15.5, 3, 0.8, 1.2, 0, 'crate'); b(-15, -3, 1.4, 1.4, 1.4, 0, 'crate'); b(15, -4, 1.4, 1.4, 1.4, 0, 'crate');
       },
       logs: [['L33', 0, 3.8, -25], ['L34', -31, 1, 31]],
-      decor: [['lanterns', 0, 0], ['lamp', -14, 24], ['lamp', 14, -28], ['rain', 0, 0]],
+      decor: [['lanterns', 0, 0], ['fire', 11, 13], ['rain', 0, 0], ['spire', 80, -110]],
     }),
     STARWELL: mapMaker({
-      name: 'THE STARWELL', modes: ['duel'], size: [36, 46], sky: 'stars', ground: 'marble',
-      blurb: 'An observatory built before the Lattice, when people still looked up for answers. The floor fell in, and the telescope has been staring down the hole ever since.',
-      spawns: { A: [[0, 18]], B: [[0, -18]] },
-      floors: [[-18, -23, 18, -8], [-18, 8, 18, 23], [-18, -8, -8, 8], [8, -8, 18, 8], [-1.6, -8, 1.6, 8]],
-      build({ b, walls }) {
-        walls(36, 46, 5, 'marble');
-        for (const z of [-5, 5]) { b(-13, z, 1.6, 1.6, 4.5, 0, 'marble'); b(13, z, 1.6, 1.6, 4.5, 0, 'marble'); }
-        for (const z of [-12, 12]) { b(-5, z, 4, 0.9, 1.2, 0, 'marble'); b(5, z, 4, 0.9, 1.2, 0, 'marble'); }
-        b(-13, -17, 4, 4, 0.45, 0, 'plaza'); b(13, 17, 4, 4, 0.45, 0, 'plaza'); b(-13, -17, 1.4, 1.4, 2, 0.45, 'monument'); b(13, 17, 1.4, 1.4, 2, 0.45, 'monument');
-        b(13, -18, 2, 2, 1.2, 0, 'rubble'); b(-13, 18, 2, 2, 1.2, 0, 'rubble');
+      name: 'THE STARWELL', year: 2073, era: "2073 · VAEL'S HIDING PLACE", modes: ['duel'], size: [36, 46], sky: 'stars', ground: 'marble', grow: 0.8, city: 'none', litter: 0.6,
+      blurb: 'An observatory older than the Lattice, with no network line, so nobody thinks to look. The floor fell in long ago. An eleven-year-old called Vael sleeps under the telescope and has painted the stars back on.',
+      spawns: { A: [[0, 19]], B: [[0, -19]] },
+      floors: [[-18, -23, 18, -9], [-18, 9, 18, 23], [-18, -9, -9, 9], [9, -9, 18, 9], [-9, -9, -6, -6], [6, -9, 9, -6], [-9, 6, -6, 9], [6, 6, 9, 9], [-1.6, -9, 1.6, 9], [-9, -1.4, 9, 1.4]],
+      build({ b, walls, prop, solid }) {
+        walls(36, 46, 5, 'marble'); prop('ribs', 0, 0, 0, 18);
+        for (const [x, z] of [[-9.6, -9.6], [9.6, -9.6], [-9.6, 9.6], [9.6, 9.6]]) b(x, z, 1.4, 1.4, 6, 0, 'marble');
+        for (const s of [-1, 1]) {
+          b(-4.5 * s, 13 * s, 4, 0.9, 1.2, 0, 'marble'); b(5 * s, 12.4 * s, 2.4, 1.6, 1, 0, 'rubble'); b(14.6 * s, 4 * s, 1, 5, 2.4, 0, 'shelf'); b(-14.6 * s, 3 * s, 1, 4, 1.2, 0, 'shelf');
+          b(13 * s, 17 * s, 4, 4, 0.45, 0, 'plaza'); b(13 * s, 17 * s, 1.4, 1.4, 1.8, 0.45, 'monument'); prop('globe', 13 * s, 17 * s);
+        }
+        solid(-12, -19, 4, 3, 1.5); prop('fort', -12, -19); solid(12, -18.5, 2.4, 1.4, 1); prop('desk', 12, -18.5);                       // a blanket fort and a borrowed desk
+        prop('paintedStars', 0, -16); prop('paintedStars', 0, 17, 1); prop('candles', -8.6, -18); prop('candles', 10, -21); prop('toys', -8, -15.6); prop('books', -15.6, 13); prop('books', 15, -13);
       },
-      logs: [['L35', -16, 1, 21], ['L36', 16, 1, -21]],
+      logs: [['L35', -8, 1, -21], ['L36', 16, 1, -21.6]],
       decor: [['telescope', 0, -27], ['orrery', 0, 0]],
     }),
     ANTENNA: mapMaker({
-      name: 'ANTENNA ROW', modes: ['duel'], size: [34, 50], sky: 'storm', ground: 'roof',
-      blurb: 'Two rooftops, three planks and a forty-storey argument against missing your step. Pirates broadcast the truth from here until HALCYON found the frequency.',
-      spawns: { A: [[0, 20]], B: [[0, -20]] },
-      floors: [[-17, -25, 17, -5], [-17, 5, 17, 25], [-12.5, -5, -9.5, 5], [-1.6, -5, 1.6, 5], [9.5, -5, 12.5, 5]],
-      build({ b, walls }) {
+      name: 'ANTENNA ROW', year: 2080.15, era: '2080 · THE BURNING, NIGHT ONE', modes: ['duel'], size: [34, 50], sky: 'storm', ground: 'roof', grow: 0.2, city: 'burning', neon: true, litter: 0.6,
+      blurb: 'Two rooftops, forty storeys up, on the first night of the Burning. Pirate Signal 88.8 is on the air from the shack, telling a burning city to knock on its neighbours\' doors. HALCYON is triangulating.',
+      spawns: { A: [[0, 21]], B: [[0, -21]] },
+      floors: [[-17, -25, 17, -5], [-17, 5, 17, 25], [-13.5, -5, -10.5, 5], [-1.6, -5, 1.6, 5], [10.5, -5, 13.5, 5]],
+      build({ b, walls, prop, solid }) {
         walls(34, 50, 1.3, 'concrete');
-        b(-8, -12, 4, 3, 1.5, 0, 'metal'); b(8, 12, 4, 3, 1.5, 0, 'metal'); b(8, -10, 2, 2, 1.2, 0, 'crate'); b(-8, 10, 2, 2, 1.2, 0, 'crate');
-        b(12, -19, 5, 5, 3.2, 0, 'cabin'); b(-12, 19, 5, 5, 3.2, 0, 'cabin');                               // stairwells
-        for (const [x, z] of [[-13, -20], [13, 20]]) b(x, z, 0.8, 0.8, 9, 0, 'press');                       // masts
-        b(0, -13, 5, 0.8, 1.2, 0, 'barrier'); b(0, 13, 5, 0.8, 1.2, 0, 'barrier');
+        b(11, -19, 7, 6, 3, 0, 'cabin'); prop('studio', 11, -19); b(-11, 19, 6, 6, 3.2, 0, 'brick'); prop('stairhead', -11, 19);                  // the shack, and the way up
+        b(-11.5, -18, 3.4, 3.4, 4.5, 0, 'tank'); prop('tank', -11.5, -18); solid(11, 19, 2, 8, 6); prop('billboard', 11, 19);
+        b(-7, -10, 4, 2.6, 1.4, 0, 'metal'); prop('fan', -7, -10); b(7, 10, 4, 2.6, 1.4, 0, 'metal'); prop('fan', 7, 10); b(7.5, -11, 1.8, 1.8, 1.2, 0, 'crate'); b(-7.5, 11, 1.8, 1.8, 1.2, 0, 'crate');
+        b(0, -14, 5, 0.8, 1.2, 0, 'brick'); b(0, 14, 5, 0.8, 1.2, 0, 'brick'); b(-6, -22.6, 0.6, 0.6, 8, 0, 'press'); b(6, 22.6, 0.6, 0.6, 8, 0, 'press'); prop('mast', -6, -22.6); prop('mast', 6, 22.6);
+        prop('wires', 0, 0); for (const [x, z] of [[-15, -8], [15, 8], [15, -10], [-15, 12]]) prop('aerial', x, z, x); prop('pots', -15, 22); prop('radio', 6.2, -21.4); prop('laundry', 14.8, 14.5, 1.57, 7);
       },
-      logs: [['L37', -15.5, 1, -23], ['L38', 15.5, 1, 23]],
-      decor: [['masts', 0, 0], ['rain', 0, 0], ['spire', 50, -100], ['sparks', -13, -20]],
+      logs: [['L37', -15.5, 1, -23], ['L38', 15.5, 1, 23.5]],
+      decor: [['rain', 0, 0], ['spire', 50, -100], ['searchlights', 0, 0], ['alarm', 11, -19]],
     }),
   };
   const MAP_NAMES = Object.keys(MAPS);
@@ -2690,6 +2707,13 @@ const LOG_IDS = Object.keys(LORE.logs);
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.9.0', date: '2026-12-06', title: 'Thirteen moments', notes: [
+    'Every map is rebuilt from the ground up as a moment in the story, with a new layout, new scenery and the sky that was over it. The date shows on the loading screen, and the Archive lists the maps in order.',
+    '2040: the Kiln, on the night the blade was quenched. 2050: the Undercroft on switch-on day, clean and bright. 2073: the Starwell, with Vael\'s blanket fort under the telescope.',
+    '2080, around the nine days of the Burning: Foundry Nine goes dark, Cinder Plaza on day one, Antenna Row on the first night, the Glass Sea still glowing, four hundred people in Last Stop, the empty ferries of Drowned Harbor, the last stand at Vael\'s Crossing, and four notes over Frostline Relay the day after.',
+    '2094: the first harvest in the Verdant Arcology. 2100: the Chrome Market on its one bad afternoon.',
+    'New things to fight around: Warden hulks, press arches, buses, a crashed plane, a ferry, a footbridge between two trains, and extra routes on the duel maps.',
+  ] },
   { v: '0.8.5', date: '2026-12-06', title: 'New arrangements', notes: [
     'Every music track is rearranged: bass, plucks, chords and drums now change from bar to bar, and the theme returns with a second melody every other time round.',
     'Wider, deeper sound: stereo plucks and echoes in time with the beat, smoother chord changes, pads that breathe with the kick, drum fills and builds between sections.',
@@ -2863,7 +2887,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = '2d428ca568';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = '2e90936e99';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -3051,6 +3075,25 @@ function makeTextures() {
     g.fillStyle = css(mix(bg, '#000000', 0.5)); g.fillRect(0, 0, w, h); g.fillStyle = PALETTE[c]; g.fillRect(0, 0, w, 2); g.fillRect(0, h - 2, w, 2); g.fillRect(0, 0, 2, h); g.fillRect(w - 2, 0, 2, h);
     for (let k = 0; k < 4; k++) { const x = 7 + k * 13, bits = (n * 37 + k * 91 + 53) * 7; g.fillStyle = k === n ? PALETTE.yellow : PALETTE[c]; for (let i = 0; i < 9; i++) if (bits >> i & 1 || i === 4) g.fillRect(x + (i % 3) * 3, 6 + (i / 3 | 0) * 4, i % 2 ? 3 : 4, i % 2 ? 4 : 2); }
   }, false));
+  const dk = (c, t) => css(mix(c, DARK ? bg : '#77777f', t).lerp(C('#ffffff'), DARK ? 0 : 0.22));   // darker, in any theme
+  // a Lattice tower: smooth dark glass, rows of lit windows, a data line running up it
+  TEX.lattice = canvasTex(128, 128, (g, w, h) => { const b = dk(mix(PALETTE.blue, PALETTE.muted, 0.6), 0.6); speckle(g, w, h, b, 260, 0.1); for (let y = 8; y < h; y += 32) for (let x = 6; x < w; x += 24) { const r = Math.random() * 1.5; g.fillStyle = r < 0.34 ? dk(PALETTE.cyan, 0.25) : r < 0.46 ? dk(PALETTE.yellow, 0.15) : dk(PALETTE.blue, 0.82); g.fillRect(x, y, 14, 18); } for (let y = 0; y < h; y += 32) { g.fillStyle = dk(PALETTE.foreground, 0.7); g.fillRect(0, y, w, 2); } g.fillStyle = PALETTE.cyan; g.fillRect(62, 0, 2, h); });
+  TEX.clean = canvasTex(128, 128, (g, w, h) => { const b = css(mix(PALE, DARK ? bg : PALETTE.muted, DARK ? 0.42 : 0.15)); speckle(g, w, h, b, 120, 0.04); panel(g, 0, 0, w, 64, b); panel(g, 0, 64, 64, 64, b); panel(g, 64, 64, 64, 64, b); g.fillStyle = css(mix(PALETTE.cyan, PALE, 0.2)); g.fillRect(8, 30, w - 16, 2); });
+  TEX.mosaic = canvasTex(128, 128, (g, w, h) => { const b = dk(mix(PALE, PALETTE.muted, 0.45), 0.4); speckle(g, w, h, b, 600, 0.16); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { panel(g, x * 32, y * 32, 32, 32, b); if ((x + y) % 2) { g.fillStyle = dk(mix(PALETTE.red, PALETTE.muted, 0.5), 0.4); for (let k = 0; k < 8; k++) g.fillRect(x * 32 + 16 - k, y * 32 + 8 + k, k * 2, 1), g.fillRect(x * 32 + 16 - k, y * 32 + 24 - k, k * 2, 1); } } });
+  TEX.iron = tiled(mix(PALETTE.muted, DARK ? bg : '#3c3c44', 0.28), 4, 0.2);
+  TEX.basalt = canvasTex(128, 128, (g, w, h) => { const b = dk(mix(PALETTE.muted, PALETTE.red, 0.15), 0.62); speckle(g, w, h, b, 900, 0.3); for (let x = 0; x < w; x += 16) { const o = (x * 7) % 48; g.fillStyle = css(mix(b, '#000000', 0.45)); g.fillRect(x, 0, 2, h); for (let y = o; y < h; y += 48) g.fillRect(x, y, 16, 2); g.fillStyle = css(mix(b, '#ffffff', 0.1)); g.fillRect(x + 2, 0, 2, h); } });
+  TEX.stone = canvasTex(64, 64, (g, w, h) => { const b = dk(mix(PALETTE.muted, PALETTE.orange, 0.15), 0.35); speckle(g, w, h, b, 260, 0.25); for (let y = 0; y < 4; y++) for (let x = -1; x < 3; x++) panel(g, x * 24 + (y % 2) * 12, y * 16, 24, 16, b); });
+  TEX.brick = canvasTex(64, 64, (g, w, h) => { const b = dk(mix(PALETTE.red, PALETTE.orange, 0.5), 0.5); g.fillStyle = css(mix(b, '#000000', 0.35)); g.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = -1; x < 4; x++) { g.fillStyle = css(mix(b, Math.random() < 0.5 ? '#000000' : PALETTE.orange, Math.random() * 0.2)); g.fillRect(x * 16 + (y % 2) * 8 + 1, y * 8 + 1, 14, 6); } });
+  TEX.grassy = canvasTex(128, 128, (g, w, h) => { const b = dk(mix(PALETTE.green, PALETTE.orange, 0.2), 0.6); speckle(g, w, h, b, 1400, 0.4); for (let i = 0; i < 160; i++) { g.fillStyle = dk(PALETTE.green, 0.25 + Math.random() * 0.3); const x = Math.floor(Math.random() * 64) * 2, y = Math.floor(Math.random() * 62) * 2; g.fillRect(x, y, 2, 6); g.fillRect(x + 2, y + 2, 2, 4); } for (let i = 0; i < 10; i++) { g.fillStyle = [PALETTE.yellow, PALETTE.magenta, PALE][i % 3]; g.fillRect(Math.floor(Math.random() * 64) * 2, Math.floor(Math.random() * 64) * 2, 2, 2); } });
+  // desert and city run together, with the heat still showing in the cracks (hot is the same cracks alone, for the glow)
+  const cracks = Array.from({ length: 3 }, (_x, n) => { const p = []; let x = Math.random() * 128, y = Math.random() * 128; for (let k = 0; k < 60; k++) { p.push([x, y]); const q = Math.sin(k / 5 + n) * 1.2 + n * 1.6; x = (x + Math.cos(q) * 2.4 + 128) % 128; y = (y + Math.sin(q) * 2.4 + 128) % 128; } return p; });
+  const crack = g => cracks.forEach((p, n) => p.forEach(([x, y]) => { g.fillStyle = css(mix(mix(PALETTE.orange, PALETTE.red, 0.5), '#000000', 0.25 + n * 0.12)); g.fillRect(Math.floor(x / 2) * 2, Math.floor(y / 2) * 2, 2, 2); }));
+  TEX.hotglass = canvasTex(128, 128, (g, w, h) => { const b = dk(mix(PALETTE.cyan, PALETTE.muted, 0.6), 0.6); speckle(g, w, h, b, 500, 0.25); crack(g); });
+  TEX.hot = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#000000'; g.fillRect(0, 0, w, h); crack(g); });
+  TEX.melt = canvasTex(64, 64, (g, w, h) => { const b = dk(mix(PALETTE.muted, PALETTE.orange, 0.2), 0.45); speckle(g, w, h, b, 200, 0.2); for (let x = 0; x < w; x += 4) { g.fillStyle = css(mix(b, x % 8 ? '#000000' : PALETTE.cyan, 0.25)); g.fillRect(x, 0, 4, 14 + (x * 13) % 44); } });
+  TEX.shelf = canvasTex(64, 64, (g, w, h) => { g.fillStyle = dk(PALETTE.orange, 0.7); g.fillRect(0, 0, w, h); for (let y = 2; y < h; y += 16) for (let x = 2; x < w - 4; x += 4) { if (Math.random() < 0.15) continue; g.fillStyle = dk([PALETTE.red, PALETTE.blue, PALETTE.green, PALETTE.yellow, PALETTE.magenta][Math.floor(Math.random() * 5)], 0.45); const bh = 8 + Math.floor(Math.random() * 3) * 2; g.fillRect(x, y + 12 - bh, 3, bh); } });
+  TEX.plane = canvasTex(64, 64, (g, w, h) => { const b = css(mix(PALE, PALETTE.muted, 0.35)); speckle(g, w, h, b, 80, 0.08); panel(g, 0, 0, 32, 64, b); panel(g, 32, 0, 32, 64, b); g.fillStyle = css(mix(b, '#000000', 0.3)); for (let y = 4; y < h; y += 8) { g.fillRect(4, y, 2, 2); g.fillRect(36, y, 2, 2); } });
+  TEX.pix = canvasTex(32, 32, (g, w, h) => { for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) { const v = 222 + Math.floor(Math.random() * 33); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 4, 4); } });
   // ivy: strands of pixel leaves on nothing, cut out by alphaTest
   TEX.ivy = canvasTex(64, 128, (g, w, h) => {
     const L = [0.62, 0.42, 0.2, 0].map((t, i) => css(mix(i > 2 ? mix(PALETTE.green, PALETTE.yellow, 0.3) : PALETTE.green, DARK ? bg : '#000000', t * (DARK ? 1 : 0.7))));
@@ -3111,6 +3154,16 @@ function makeMaterials() {
       #endif`);
   };
   MAT.bush = std({ map: TEX.leaves, color: mix(PALETTE.green, '#ffffff', 0.45), flatShading: true });
+  MAT.lattice = std({ map: TEX.lattice, emissiveMap: TEX.lattice, metalness: 0.4, roughness: 0.35, ...em('#ffffff', 0.45) });
+  MAT.kiosk = std({ map: TEX.lattice, emissiveMap: TEX.lattice, metalness: 0.4, roughness: 0.35, ...em('#ffffff', 0.5) });
+  TEX.towers = TEX.lattice.clone(); TEX.towers.repeat.set(2, 4); TEX.towers.needsUpdate = true;
+  MAT.skylineLit = std({ map: TEX.towers, emissiveMap: TEX.towers, ...em('#ffffff', 0.7) });
+  MAT.clean = std({ map: TEX.clean, roughness: 0.55, metalness: 0.05, emissiveMap: TEX.clean, ...em('#ffffff', 0.1) });
+  for (const k of ['mosaic', 'basalt', 'stone', 'brick', 'grassy', 'melt', 'shelf', 'plane']) MAT[k] = std({ map: TEX[k], roughness: k === 'melt' || k === 'plane' ? 0.35 : 0.9 });
+  MAT.iron = std({ map: TEX.iron, metalness: 0.45, roughness: 0.5 });
+  MAT.hotglass = std({ map: TEX.hotglass, emissiveMap: TEX.hot, roughness: 0.16, metalness: 0.35, ...em('#ffffff', 0.8) });
+  MAT.lab = std({ map: TEX.clean, color: mix(PALETTE.muted, '#ffffff', 0.3) }); MAT.ferry = std({ map: TEX.plane }); MAT.tank = std({ map: TEX.plank });
+  MAT.prop = new THREE.MeshStandardMaterial({ map: TEX.pix, roughness: 0.8, flatShading: true }); MAT.propGlow = new THREE.MeshBasicMaterial({ color: '#ffffff' });
   MAT.anvil = std({ map: TEX.metal, color: mix(PALETTE.muted, PALETTE.background, 0.3), metalness: 0.8, roughness: 0.35 });
   MAT.forge = std({ map: TEX.ruin, emissiveMap: TEX.ruin, color: mix(PALETTE.red, PALETTE.background, 0.4), ...em(PALETTE.orange, 1.1) });
   for (const k of ['cargo', 'cargoB', 'cargoC', 'hull']) MAT[k] = std({ map: TEX[k], metalness: 0.25, roughness: 0.7 });
@@ -3129,20 +3182,20 @@ let mapGroup = null, mapName = null, lightsFx = [], emitters = [], logMeshes = [
 // fog: the colour of the horizon · top: what the zenith leans toward · sun: the tint of the light · air: what drifts by
 // orb: [colour, size, bearing, height] a sun or moon · stars, clouds: how many · land: the silhouette on the horizon
 const SKIES = {
-  ember: { fog: [PALETTE.background, PALETTE.red, 0.18], near: 30, far: 120, top: 'orange', sun: 'orange', air: 'ash', orb: ['orange', 15, 0.3, 0.3], clouds: 26, land: 'city' },
+  ember: { fog: [PALETTE.background, PALETTE.red, 0.18], near: 30, far: 120, top: 'orange', sun: 'orange', air: 'ash', orb: ['orange', 15, 0.3, 0.3], clouds: 26, land: 'city', fire: true },
   smog: { fog: [PALETTE.background, PALETTE.green, 0.1], near: 25, far: 95, top: 'green', sun: 'yellow', air: 'dust', clouds: 40, land: 'city' },
-  dusk: { fog: [PALETTE.background, PALETTE.magenta, 0.16], near: 35, far: 140, top: 'blue', sun: 'magenta', air: 'dust', stars: 130, clouds: 14, land: 'hills' },
-  void: { fog: [PALETTE.background, PALETTE.blue, 0.12], near: 25, far: 110, top: 'magenta', sun: 'blue', air: 'ash', stars: 260, orb: ['foreground', 9, 0.7, 0.42], land: 'hills' },
+  dusk: { fog: [PALETTE.background, PALETTE.orange, 0.24], near: 30, far: 125, top: 'magenta', sun: 'orange', air: 'ash', orb: ['red', 17, 0.75, 0.16], clouds: 40, land: 'hills', fire: true },
+  void: { fog: [PALETTE.background, PALETTE.blue, 0.12], near: 25, far: 110, top: 'magenta', sun: 'blue', air: 'ash', stars: 160, orb: ['red', 12, 0.7, 0.36], land: 'city', fire: true },
   roof: { fog: [PALETTE.background, PALETTE.orange, 0.15], near: 18, far: 90, top: 'magenta', sun: 'orange', air: null, stars: 160, orb: ['orange', 13, 0.62, 0.22], clouds: 16, land: 'city' },
-  core: { fog: [PALETTE.background, PALETTE.cyan, 0.13], near: 20, far: 85, top: 'background', sun: 'cyan', air: 'data' },
+  core: { fog: [PALETTE.background, mix(PALETTE.cyan, PALETTE.foreground, 0.5), 0.3], near: 35, far: 130, top: 'background', sun: 'cyan', air: 'data' },
   bloom: { fog: [PALETTE.background, PALETTE.green, 0.15], near: 30, far: 120, top: 'cyan', sun: 'yellow', air: 'spore', orb: ['yellow', 11, 0.55, 0.45], clouds: 22, land: 'hills' },
-  forge: { fog: [PALETTE.background, PALETTE.orange, 0.22], near: 22, far: 95, top: 'red', sun: 'orange', air: 'ash', clouds: 34, land: 'hills' },
-  tide: { fog: [PALETTE.background, PALETTE.blue, 0.2], near: 28, far: 115, top: 'cyan', sun: 'cyan', air: 'mist', orb: ['foreground', 12, 0.4, 0.28], stars: 60, clouds: 30, land: 'sea' },
+  forge: { fog: [PALETTE.background, PALETTE.red, 0.16], near: 26, far: 110, top: 'blue', sun: 'orange', air: 'ash', stars: 420, orb: ['foreground', 11, 0.3, 0.45], clouds: 10, land: 'hills' },
+  tide: { fog: [PALETTE.background, PALETTE.blue, 0.2], near: 28, far: 115, top: 'cyan', sun: 'cyan', air: 'mist', orb: ['foreground', 12, 0.4, 0.28], stars: 60, clouds: 30, land: 'sea', fire: true },
   tunnel: { fog: [PALETTE.background, PALETTE.yellow, 0.08], near: 20, far: 80, top: 'background', sun: 'yellow', air: 'dust' },
   frost: { fog: [PALETTE.background, PALETTE.foreground, DARK ? 0.26 : 0.1], near: 26, far: 100, top: 'cyan', sun: 'cyan', air: 'snow', aurora: true, stars: 200, land: 'hills' },
   neon: { fog: [PALETTE.background, PALETTE.magenta, 0.2], near: 26, far: 105, top: 'blue', sun: 'magenta', air: null, clouds: 24, land: 'city' },
   stars: { fog: [PALETTE.background, PALETTE.accent, 0.12], near: 30, far: 130, top: 'magenta', sun: 'accent', air: 'data', stars: 520, orb: ['yellow', 17, 0.02, 0.4], aurora: true, land: 'hills' },
-  storm: { fog: [PALETTE.background, PALETTE.cyan, 0.1], near: 24, far: 105, top: 'muted', sun: 'blue', air: null, clouds: 60, land: 'city', bolts: true },
+  storm: { fog: [PALETTE.background, PALETTE.cyan, 0.1], near: 24, far: 105, top: 'muted', sun: 'blue', air: null, clouds: 60, land: 'city', bolts: true, fire: true },
 };
 // The sky itself: a dome painted in chunky, dithered pixels, one canvas per sky, that follows the camera.
 let skyDome = null, skyKey = null;
@@ -3166,6 +3219,8 @@ function paintSky(s, c) {
     else if (s.land === 'hills') for (let x = 0; x < W; x++) { const a = x * Math.PI * 2 / W, h = Math.max(1, (layer ? 7 : 12) + (1 - Math.abs(Math.sin(a * (5 + layer * 4) + layer))) * (layer ? 8 : 18) + (1 - Math.abs(Math.sin(a * 8.5))) * 5 | 0); g.fillRect(x, hor - h, 1, h + 2); }
     else { g.fillRect(0, hor - 2, W, 4); if (layer) for (let i = 0; i < 9; i++) { const x = rnd() * W | 0; g.fillRect(x, hor - 4, 12, 3); g.fillRect(x + 7, hor - 8, 3, 5); } }
   }
+  if (s.fire) for (let i = 0; i < 700; i++) { const x = rnd() * W | 0, f = Math.sin(x / 19) + Math.sin(x / 7.3) > 0.2 ? 1 : 0.2, h = 1 + rnd() * rnd() * 11 * f | 0; g.globalAlpha = 0.8; g.fillStyle = [PALETTE.red, PALETTE.orange, PALETTE.yellow][i % 3]; { const q = Math.ceil(h * (1 - i % 3 * 0.25)); g.fillRect(x, hor - 3 - q, 1, q); } }   // cities on fire along the horizon
+  g.globalAlpha = 1;
   g.fillStyle = css(c); for (let y = 0; y < 5; y++) { g.globalAlpha = 0.25 + y * 0.15; g.fillRect(0, hor - 5 + y, W, 1); } g.globalAlpha = 1; g.fillRect(0, hor, W, H - hor);   // the haze the fog fades into
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.wrapS = THREE.RepeatWrapping;
   return t;
@@ -3196,18 +3251,18 @@ function stepAir(dt, t) {
   if (s.bolts && Math.random() < dt * 0.22) { let x = p.x + rnd() * 120, y = 55, z = p.z - 60 - Math.random() * 25; for (let k = 0; k < 7; k++) { const nx = x + rnd() * 9, ny = y - 8; addBeam(x, y, z, nx, ny, z, PALETTE.foreground, 0.16, 0.35).material.fog = false; x = nx; y = ny; } noise(1.6, 0.05, 220); }
 }
 const WIND = { value: 0 };
-// how much grows under each sky, 0 to 1
-const GROWTH = { bloom: 1, smog: 0.7, dusk: 0.4, ember: 0.5, tide: 0.5, stars: 0.5, storm: 0.45, roof: 0.4, neon: 0.35, tunnel: 0.35, frost: 0.12, void: 0.15, core: 0, forge: 0 };
-function skyline(group, W, D, seed = 1, grow = 0.6) {
+// city: 'dead' towers lean and crumble; 'lit' ones stand straight with the power on; 'burning' ones are both lit and on fire
+function skyline(group, W, D, seed = 1, grow = 0.6, city = 'dead') {
   let s = seed;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const geo = new THREE.BoxGeometry(1, 1, 1);
-  const n = 90, inst = new THREE.InstancedMesh(geo, MAT.skyline, n);
+  const n = 90, up = city !== 'dead', inst = new THREE.InstancedMesh(geo, up ? MAT.skylineLit : MAT.skyline, n), fires = [];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), L = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), ivy = [], tops = [];
   for (let i = 0; i < n; i++) {
     const a = rnd() * Math.PI * 2, r = Math.max(W, D) / 2 + 14 + rnd() * 50;
     const w = 6 + rnd() * 10, h = 8 + rnd() * 34, d = 6 + rnd() * 10;
-    e.set((rnd() - 0.5) * 0.25, rnd() * 3, (rnd() - 0.5) * 0.25);
+    if (up) e.set(0, Math.floor(rnd() * 4) * 0.4, 0); else e.set((rnd() - 0.5) * 0.25, rnd() * 3, (rnd() - 0.5) * 0.25);
+    if (city === 'burning' && i % 3 === 0) for (let f = 0; f < 9; f++) { const s = 0.8 + rnd() * 1.6; fires.push([Math.cos(a) * r + (rnd() - 0.5) * w, h - 3 + s * 0.6, Math.sin(a) * r + (rnd() - 0.5) * d, s, f]); }
     m.compose(new THREE.Vector3(Math.cos(a) * r, h / 2 - 3, Math.sin(a) * r), q.setFromEuler(e), new THREE.Vector3(w, h, d));
     inst.setMatrixAt(i, m);
     // ivy pours off the towers (each sheet is placed in the tower's own space) and brush crowns the roofs
@@ -3217,6 +3272,7 @@ function skyline(group, W, D, seed = 1, grow = 0.6) {
     }
   }
   group.add(inst);
+  if (fires.length) { const fm = new THREE.InstancedMesh(new THREE.ConeGeometry(0.5, 1.7, 5), new THREE.MeshBasicMaterial({ color: '#ffffff' }), fires.length); fires.forEach(([x, y, z, s, f], i) => { fm.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(0, f, 0)), new THREE.Vector3(s, s * (1 + f % 3 * 0.4), s))); fm.setColorAt(i, C(f % 3 ? PALETTE.orange : PALETTE.yellow)); }); group.add(fm); }
   for (const [arr, geo2, mat] of [[ivy, new THREE.PlaneGeometry(1, 1), MAT.ivy], [tops, new THREE.IcosahedronGeometry(0.5, 1), MAT.bush]]) if (arr.length) { const im = new THREE.InstancedMesh(geo2, mat, arr.length); arr.forEach((x, i) => im.setMatrixAt(i, x)); group.add(im); }
 }
 function spire(group, x, z, s = 1) {
@@ -3302,11 +3358,13 @@ function buildMap(name) {
     mesh.receiveShadow = true;
     mapGroup.add(mesh);
     boxMeshes[b.i] = mesh;
+    if (b.m === 'none') { mesh.visible = false; continue; }   // a prop stands here
     if (b.m === 'vat') { const top = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.1, 16), glowMat(PALETTE.green, 2)); top.position.set(mesh.position.x, b.y1 + 0.05, mesh.position.z); mapGroup.add(top); }
     if (b.m === 'warden') { const eye = new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 0.5, 0.1), glowMat(PALETTE.red, 2.5)); eye.position.set(mesh.position.x, b.y0 + h * 0.6, b.z1 + 0.06); mapGroup.add(eye); lightsFx.push(eye); }
   }
   detailMap(map, name);
-  if (!map.indoor && SKIES[map.sky]?.land !== 'sea' && !['frost', 'stars'].includes(map.sky)) skyline(mapGroup, W, D, name.length * 7, GROWTH[map.sky] ?? 0.4);   // those look out over open country
+  buildProps(map);
+  if (!map.indoor && map.city !== 'none') skyline(mapGroup, W, D, name.length * 7, map.grow ?? 0.4, map.city);
   for (const [kind, x, z] of map.decor ?? []) decor(kind, x, z, map);
   // the lore logs: hidden shards of data
   for (const [id, x, y, z] of map.logs ?? []) {
@@ -3353,7 +3411,7 @@ function detailMap(map, name) {
   const lists = {}, put = (k, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => { const m = M4.compose(V.set(x, y, z), Q.setFromEuler(EU.set(rx, ry, rz)), SC.set(sx, sy, sz)).clone(); m.fixedTo = k === 'rubble' || k === 'drift' ? -1 : fixedTo; (lists[k] ??= []).push(m); };
   const blocked = (x, z, p = 0) => map.boxes.some(b => b.y0 < 1.2 && x > b.x0 - p && x < b.x1 + p && z > b.z0 - p && z < b.z1 + p);
   const onFloor = (x, z) => map.floors.some(([x0, z0, x1, z1]) => x > x0 + 0.3 && x < x1 - 0.3 && z > z0 + 0.3 && z < z1 - 0.3);
-  const grow = GROWTH[map.sky] ?? 0.3, sky = map.sky, green = sky === 'bloom' || sky === 'smog', sandy = sky === 'dusk' || sky === 'frost', hot = sky === 'forge';
+  const grow = map.grow ?? 0.3, litter = map.litter ?? 1, sky = map.sky, green = sky === 'bloom' || sky === 'smog', sandy = sky === 'dusk' || sky === 'frost', hot = sky === 'forge';
   map.boxes.forEach((b, i) => {
     const w = b.x1 - b.x0, h = b.y1 - b.y0, d = b.z1 - b.z0, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, cz = (b.z0 + b.z1) / 2, k = b.m;
     fixedTo = b.brk ? b.i : -1;
@@ -3363,8 +3421,9 @@ function detailMap(map, name) {
       const a = Math.min(1.1, 0.35 + h * 0.18), y = 0.014 + (i % 7) * 0.0012;
       for (const [x, z, len, ry] of [[cx, b.z1 + a / 2, w, 0], [cx, b.z0 - a / 2, w, Math.PI], [b.x1 + a / 2, cz, d, Math.PI / 2], [b.x0 - a / 2, cz, d, -Math.PI / 2]]) if (onFloor(x, z)) put('ao', x, y, z, len, 1, a, 0, ry, 0);
     }
-    // neon still lit on the tall walls
-    if (['ruin', 'office', 'tile', 'cargoB', 'hull', 'metal'].includes(k) && h >= 5 && neon < 9 && sky !== 'forge' && sky !== 'bloom' && sky !== 'void') {
+    if (k === 'none') return;
+    // neon on the tall walls, where the power is on
+    if (map.neon && ['ruin', 'lattice', 'kiosk', 'brick'].includes(k) && h >= 5 && neon < 9) {
       const n = w > 30 || d > 30 ? 3 : 1;
       for (let j = 0; j < n; j++) {
         const alongX = w > d || (w === d && i % 2), L = (alongX ? w : d) - 4, u = (rnd() - 0.5) * Math.max(0, L), dir = w > 30 || d > 30 ? -Math.sign(alongX ? cz : cx) : (i % 2 ? 1 : -1), off = (alongX ? d : w) / 2 + 0.14;
@@ -3376,7 +3435,7 @@ function detailMap(map, name) {
     }
     // rubble and sand piled at the foot of walls
     if (b.y0 < 0.3 && h > 0.9 && solid) {
-      const n = Math.min(12, Math.round((w + d) * 0.45));
+      const n = Math.round(Math.min(12, (w + d) * 0.45) * litter);
       for (let j = 0; j < n; j++) {
         const side = rnd() * 4 | 0, t = rnd(), o = 0.12 + rnd() * 0.25;
         const x = side < 2 ? b.x0 + t * w : side === 2 ? b.x0 - o : b.x1 + o, z = side < 2 ? (side ? b.z1 + o : b.z0 - o) : b.z0 + t * d;
@@ -3407,7 +3466,7 @@ function detailMap(map, name) {
       for (const s of [-1, 1]) put('kick', along ? cx : cx + s * (sp / 2 + 0.02), b.y1 - 0.06, along ? cz + s * (sp / 2 + 0.02) : cz, along ? L : 0.04, 0.2, along ? 0.04 : L);
     }
     // ivy hanging down the walls, with brush along the top and at the foot
-    if (grow && solid && h > 1.5 && b.y0 < 0.3 && !['ice', 'train', 'vending', 'glass', 'leaves', 'forge', 'core', 'server'].includes(k)) {
+    if (grow && solid && h > 1.5 && b.y0 < 0.3 && !['ice', 'train', 'vending', 'glass', 'leaves', 'forge', 'core', 'server', 'bark', 'soil', 'stall', 'crate', 'shelf'].includes(k)) {
       const n = Math.min(34, Math.ceil((w + d) * 0.45 * grow));
       for (let j = 0; j < n; j++) {
         if (rnd() > 0.35 + grow * 0.6) continue;
@@ -3424,7 +3483,7 @@ function detailMap(map, name) {
   fixedTo = -1;
   // litter across the open ground
   for (const [x0, z0, x1, z1] of map.floors) {
-    const n = Math.min(520, ((x1 - x0) * (z1 - z0) * 0.11) | 0);
+    const n = Math.min(520, ((x1 - x0) * (z1 - z0) * 0.11) | 0) * litter;
     for (let j = 0; j < n; j++) {
       const x = x0 + 0.4 + rnd() * (x1 - x0 - 0.8), z = z0 + 0.4 + rnd() * (z1 - z0 - 0.8), r = rnd();
       if (blocked(x, z, 0.15)) continue;
@@ -3464,8 +3523,139 @@ function detailMap(map, name) {
     n++;
   }
 }
+// ---------------------------------------------------------------- props: what each place was full of, at the moment its map is set
+// Everything is built from a few low-poly shapes, collected per map and drawn as a handful of instanced meshes.
+// Inside a prop, x/y/z are local to it, +z is its front, and colours are palette names, '#hex' or [a, b, mix].
+// The rules never see props; where one should block, its map puts an unseen 'none' box under it.
+const PROPS = {
+  bus(k) { const c = ['accent', 'background', 0.35];
+    k.box(0, 1.6, 0, 2.7, 2.3, 8.9, c); k.box(0, 2.82, 0, 2.5, 0.2, 8.5, 'foreground'); k.box(0, 0.45, 0, 2.5, 0.4, 8.6, 'ink'); k.box(0, 2.05, 0, 2.76, 0.8, 8.2, ['cyan', 'background', 0.72]);
+    for (let z = -3.6; z <= 3.6; z += 1.2) k.box(0, 2.05, z + 0.6, 2.8, 0.8, 0.12, c); for (const x of [-1.15, 1.15]) for (const z of [-2.8, 2.8]) k.cyl(x, 0.5, z, 0.95, 0.36, 0.95, 'ink', { rz: Math.PI / 2 });
+    k.box(0, 2.45, 4.48, 1.8, 0.34, 0.06, 'orange', { glow: 1.6 }); k.box(0, 1.9, 4.46, 2.3, 0.7, 0.06, ['cyan', 'background', 0.6]); for (const x of [-0.9, 0.9]) { k.box(x, 0.9, 4.47, 0.4, 0.2, 0.08, 'yellow', { glow: 2 }); k.box(x, 0.9, -4.47, 0.4, 0.16, 0.08, 'red', { glow: 1.6 }); } k.box(1.37, 1.2, -1, 0.06, 1.7, 1, 'ink'); },
+  ambulance(k) { k.box(0, 1.4, -0.5, 2.5, 1.8, 4.2, 'foreground'); k.box(0, 1.1, 2.1, 2.3, 1.2, 1.1, 'foreground'); k.box(0, 1.45, 2.2, 2.34, 0.5, 0.95, ['cyan', 'background', 0.7]); k.box(0, 1.2, -0.5, 2.54, 0.25, 4.24, 'red'); k.box(0, 1.75, -2.62, 0.7, 0.2, 0.04, 'red'); k.box(0, 1.75, -2.62, 0.2, 0.7, 0.04, 'red'); for (const s of [-1, 1]) { k.box(s * 0.6, 2.4, 1, 0.5, 0.2, 0.3, s > 0 ? 'red' : 'blue', { glow: 2.4 }); for (const z of [-1.8, 1.7]) k.cyl(s * 1.05, 0.42, z, 0.8, 0.3, 0.8, 'ink', { rz: Math.PI / 2 }); } },
+  sandbags(k) { for (let r = 0; r < 4; r++) for (let i = 0; i < 6 - r % 2; i++) k.ball(-2 + (r % 2) * 0.4 + i * 0.78, 0.16 + r * 0.27, (i % 2) * 0.1 - 0.05, 0.86, 0.36, 0.75, ['yellow', 'muted', 0.6 + (i % 3) * 0.08]); },
+  luggage(k, n) { const cs = ['red', 'blue', 'yellow', 'green', 'magenta', 'orange', 'cyan']; for (let i = 0; i < 7; i++) { const a = i * 2.4 + n, r = 0.4 + i * 0.22, h = 0.35 + (i % 3) * 0.16, f = i % 4 === 3; const x = Math.cos(a) * r, z = Math.sin(a) * r; k.box(x, f ? 0.14 : h / 2, z, 0.55, f ? 0.26 : h, f ? 0.7 : 0.26, [cs[(i + n * 2) % 7], 'background', 0.4], { ry: a }); if (!f) k.box(x, h + 0.05, z, 0.2, 0.08, 0.05, 'ink', { ry: a }); } if (n === 1) { k.ball(1.2, 0.12, 0.9, 0.22, 0.24, 0.2, ['orange', 'muted', 0.3]); k.ball(1.2, 0.3, 0.9, 0.18, 0.18, 0.16, ['orange', 'muted', 0.3]); } },
+  kiosk(k) {},
+  pool(k, n) { k.box(0, 0.02, 0, 8, 0.03, n, 'ink'); for (let i = 0; i < 9; i++) k.box(Math.sin(i * 5) * 2.6, 0.045, -n / 2 + 1 + i * (n - 2) / 8, 1 + (i % 3) * 0.6, 0.02, 0.35, i % 2 ? 'orange' : 'red', { glow: 1.4, ry: i }); },
+  accord(k) { k.ball(0, 11.8, 0, 2.2, 2.2, 2.2, ['cyan', 'blue', 0.4], { glow: 0.9 }); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; k.box(Math.cos(a) * 1.1, 10.4, Math.sin(a) * 1.1, 0.24, 1.9, 0.24, ['yellow', 'orange', 0.4], { rz: -Math.cos(a) * 0.5, rx: Math.sin(a) * 0.5 }); } },
+  warden(k) { const m = ['muted', 'background', 0.35], d = ['muted', 'background', 0.65];
+    for (const s of [-1, 1]) { k.box(s * 0.85, 1.4, 0, 0.95, 2.8, 1.1, m); k.box(s * 0.85, 0.2, 0.25, 1.15, 0.4, 1.7, d); k.box(s * 0.85, 2, 0.5, 0.7, 0.6, 0.3, d); k.box(s * 2, 4.3, 0, 0.8, 2.9, 0.9, m); k.box(s * 2, 2.6, 0.2, 1, 0.9, 1.1, d); k.box(s * 1.8, 5.9, 0, 1.3, 0.8, 1.5, d); }
+    k.box(0, 3.2, 0, 1.9, 0.8, 1.2, d); k.box(0, 4.9, 0, 2.9, 2.6, 1.9, m); k.box(0, 4.9, 0.97, 1.4, 1.2, 0.08, d); k.box(0, 6.75, 0.1, 1.6, 1.1, 1.5, m); k.box(0, 6.8, 0.88, 1.3, 0.26, 0.08, 'red', { glow: 2.6 }); k.box(0, 4.9, 1.02, 0.3, 0.3, 0.06, 'red', { glow: 1.8 }); },
+  wardenDown(k) { const m = ['muted', 'background', 0.35], d = ['muted', 'background', 0.65];
+    k.box(-0.6, 1.15, 0, 3.4, 1.9, 3.1, m, { rx: 0.08 }); k.box(1.5, 0.95, 0, 1, 1.3, 2, d); k.box(-3.2, 1, 0.2, 1.7, 1.6, 1.7, m, { ry: 0.3, rz: 0.1 }); k.box(-3.25, 1.2, 1.1, 1.3, 0.28, 0.1, ['red', 'background', 0.45], { ry: 0.3, rz: 0.1, glow: 0.9 });
+    for (const s of [-1, 1]) { k.box(3.1, 0.6, s * 0.95, 2.8, 1, 1, m, { ry: s * 0.12 }); k.box(4.2, 0.6, s * 1.15, 0.5, 1.2, 1.1, d); k.box(-0.3, 0.45, s * 2.1, 3, 0.8, 0.8, m, { ry: s * 0.35 }); }
+    k.box(0, 2.12, 0.3, 2, 0.1, 0.14, 'cyan', { glow: 2, ry: 0.5, rx: 0.08 }); for (let i = 0; i < 5; i++) k.cyl(1.2 + i * 0.1, 1.5, -0.6 + i * 0.3, 0.06, 0.9, 0.06, 'ink', { rz: -0.6 + i * 0.2 }); },
+  wardenBust(k) { const m = ['muted', 'background', 0.35], d = ['muted', 'background', 0.65]; k.box(0, 0.8, 0, 3.8, 1.9, 2.6, m, { rz: 0.14 }); k.box(0.1, 2.5, 0.2, 2, 1.6, 1.9, m, { rz: 0.2 }); k.box(0.1, 2.6, 1.18, 1.6, 0.34, 0.1, 'red', { glow: 2, rz: 0.2 }); k.box(-2.1, 1.9, 1, 0.9, 2.6, 1, m, { rz: 0.35, rx: 0.5 }); k.box(-2.4, 3, 1.6, 0.9, 0.5, 0.9, d, { rz: 0.35 }); k.box(1.9, 1.4, 0, 1.1, 1, 1.7, d, { rz: 0.1 }); },
+  wardenHand(k) { const m = ['muted', 'background', 0.4]; for (let i = 0; i < 4; i++) { k.box(0.35, 0.16, -0.9 + i * 0.6, 1.1, 0.26, 0.42, m); k.box(-0.3, -0.3, -0.9 + i * 0.6, 0.3, 1, 0.42, m); } k.box(-0.5, -1.6, 0, 0.9, 2, 2.6, m); k.box(-1.2, -4.4, 0, 1.1, 5, 1.4, ['muted', 'background', 0.6], { rz: -0.2 }); },
+  burntTree(k, n) { k.cyl(0, 1.6, 0, 0.36, 2.2, 0.36, 'ink'); for (let i = 0; i < 6; i++) { const a = i * 1.05 + n; k.cyl(Math.cos(a) * 0.5, 2.6 + (i % 3) * 0.35, Math.sin(a) * 0.5, 0.12, 1.5, 0.12, 'ink', { rz: -Math.cos(a) * 0.8, rx: Math.sin(a) * 0.8 }); k.ball(Math.cos(a) * 1, 3 + (i % 3) * 0.35, Math.sin(a) * 1, 0.12, 0.12, 0.12, 'orange', { glow: 2 }); } },
+  flag(k) { k.cyl(0, 4, 0, 0.12, 8, 0.12, 'muted'); k.box(0.8, 6.6, 0, 1.5, 2.4, 0.05, ['magenta', 'background', 0.3], { ry: 0.2 }); k.box(0.8, 6.8, 0, 0.8, 0.8, 0.09, 'yellow', { ry: 0.2, rz: 0.785 }); },
+  implants(k, n) { for (let i = 0; i < n / 1.4; i++) { const z = -n / 2 + 0.9 + i * 1.4, at = (f) => k.turned ? f(z, 0) : f(0, z); at((x, zz) => { k.box(x, 0.98, zz, 0.95, 0.1, 0.95, 'muted'); if (i % 3 === 0) { k.box(x, 1.2, zz, 0.22, 0.22, 0.75, ['foreground', 'muted', 0.3]); k.box(x, 1.2, zz + 0.1, 0.24, 0.08, 0.3, 'cyan', { glow: 1.4 }); } else if (i % 3 === 1) { k.ball(x, 1.22, zz, 0.36, 0.4, 0.36, ['foreground', 'muted', 0.3]); k.box(x, 1.24, zz + 0.17, 0.26, 0.07, 0.06, 'green', { glow: 1.6 }); } else for (const s of [-1, 1]) k.cyl(x + s * 0.2, 1.22, zz, 0.16, 0.4, 0.16, ['foreground', 'muted', 0.2]); }); } },
+  ram(k) { k.cyl(0, 3.6, 0, 1.2, 0.9, 1.2, ['foreground', 'muted', 0.4]); k.box(0, 3.1, 0, 2.6, 0.2, 2.4, ['foreground', 'muted', 0.6]); k.box(0, 5, 1.74, 2.4, 0.5, 0.08, 'yellow'); k.box(0, 5.6, 1.74, 0.4, 0.2, 0.1, 'red', { glow: 2.4 }); k.box(0, 0.03, 0, 3.8, 0.03, 3.4, ['yellow', 'background', 0.5]); },
+  lab(k) { for (const z of [-5, -1.5, 2, 5.5]) { k.box(5.54, 1.7, z, 0.06, 1.5, 2.6, ['cyan', 'green', 0.4], { glow: 0.55 }); k.box(5.58, 1.7, z, 0.06, 1.6, 0.1, 'ink'); } k.box(5.56, 2.75, 0, 0.06, 0.24, 6, 'green', { glow: 1.4 }); k.box(-2, 3.4, -4, 2.6, 0.8, 2, 'muted'); k.cyl(2, 3.5, 5, 0.8, 1, 0.8, 'muted'); },
+  gorilla(k) { const m = ['orange', 'muted', 0.35], d = ['muted', 'background', 0.55]; for (const s of [-1, 1]) { k.box(s * 0.45, 0.55, 0, 0.5, 1.1, 0.7, d); k.box(s * 1, 1.5, 0.15, 0.55, 2, 0.7, m); k.box(s * 1, 0.45, 0.25, 0.7, 0.6, 0.85, d); k.box(s * 0.9, 2.5, 0, 0.8, 0.6, 1, m); } k.box(0, 1.8, 0, 1.4, 1.5, 1, m); k.box(0, 1.9, 0.52, 0.8, 0.8, 0.08, 'ink'); k.box(0, 2.85, 0.15, 0.6, 0.5, 0.6, d); k.box(0, 2.88, 0.47, 0.4, 0.1, 0.05, 'orange', { glow: 1.6 }); k.box(0, 1.35, 0.54, 0.9, 0.1, 0.08, 'yellow'); },
+  hung(k, n) { for (let i = 0; i < n; i++) { const z = (i - (n - 1) / 2) * 3.2; k.cyl(0, 6.6, z, 0.07, 3, 0.07, 'muted'); k.box(0, 5.1, z, 0.9, 0.12, 0.2, 'muted'); for (const s of [-1, 1]) { k.box(s * 0.4, 4.5, z, 0.22, 1.1, 0.24, ['foreground', 'muted', 0.35]); k.box(s * 0.4, 3.9, z, 0.2, 0.26, 0.2, 'ink'); k.box(s * 0.4, 4.6, z + 0.13, 0.08, 0.4, 0.03, 'cyan', { glow: 1.4 }); } } k.box(0, 8.1, 0, 0.3, 0.3, n * 3.2 + 2, 'muted'); },
+  truss(k) { for (let z = -36; z <= 36; z += 12) { k.box(0, 11, z, 63, 0.4, 0.4, 'muted'); k.box(0, 9.8, z, 63, 0.25, 0.25, 'muted'); for (let x = -28; x <= 28; x += 5) k.box(x, 10.4, z, 0.18, 1.6, 0.18, 'muted', { rz: (x / 5) % 2 ? 0.7 : -0.7 }); for (const x of [-18, 0, 18]) { k.cyl(x, 9.2, z, 0.05, 1.2, 0.05, 'ink'); k.cone(x, 8.6, z, 1.3, 0.5, 1.3, 'ink'); k.ball(x, 8.4, z, 0.5, 0.3, 0.5, z % 24 ? ['red', 'background', 0.2] : 'yellow', { glow: 1.6 }); } } },
+  testbay(k) { for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; k.box(Math.cos(a) * 5.6, 0.03, Math.sin(a) * 5.6, 0.5, 0.03, 1.3, i % 2 ? 'yellow' : 'ink', { ry: -a }); } PROPS.scar(k); for (let i = 0; i < 10; i++) { const a = i * 2.4, r = 1.5 + i * 0.28; k.box(Math.cos(a) * r, 0.05, Math.sin(a) * r, 0.5, 0.02, 0.06, 'cyan', { glow: 1.6, ry: a }); } },
+  scar(k) { for (let i = 0; i < 5; i++) k.box(-1.6 + i * 0.8, 0.045, (i % 2) * 0.16, 0.86, 0.03, 0.14 - Math.abs(i - 2) * 0.03, 'cyan', { glow: 2.4, ry: (i % 2 ? -1 : 1) * 0.18 }); k.box(0, 0.03, 0, 4.4, 0.02, 0.6, 'ink'); },
+  crater(k) { for (let r = 0; r < 4; r++) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + r * 0.26, R = 2 + r * 2.1; k.box(Math.cos(a) * R, 0.04 + r * 0.004, Math.sin(a) * R, R * 0.5, 0.03, 0.1 + (i % 3) * 0.05, r < 2 ? 'yellow' : 'orange', { glow: 2 - r * 0.35, ry: -a + (i % 2 ? 1.5 : 0.5) }); } },
+  splash(k, h) { for (let i = 0; i < 3; i++) k.cone(0.9 - i * 0.5, h + 0.7 - i * 0.2, (i - 1) * 0.5, 0.9, 1.9, 0.9, ['cyan', 'foreground', 0.35], { rz: -0.35 }); for (let i = 0; i < 4; i++) k.ball(1.4 + i * 0.35, h + 1.2 + Math.sin(i) * 0.6, (i - 1.5) * 0.5, 0.26, 0.26, 0.26, ['cyan', 'foreground', 0.5], { glow: 0.8 }); k.box(0, 0.05, 0, 3, 0.05, 3, 'orange', { glow: 0.9, ry: 0.4 }); },
+  meltLamp(k) { k.cyl(0, 1.3, 0, 0.16, 2.6, 0.16, 'ink'); k.cyl(0.4, 2.9, 0, 0.14, 1.1, 0.14, 'ink', { rz: -0.9 }); k.cyl(1, 2.7, 0, 0.12, 1.1, 0.12, 'ink', { rz: -2.6 }); k.ball(1.25, 2.2, 0, 0.3, 0.46, 0.3, 'orange', { glow: 1 }); },
+  arch(k, n) { k.box(0, 7.4, 0, n + 1, 0.9, 1.3, 'white'); k.box(0, 7.4, 0.7, n - 2, 0.16, 0.06, 'cyan', { glow: 2 }); for (const s of [-1, 1]) { k.box(s * n / 2, 3.6, 0, 0.8, 7.2, 1.4, 'white'); k.box(s * (n / 2 - 0.42), 3.6, 0, 0.06, 6.6, 0.2, 'cyan', { glow: 2 }); } },
+  banner50(k) { k.box(0, 4, 0, 2.6, 5, 0.08, ['blue', 'background', 0.25]); k.box(0, 4.8, 0.06, 1, 1, 0.05, 'cyan', { glow: 1, rz: 0.785 }); k.box(0, 4.8, 0.1, 0.5, 0.5, 0.05, ['blue', 'background', 0.25], { rz: 0.785 }); for (let i = 0; i < 3; i++) k.box(0, 3.2 - i * 0.4, 0.06, 1.6 - i * 0.4, 0.14, 0.04, 'white'); k.box(0, 6.55, 0, 2.9, 0.12, 0.16, 'yellow'); },
+  chairs(k) { for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) { const x = -3 + i * 1.2, z = r * 1.5 - 1; if ((i * 7 + r * 3) % 11 === 0) continue; k.box(x, 0.42, z, 0.5, 0.06, 0.5, 'white'); k.box(x, 0.75, z + 0.24, 0.5, 0.6, 0.05, 'white'); k.box(x, 0.2, z, 0.06, 0.4, 0.4, 'muted'); if (i % 2) k.box(x, 0.47, z, 0.24, 0.02, 0.32, 'cyan'); } },
+  podium(k) { k.box(0, 1.28, 0, 4.2, 0.12, 1.4, 'white'); k.box(0, 0.75, 0.63, 1.4, 0.7, 0.05, 'cyan', { glow: 1 }); for (const s of [-1, 1]) { k.cyl(s * 0.3, 1.6, 0, 0.03, 0.6, 0.03, 'ink', { rz: s * 0.25 }); k.ball(s * 0.22, 1.9, 0, 0.12, 0.12, 0.12, 'ink'); k.box(s * 1.7, 1.5, 0, 0.3, 0.34, 0.3, ['green', 'muted', 0.2]); } },
+  ribbon(k) { for (const s of [-1, 1]) { k.cyl(s * 3.4, 0.5, 0, 0.1, 1, 0.1, 'yellow'); k.ball(s * 3.4, 1.05, 0, 0.2, 0.2, 0.2, 'yellow'); k.box(s * 2, 0.55, 0, 2.8, 0.14, 0.03, 'red', { rz: s * 0.16 }); k.box(s * 0.35, 0.1, 0.1, 0.8, 0.03, 0.14, 'red', { ry: s * 0.5 }); } },
+  holo(k, n) { k.cyl(0, 1.16, 0, 1, 0.1, 1, 'cyan', { glow: 1.6 }); if (n > 0) { k.ball(0, 2.2, 0, 1.2, 1.2, 1.2, ['cyan', 'blue', 0.3], { glow: 0.8 }); k.cyl(0, 2.2, 0, 1.7, 0.03, 1.7, 'cyan', { glow: 1.6, rz: 0.4 }); } else for (let i = 0; i < 7; i++) k.box(Math.cos(i * 0.9) * 0.4, 1.5 + (i % 4) * 0.2, Math.sin(i * 0.9) * 0.4, 0.16, 0.5 + (i % 4) * 0.4, 0.16, 'cyan', { glow: 1.1 }); },
+  halcyon(k) { for (const [y, r] of [[2.4, 3.4], [4.4, 4.2], [6.4, 3.2]]) for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; k.box(Math.cos(a) * r / 2, y, Math.sin(a) * r / 2, 0.12, 0.22, r * 0.21, i % 4 ? 'white' : 'cyan', { ry: -a, glow: i % 4 ? 0 : 2 }); } },
+  ribs(k, R) { for (let j = 0; j < 8; j++) { const a = j / 8 * Math.PI, gone = j % 3 === 1; for (let i = 0; i < 12; i++) { if (gone && i > 2 && i < 7) continue; const t0 = i / 12 * Math.PI, t = t0 + Math.PI / 24, r = Math.cos(t) * R * 1.02, y = 4 + Math.sin(t) * R * 0.5; k.box(r * Math.cos(a), y, r * Math.sin(a), R * 0.27 * Math.hypot(Math.sin(t), Math.cos(t) * 0.5), 0.3, 0.3, ['foreground', 'muted', 0.6], { ry: -a, rz: Math.atan2(Math.cos(t) * 0.5, -Math.sin(t)) }); } } },
+  roots(k) { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, l = 2.4 + (i % 3); k.box(Math.cos(a) * (1.2 + l / 2), 0.55, Math.sin(a) * (1.2 + l / 2), l, 0.4, 0.45, ['orange', 'background', 0.6], { ry: -a, rz: -0.12 }); } },
+  swing(k) { for (const s of [-1, 1]) k.cyl(s * 0.4, 4.8, 0, 0.04, 7.8, 0.04, ['yellow', 'muted', 0.5]); k.box(0, 0.92, 0, 1, 0.08, 0.36, ['orange', 'muted', 0.4]); },
+  tomatoes(k, n) { for (let i = 0; i < n * 1.2; i++) { const z = -n / 2 + 0.5 + i / 1.2; k.cyl(0, 1.2, z, 0.04, 1.3, 0.04, ['orange', 'muted', 0.5]); k.ball(0, 1.05, z, 0.62, 0.95, 0.55, ['green', 'background', 0.25 + (i % 3) * 0.1]); for (let j = 0; j < 4; j++) k.ball(Math.cos(j * 1.6 + i) * 0.3, 0.8 + j * 0.16, z + Math.sin(j * 1.6 + i) * 0.26, 0.15, 0.15, 0.15, j === 2 ? 'orange' : 'red'); } },
+  cabbage(k, n) { for (let i = 0; i < n * 1.1; i++) for (const s of [-1, 1]) { const z = -n / 2 + 0.5 + i / 1.1; k.ball(s * 0.34, 0.7, z, 0.55, 0.34, 0.55, ['green', 'cyan', 0.2]); k.ball(s * 0.34, 0.8, z, 0.3, 0.3, 0.3, ['green', 'yellow', 0.4]); } },
+  shrub(k) { for (let i = 0; i < 6; i++) k.ball(Math.cos(i) * 0.4, 1.1 + (i % 3) * 0.3, Math.sin(i) * 0.4, 0.8, 0.7, 0.8, ['green', 'background', 0.2 + (i % 3) * 0.12]); for (let i = 0; i < 5; i++) k.ball(Math.cos(i * 2) * 0.6, 1.3 + (i % 2) * 0.4, Math.sin(i * 2) * 0.6, 0.14, 0.14, 0.14, i % 2 ? 'magenta' : 'yellow'); },
+  thatch(k) { for (let r = 0; r < 4; r++) k.box(0, 3 + r * 0.45, 0, 7 - r * 1.7, 0.5, 6 - r * 1.45, ['yellow', 'muted', 0.45 + (r % 2) * 0.12]); k.box(0, 1, 2.53, 1.1, 2, 0.08, ['orange', 'background', 0.5]); for (const s of [-1, 1]) { k.box(s * 1.8, 1.6, 2.53, 0.9, 0.8, 0.06, 'yellow', { glow: 1 }); k.box(s * 1.8, 1.1, 2.66, 1.1, 0.2, 0.26, ['orange', 'muted', 0.5]); k.ball(s * 1.8, 1.3, 2.7, 0.8, 0.3, 0.3, 'green'); } },
+  laundry(k, n) { for (const s of [-1, 1]) k.cyl(s * n / 2, 1.5, 0, 0.1, 3, 0.1, ['orange', 'muted', 0.5]); k.box(0, 2.75, 0, n, 0.03, 0.03, 'foreground'); const cs = ['foreground', 'red', 'blue', 'yellow', 'foreground', 'green', 'magenta']; for (let i = 0; i < n - 1; i++) k.box(-n / 2 + 1 + i, 2.35 - (i % 3) * 0.1, 0, 0.7, 0.8 + (i % 3) * 0.2, 0.04, [cs[i % 7], 'background', 0.2], { rx: 0.06 * (i % 2 ? 1 : -1) }); },
+  pond(k, n) { k.cyl(0, 0.02, 0, n * 2, 0.04, n * 2, ['blue', 'cyan', 0.3]); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; k.ball(Math.cos(a) * n, 0.08, Math.sin(a) * n, 0.8, 0.4, 0.7, 'muted', { ry: i }); } for (let i = 0; i < 6; i++) { const a = i * 2.4; k.cyl(Math.cos(a) * i * 0.5, 0.06, Math.sin(a) * i * 0.5, 0.7, 0.03, 0.7, 'green'); if (i % 2) k.ball(Math.cos(a) * i * 0.5, 0.16, Math.sin(a) * i * 0.5, 0.24, 0.2, 0.24, 'magenta'); } for (let i = 0; i < 8; i++) k.cone(Math.cos(i * 0.2 + 2) * (n - 0.5), 0.7, Math.sin(i * 0.2 + 2) * (n - 0.5), 0.1, 1.4, 0.1, 'green'); },
+  tractor(k) { k.box(0.6, 1.1, 0, 2.6, 0.8, 1.2, ['red', 'background', 0.3]); k.box(-1, 1.5, 0, 1.2, 1.4, 1.5, ['red', 'background', 0.45]); k.box(-1, 2.3, 0, 1.5, 0.12, 1.9, ['red', 'background', 0.3]); for (const s of [-1, 1]) { k.cyl(-1.1, 0.8, s * 1.1, 1.6, 0.45, 1.6, 'ink', { rx: Math.PI / 2 }); k.cyl(1.5, 0.45, s * 0.9, 0.9, 0.3, 0.9, 'ink', { rx: Math.PI / 2 }); k.box(1.95, 1.2, s * 0.4, 0.06, 0.2, 0.2, 'yellow', { glow: 1 }); } k.cyl(1, 1.9, 0.4, 0.12, 0.9, 0.12, 'ink'); for (let i = 0; i < 5; i++) k.ball(-0.4 + i * 0.4, 1.6, Math.sin(i * 3) * 0.4, 0.5, 0.3, 0.5, 'green'); },
+  pots(k) { for (let i = 0; i < 5; i++) { const a = i * 2.4, r = i * 0.26, h = 0.3 + (i % 3) * 0.16; k.cyl(Math.cos(a) * r, h / 2, Math.sin(a) * r, 0.38, h, 0.38, ['orange', 'red', 0.3]); if (i % 2) k.ball(Math.cos(a) * r, h + 0.16, Math.sin(a) * r, 0.42, 0.42, 0.42, 'green'); else k.cyl(Math.cos(a) * r, h, Math.sin(a) * r, 0.28, 0.04, 0.28, 'ink'); } },
+  blade(k) { k.box(0.1, 1.16, 0, 1.6, 0.04, 0.12, 'yellow', { glow: 2.6 }); k.box(1, 1.16, 0, 0.3, 0.036, 0.09, 'orange', { glow: 2 }); k.box(-0.85, 1.16, 0, 0.3, 0.05, 0.06, 'ink'); k.box(-0.5, 1.28, 0.36, 0.7, 0.07, 0.07, ['orange', 'muted', 0.4], { ry: 0.5 }); k.box(-0.2, 1.3, 0.2, 0.2, 0.18, 0.3, 'muted', { ry: 0.5 }); },
+  hearth(k) { k.box(0, 1.3, 1.72, 3, 1.8, 0.08, 'ink'); k.box(0, 0.9, 1.78, 2.6, 0.9, 0.06, 'orange', { glow: 1.8 }); for (let i = 0; i < 7; i++) k.ball(-1.2 + i * 0.4, 0.5, 1.9, 0.4, 0.26, 0.36, i % 2 ? 'red' : 'yellow', { glow: 1.8 }); for (let i = 0; i < 9; i++) { const a = i / 8 * Math.PI; k.box(Math.cos(a) * 1.8, 1.5 + Math.sin(a) * 1.2, 1.8, 0.6, 0.45, 0.3, ['muted', 'orange', 0.25], { rz: a + 1.57 }); } k.box(0, 6.5, -0.4, 1.8, 4, 1.6, ['muted', 'background', 0.6]); k.ball(2.5, 0.6, 2.3, 0.9, 0.6, 1.2, ['orange', 'background', 0.5]); k.box(2.5, 0.95, 2.6, 0.9, 0.06, 1.1, ['orange', 'muted', 0.5], { rx: -0.2 }); },
+  trough(k) { k.box(0, 1.1, 0, 3.6, 0.05, 1.6, ['cyan', 'blue', 0.4], { glow: 0.5 }); for (let i = 0; i < 5; i++) k.ball(-1.4 + i * 0.7, 1.5 + (i % 2) * 0.4, 0, 0.5, 0.4, 0.5, ['foreground', 'background', 0.5]); },
+  tools(k) { for (let i = 0; i < 4; i++) { k.box(-0.8 + i * 0.5, 1.05, 0.1, 0.07, 0.05, 0.8, ['orange', 'muted', 0.5], { ry: 0.1 * i }); k.box(-0.8 + i * 0.5, 1.1, -0.3, 0.24, 0.14, 0.18, 'muted'); } for (let i = 0; i < 3; i++) k.box(0.4 + i * 0.16, 0.7, 0.85, 0.06, 1.4, 0.06, 'muted', { rx: -0.2 }); },
+  rug(k) { k.box(0, 0.02, 0, 5, 0.03, 2.6, ['red', 'background', 0.35]); k.box(0, 0.035, 0, 4.4, 0.02, 2, ['yellow', 'background', 0.4]); k.box(0, 0.045, 0, 4, 0.02, 1.6, ['red', 'background', 0.45]); for (const x of [-1.2, 0, 1.2]) k.box(x, 0.055, 0, 0.6, 0.02, 0.6, ['yellow', 'background', 0.3], { ry: 0.785 }); },
+  candles(k) { for (let i = 0; i < 6; i++) { const a = i * 2.4, h = 0.14 + (i % 3) * 0.08, x = Math.cos(a) * 0.1 * i, z = Math.sin(a) * 0.1 * i; k.cyl(x, h / 2, z, 0.1, h, 0.1, 'white'); k.ball(x, h + 0.07, z, 0.07, 0.14, 0.07, 'yellow', { glow: 2.6 }); } },
+  prayer(k, n) { const cs = ['red', 'yellow', 'green', 'blue', 'foreground']; for (let i = 0; i < n; i++) { const t = i / (n - 1) * 2 - 1, y = 4.4 + t * t * 1.6; k.box(t * n / 2, y, 0, 0.5, 0.55, 0.03, [cs[i % 5], 'background', 0.25], { rz: t * 0.12, rx: (i % 3 - 1) * 0.12 }); k.box(t * n / 2, y + 0.3, 0, 1.06, 0.03, 0.03, 'foreground', { rz: t * 0.24 }); } },
+  queue(k, n) { for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) { const x = -n + i * n / 2, z = -2 + r * 2.2; if ((r * 5 + i) % 7 === 4) { k.box(x, 0.06, z, 0.1, 0.1, 1, 'yellow', { ry: i }); continue; } k.cyl(x, 0.5, z, 0.09, 1, 0.09, 'yellow'); k.cyl(x, 0.04, z, 0.4, 0.08, 0.4, 'ink'); if (i < 4 && (r + i) % 3) k.box(x + n / 4, 0.85, z, n / 2, 0.1, 0.03, 'red'); } },
+  sawtooth(k, n) { for (let i = 0; i < n / 4; i++) { const z = -n / 2 + 2 + i * 4; k.box(0, 5.8, z, 9, 0.2, 4.2, ['muted', 'background', 0.5], { rx: 0.4 }); k.box(0, 5.7, z - 1.9, 8.4, 1.2, 0.06, ['yellow', 'background', 0.45], { glow: 0.8 }); } for (const s of [-1, 1]) { k.box(5.56 - (n < 14 ? 1 : 0), 1.7, s * n / 4, 0.08, 3.4, 3.2, ['blue', 'background', 0.6]); for (let j = 0; j < 4; j++) k.box(5.6 - (n < 14 ? 1 : 0), 0.6 + j * 0.8, s * n / 4, 0.08, 0.06, 3.2, 'ink'); } },
+  funnel(k) { k.cyl(0, 8, -2, 2.2, 4, 2.2, ['red', 'background', 0.3]); k.cyl(0, 9.4, -2, 2.26, 0.8, 2.26, 'ink'); k.cyl(0, 7.6, 3.5, 0.14, 4, 0.14, 'foreground'); k.ball(0, 9.7, 3.5, 0.3, 0.3, 0.3, 'green', { glow: 2.4 }); for (let z = -5; z <= 5; z += 2) k.box(-3.03, 4.8, z, 0.06, 0.8, 0.9, 'yellow', { glow: 1.4 }); for (const z of [-4, 2]) { k.ball(-3.6, 3.7, z + 12, 1, 0.8, 2.6, 'orange'); k.box(-3.6, 3.4, z + 12, 0.8, 0.5, 2, ['orange', 'background', 0.4]); } for (let z = -18; z < 28; z += 3) k.cyl(-6.53, 1.7, z, 0.6, 0.06, 0.6, z % 2 ? 'yellow' : ['yellow', 'background', 0.7], { rz: Math.PI / 2, glow: z % 2 ? 1.4 : 0.4 }); },
+  bollards(k) { for (let i = -1; i <= 1; i++) { k.cyl(i * 2, 0.35, 0, 0.5, 0.7, 0.5, 'ink'); k.cyl(i * 2, 0.75, 0, 0.7, 0.16, 0.7, 'yellow'); } for (let i = 0; i < 3; i++) k.cyl(3.4, 0.08 + i * 0.13, 0, 1.2 - i * 0.2, 0.13, 1.2 - i * 0.2, ['yellow', 'muted', 0.4]); },
+  vault(k, R) { for (let z = -40; z <= 40; z += 8) for (let i = 0; i < 12; i++) { const t = (i + 0.5) / 12 * Math.PI, r = Math.cos(t) * R, y = 8.6 + Math.sin(t) * 5; k.box(r, y, z, R * 0.27 * Math.hypot(Math.sin(t), Math.cos(t) * 0.19) + 0.1, 0.5, 0.9, ['foreground', 'background', 0.5], { rz: Math.atan2(Math.cos(t) * 5, -Math.sin(t) * R) }); } for (const x of [-11, 11]) for (let z = -36; z <= 36; z += 6) k.box(x, 12.3, z, 0.4, 0.14, 3, z % 12 ? ['yellow', 'background', 0.75] : 'yellow', { glow: z % 12 ? 0.3 : 1.6 }); },
+  cot(k, n) { k.box(0, 0.34, 0, 0.9, 0.08, 2.1, ['muted', 'foreground', 0.3]); for (const z of [-0.9, 0.9]) k.box(0, 0.16, z, 0.9, 0.32, 0.06, 'ink'); k.box(0, 0.42, 0.25, 0.94, 0.12, 1.5, [['red', 'blue', 'green', 'magenta'][n], 'background', 0.35]); k.box(0, 0.46, -0.8, 0.6, 0.14, 0.34, 'white'); k.box(0.8, 0.14, 0.6, 0.34, 0.28, 0.5, ['orange', 'background', 0.5]); if (n === 2) k.ball(0.75, 0.12, -0.5, 0.2, 0.26, 0.2, 'yellow'); },
+  tent(k, n) { const c = [['orange', 'blue', 'green'][n], 'background', 0.25]; for (const s of [-1, 1]) k.box(s * 0.82, 0.85, 0, 0.07, 2.2, 2.7, c, { rz: s * 0.76 }); k.box(0, 0.7, -1.25, 1.5, 1.2, 0.05, c); k.box(0, 0.06, 0, 3, 0.08, 2.5, 'ink'); k.ball(0, 0.75, 0.5, 0.24, 0.3, 0.24, 'yellow', { glow: 2.2 }); k.box(0.5, 0.2, 0.2, 0.7, 0.2, 1.6, ['red', 'background', 0.4]); },
+  clinic(k) { k.box(0, 0.5, 0, 1.1, 0.14, 2.4, 'white'); k.box(0, 0.25, 0, 0.9, 0.4, 2, 'muted'); k.box(1.2, 0.8, -1.2, 0.8, 1.6, 0.6, 'muted'); k.box(1.2, 1.3, -0.88, 0.6, 0.4, 0.04, 'green', { glow: 1.6 }); k.box(-1.9, 1.9, 1.5, 0.7, 0.22, 0.05, 'red', { glow: 1.6 }); k.box(-1.9, 1.9, 1.5, 0.22, 0.7, 0.06, 'red', { glow: 1.6 }); for (let i = 0; i < 3; i++) k.cyl(1.2 - i * 0.4, 0.06 + i * 0.01, 0.4 + i * 0.5, 0.06, 1.2, 0.06, 'yellow', { rx: Math.PI / 2, rz: i }); },
+  kettles(k) { for (let i = 0; i < 3; i++) { k.cyl(-1.3 + i * 1.2, 1.2, 0, 0.4, 0.36, 0.4, ['foreground', 'muted', 0.4]); k.box(-1.3 + i * 1.2, 1.48, 0, 0.3, 0.05, 0.06, 'ink'); k.box(-1.3 + i * 1.2, 1.03, 0, 0.46, 0.05, 0.46, 'blue', { glow: 1.2 }); } for (let i = 0; i < 8; i++) k.cyl(-1.7 + i * 0.46, 1.06, 0.42, 0.14, 0.14, 0.14, i % 2 ? 'white' : 'red'); },
+  drawings(k) { const cs = ['red', 'blue', 'green', 'yellow', 'magenta']; for (const s of [-1, 1]) for (let i = 0; i < 12; i++) { const x = s * (10.5 + (i % 6) * 2.6), y = 1.2 + (i > 5 ? 1 : 0) + Math.sin(i * 4) * 0.16; k.box(x, y, 0, 0.8, 0.6, 0.03, 'white', { rz: Math.sin(i * 7) * 0.12 }); k.box(x, y, 0.03, 0.34, 0.3, 0.02, cs[i % 5], { rz: i }); } },
+  radio(k) { k.box(0, 0.45, 0, 1.4, 0.9, 0.7, 'muted'); k.box(0, 1.2, 0, 1, 0.55, 0.5, 'ink'); for (let i = 0; i < 4; i++) k.box(-0.35 + i * 0.23, 1.28, 0.27, 0.12, 0.12, 0.04, i % 2 ? 'green' : 'orange', { glow: 1.8 }); k.cyl(0.4, 2.2, 0, 0.03, 1.6, 0.03, 'foreground'); },
+  snowcap(k) { k.box(0, 3.06, 0, 11.3, 0.2, 6.3, 'white'); for (const x of [-3.4, 0, 3.4]) k.box(x, 1.7, 3.03, 1.2, 0.9, 0.06, 'yellow', { glow: 1.3 }); for (let i = 0; i < 12; i++) k.cone(-5.2 + i * 0.95, 2.75, 3.1, 0.14, 0.5 + (i % 3) * 0.2, 0.14, ['cyan', 'white', 0.5], { rx: Math.PI }); },
+  chimney(k) { k.cyl(0, 3.9, 0, 0.5, 1.8, 0.5, 'ink'); for (let i = 0; i < 5; i++) k.ball(0.2 * i, 5 + i * 0.8, 0.1 * i, 0.5 + i * 0.22, 0.5 + i * 0.16, 0.5 + i * 0.22, ['foreground', 'background', 0.5 + i * 0.08]); },
+  radome(k) { k.ball(0, 5.2, 0, 7, 6.4, 7, 'white'); k.cyl(0, 3, 0, 6.6, 0.5, 6.6, 'muted'); k.ball(0, 8.6, 0, 0.3, 0.3, 0.3, 'red', { glow: 2.6 }); },
+  tailfin(k) { k.box(1.6, 3.2, 0, 1.8, 2.6, 0.25, ['orange', 'background', 0.2], { rz: -0.35 }); k.box(1.6, 2.1, 0, 1.4, 0.2, 5, 'foreground'); for (let x = -17; x < -6; x += 1.5) k.box(x, 2, 3.73, 0.6, 0.5, 0.06, 'ink'); k.cone(-19.4, 1.5, 2, 3, 2.2, 3, 'foreground', { rz: Math.PI / 2 }); k.box(-12, 2.6, 3.74, 8, 0.2, 0.05, 'orange'); k.cyl(-12, 1.5, 7.5, 1.2, 2, 1.2, 'muted', { rz: Math.PI / 2 }); for (let i = 0; i < 8; i++) k.box(-3 - i * 0.6, 0.1, 6 + Math.sin(i * 5) * 3, 0.8, 0.06, 0.5, i % 2 ? 'foreground' : 'ink', { ry: i, rz: 0.2 }); },
+  snowcat(k) { k.box(0.3, 1.5, 0, 3, 1.3, 2, 'orange'); k.box(1, 1.8, 0, 1.64, 0.6, 2.06, ['cyan', 'background', 0.6]); k.box(0.3, 2.22, 0, 2.8, 0.14, 1.9, 'white'); for (const s of [-1, 1]) { k.box(0, 0.45, s * 1, 4.4, 0.8, 0.6, 'ink'); for (let i = 0; i < 4; i++) k.cyl(-1.5 + i, 0.45, s * 1.31, 0.6, 0.06, 0.6, 'muted', { rx: Math.PI / 2 }); k.box(1.84, 1.2, s * 0.6, 0.06, 0.24, 0.3, 'yellow', { glow: 2 }); } k.box(2.4, 0.6, 0, 0.14, 0.8, 2.5, ['orange', 'background', 0.3], { rz: 0.2 }); },
+  icicle(k, h) { for (let i = 0; i < 5; i++) { const a = i * 1.26; k.cone(Math.cos(a) * 0.9, h * (0.2 + (i % 3) * 0.1), Math.sin(a) * 0.9, 0.8, h * (0.5 + (i % 3) * 0.2), 0.8, ['cyan', 'white', 0.45], { rz: -Math.cos(a) * 0.2, rx: Math.sin(a) * 0.2 }); } k.cone(0, h + 0.6, 0, 1.7, 1.4, 1.7, ['cyan', 'white', 0.55]); },
+  trailflag(k) { k.cyl(0, 0.7, 0, 0.05, 1.4, 0.05, 'ink'); k.box(0.22, 1.25, 0, 0.42, 0.26, 0.03, 'red', { ry: 0.3 }); },
+  mast(k) { for (let i = 0; i < 4; i++) { k.box(0, 4 + i * 1.5, 0, 2.6 - i * 0.5, 0.1, 0.1, 'muted', { ry: i * 0.8 }); k.box(0, 4 + i * 1.5, 0, 0.1, 0.1, 2.6 - i * 0.5, 'muted', { ry: i * 0.8 }); } k.cyl(0, 5, 0, 0.2, 10, 0.2, 'muted'); k.ball(0, 10.2, 0, 0.36, 0.36, 0.36, 'red', { glow: 3 }); for (let i = 0; i < 3; i++) { const a = i * 2.1; k.cyl(Math.cos(a) * 1.6, 4.2, Math.sin(a) * 1.6, 0.03, 9, 0.03, 'muted', { rz: Math.cos(a) * 0.36, rx: -Math.sin(a) * 0.36 }); } },
+  line(k, n) { for (let z = -n / 2; z < n / 2; z += 2) if (Math.abs(z + 1) > 5) k.box(0, 0.02, z + 1, 0.3, 0.03, 1.7, 'white', { ry: Math.sin(z) * 0.02 }); for (let i = 0; i < 26; i++) { const z = Math.sin(i * 7.7) * 28; k.ball(-3 - (i * 5.3 % 26), 0.06, z, 0.4, 0.2, 0.4, ['green', 'background', 0.3]); k.box(3 + (i * 4.7 % 26), 0.02, z, 0.08, 0.02, 2 + i % 4, 'cyan', { glow: 0.9, ry: i % 2 ? 0 : 1.57 }); } },
+  scales(k) { k.cyl(0, 5.2, 0, 0.2, 3.4, 0.2, 'yellow'); k.box(0, 6.6, 0, 5, 0.18, 0.18, 'yellow', { rz: 0.16 }); for (const s of [-1, 1]) { const y = 6.6 + s * 0.4; for (const d of [-0.4, 0.4]) k.cyl(s * 2.4 + d * 0.6, y - 0.8, 0, 0.03, 1.6, 0.03, 'yellow', { rz: -d * 0.5 }); k.cyl(s * 2.4, y - 1.6, 0, 1.5, 0.12, 1.5, 'yellow'); if (s < 0) for (let i = 0; i < 5; i++) k.ball(s * 2.4 + Math.cos(i * 1.3) * 0.36, y - 1.35, Math.sin(i * 1.3) * 0.36, 0.36, 0.36, 0.36, i % 2 ? 'red' : 'green'); else { k.box(s * 2.4, y - 1.35, 0, 0.6, 0.4, 0.5, ['foreground', 'muted', 0.2]); k.box(s * 2.4, y - 1.3, 0.27, 0.4, 0.1, 0.03, 'cyan', { glow: 2 }); } } },
+  bar(k) { for (let i = 0; i < 16; i++) k.cyl(-5.5 + i * 0.73, 4.7, -0.2, 0.14, 0.36 + (i % 3) * 0.1, 0.14, i < 8 ? ['green', 'orange', 'yellow'][i % 3] : ['cyan', 'magenta', 'blue'][i % 3], { glow: 0.9 }); k.box(0, 6.4, 0, 5.4, 0.9, 0.12, 'ink'); for (let i = 0; i < 7; i++) k.box(-2.1 + i * 0.7, 6.4, 0.09, 0.4, 0.5 - (i % 2) * 0.2, 0.04, i < 4 ? 'orange' : 'cyan', { glow: 2.2 }); for (const s of [-1, 1]) k.cyl(s * 2.6, 5.2, 0, 0.1, 3.2, 0.1, 'ink'); for (let i = 0; i < 6; i++) { k.cyl(-5 + i * 2, 3.75, 1.4, 0.4, 0.1, 0.4, 'red'); k.cyl(-5 + i * 2, 3.55, 1.4, 0.08, 0.4, 0.08, 'ink'); } },
+  produce(k) { for (let i = 0; i < 4; i++) { k.box(-1.5 + i, 1.2, 0, 0.85, 0.16, 0.9, ['orange', 'muted', 0.5]); for (let j = 0; j < 6; j++) k.ball(-1.75 + i + (j % 3) * 0.25, 1.35, j < 3 ? -0.2 : 0.2, 0.26, 0.26, 0.26, ['red', 'green', 'yellow', 'orange'][i]); } for (let i = 0; i < 5; i++) k.ball(-1.8 + i * 0.9, 2.5, 0.9, 0.22, 0.4, 0.22, i % 2 ? 'magenta' : 'green'); },
+  parts(k) { for (let i = 0; i < 4; i++) { const x = -1.5 + i; k.box(x, 1.14, 0, 0.8, 0.06, 0.9, 'ink'); if (i % 2) { k.box(x, 1.28, 0, 0.2, 0.2, 0.7, ['foreground', 'muted', 0.2]); k.box(x, 1.3, 0.2, 0.22, 0.06, 0.2, 'cyan', { glow: 1.8 }); } else { k.ball(x, 1.36, 0, 0.36, 0.4, 0.36, ['foreground', 'muted', 0.2]); k.box(x, 1.38, 0.17, 0.26, 0.07, 0.05, 'magenta', { glow: 2 }); } } k.box(0, 2.6, 1.2, 3.4, 0.36, 0.06, 'magenta', { glow: 1.3 }); k.box(0, 2.6, 1.24, 3, 0.1, 0.04, 'ink'); },
+  table(k) { k.cyl(0, 0.5, 0, 1.2, 0.07, 1.2, ['orange', 'muted', 0.5], { rx: 1.35 }); k.cyl(0, 0.5, 0.35, 0.1, 0.7, 0.1, 'ink', { rx: 1.35 }); k.box(1, 0.2, 0.4, 0.42, 0.06, 0.42, ['orange', 'muted', 0.5], { rz: 1.4 }); k.box(1.2, 0.22, 0.4, 0.5, 0.05, 0.05, 'ink'); for (let i = 0; i < 4; i++) k.cyl(-0.6 + i * 0.3, 0.06, -0.8 + (i % 2) * 0.3, 0.1, 0.22, 0.1, i % 2 ? 'cyan' : 'green', { rz: 1.57, ry: i }); },
+  scorch(k) { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; k.box(Math.cos(a) * 0.9, 0.03 + i * 0.001, Math.sin(a) * 0.9, 2 + (i % 3) * 0.7, 0.015, 0.5, 'ink', { ry: -a }); } for (let i = 0; i < 6; i++) k.ball(Math.cos(i * 2) * 0.8, 0.05, Math.sin(i * 2) * 0.8, 0.14, 0.08, 0.14, 'orange', { glow: 1.8 }); },
+  globe(k) { k.ball(0, 3, 0, 1.5, 1.5, 1.5, ['blue', 'background', 0.3]); for (let i = 0; i < 7; i++) k.ball(Math.cos(i * 2.4) * 0.6, 3 + Math.sin(i * 1.7) * 0.5, Math.sin(i * 2.4) * 0.6, 0.5, 0.4, 0.5, ['green', 'yellow', 0.2]); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; k.box(Math.cos(a) * 0.95, 3 + Math.sin(a) * 0.95, 0, 0.5, 0.08, 0.14, 'yellow', { rz: a + 1.57 }); } },
+  fort(k) { for (let i = 0; i < 4; i++) k.box(-1.5 + i, 1.28 - Math.abs(i - 1.5) * 0.06, 0, 1.04, 0.06, 3, [['blue', 'red', 'yellow', 'green'][i], 'background', 0.3]); for (const s of [-1, 1]) k.box(s * 1.98, 0.65, 0, 0.06, 1.3, 2.9, [s > 0 ? 'magenta' : 'cyan', 'background', 0.35]); k.box(0, 0.65, -1.45, 3.9, 1.3, 0.06, ['blue', 'background', 0.5]); k.box(0, 0.1, 0, 3.2, 0.2, 2.4, ['foreground', 'background', 0.3]); k.box(-0.9, 0.26, -0.8, 0.8, 0.18, 0.5, 'white'); k.ball(0.9, 0.4, 0.6, 0.24, 0.32, 0.24, 'yellow', { glow: 2.4 }); for (let i = 0; i < 9; i++) k.ball(-1.8 + i * 0.45, 1.2 - Math.abs(Math.sin(i * 1.57)) * 0.14, 1.52, 0.1, 0.1, 0.1, ['yellow', 'orange', 'cyan'][i % 3], { glow: 2.4 }); },
+  desk(k) { k.box(0, 0.95, 0, 2.4, 0.1, 1.4, ['orange', 'muted', 0.5]); for (const s of [-1, 1]) k.box(s, 0.45, 0, 0.14, 0.9, 1.2, ['orange', 'background', 0.5]); k.box(0.2, 1.02, 0.1, 0.7, 0.03, 0.5, 'white', { ry: 0.2 }); k.box(-0.7, 1.08, -0.2, 0.4, 0.16, 0.5, ['red', 'background', 0.3]); k.cyl(0.9, 1.2, -0.3, 0.06, 0.4, 0.06, 'yellow'); k.cone(0.9, 1.45, -0.3, 0.4, 0.26, 0.4, ['green', 'background', 0.2]); k.ball(0.9, 1.34, -0.3, 0.16, 0.12, 0.16, 'yellow', { glow: 2.4 }); },
+  paintedStars(k, n) { for (let i = 0; i < 34; i++) { const a = i * 2.4 + n, r = 0.7 + i * 0.17, s = 0.1 + (i % 4) * 0.06; for (const q of [0, 0.785]) k.box(Math.cos(a) * r, 0.02 + (i % 5) * 0.002, Math.sin(a) * r * 0.5, s * 2, 0.02, s * 0.6, ['yellow', 'cyan', 'foreground', 'magenta'][i % 4], { glow: 0.8, ry: q * 2 + i }); } },
+  toys(k) { k.box(0, 0.16, 0, 0.5, 0.2, 0.26, 'red'); k.box(-0.08, 0.32, 0, 0.24, 0.16, 0.24, 'yellow'); for (const x of [-0.16, 0.16]) for (const z of [-0.14, 0.14]) k.cyl(x, 0.07, z, 0.14, 0.05, 0.14, 'ink', { rx: 1.57 }); for (let i = 0; i < 6; i++) k.box(0.8 + (i % 3) * 0.22 - (i > 2 ? 0 : 0), 0.1 + (i > 2 ? 0.2 : 0) + (i > 4 ? 0.2 : 0), 0.3, 0.2, 0.2, 0.2, ['blue', 'green', 'yellow', 'red', 'cyan', 'magenta'][i], { ry: i * 0.2 }); k.cone(-0.8, 0.45, 0.3, 0.3, 0.9, 0.3, 'white'); k.cone(-0.8, 0.14, 0.3, 0.5, 0.28, 0.5, 'red'); },
+  books(k) { for (let s = 0; s < 3; s++) for (let i = 0; i < 5 - s; i++) k.box(s * 0.7 - 0.6, 0.05 + i * 0.1, Math.sin(s * 4) * 0.4, 0.5, 0.09, 0.36, [['red', 'blue', 'green', 'orange', 'magenta'][(i + s) % 5], 'background', 0.35], { ry: Math.sin(i * 5 + s) * 0.4 }); },
+  studio(k) { k.box(-1.4, 1.1, 3.04, 1.2, 2.2, 0.08, 'ink'); k.box(-1.4, 2.6, 3.08, 1.7, 0.5, 0.1, 'ink'); k.box(-1.4, 2.6, 3.15, 1.4, 0.3, 0.04, 'red', { glow: 2.8 }); k.box(1.4, 1.7, 3.04, 2.2, 1, 0.06, 'yellow', { glow: 1 }); for (let i = 0; i < 3; i++) k.box(0.7 + i * 0.7, 1.7, 3.08, 0.08, 1, 0.04, 'ink'); k.cyl(0, 4.6, 0, 0.16, 3.2, 0.16, 'muted'); k.ball(0.5, 5.4, 0.5, 2, 2, 0.5, 'foreground', { ry: 0.7, rx: -0.4 }); for (let i = 0; i < 3; i++) for (let j = 0; j < 8; j++) { const a = j / 8 * 6.283, r = 0.7 + i * 0.7; k.box(1.2 + i * 0.7 + Math.cos(a) * r * 0.7, 6 + i * 0.5 + Math.sin(a) * r, 1.2 + i * 0.7 - Math.cos(a) * r * 0.7, 0.1, 0.3, 0.1, 'orange', { glow: 1.6 - i * 0.4, rz: a }); } },
+  stairhead(k) { k.box(0, 1.1, -3.04, 1.3, 2.2, 0.08, ['red', 'background', 0.4]); k.box(0, 2.6, -3.08, 1, 0.2, 0.08, 'green', { glow: 1.8 }); k.cyl(1.6, 3.8, 0, 0.9, 1.2, 0.9, 'muted'); k.cone(1.6, 4.6, 0, 1.3, 0.5, 1.3, 'muted'); for (let i = 0; i < 5; i++) k.box(-1.4, 3.3 + i * 0.01, -2 + i, 2, 0.1, 0.5, i % 2 ? 'ink' : ['blue', 'background', 0.4], { rx: 0.3 }); },
+  tank(k) { k.cyl(0, 5.3, 0, 3.9, 1.8, 3.9, ['orange', 'background', 0.45]); k.cone(0, 6.8, 0, 4.2, 1.2, 4.2, 'ink'); for (const y of [4.6, 5.3, 6]) k.cyl(0, y, 0, 3.98, 0.08, 3.98, 'ink'); },
+  billboard(k) { for (const z of [-3, 3]) k.box(0, 2.6, z, 0.4, 5.2, 0.4, 'ink'); k.box(0, 3, 0, 0.5, 6, 8, 'ink'); for (const s of [-1, 1]) { k.box(s * 0.28, 3.6, 0, 0.05, 4, 7.5, ['cyan', 'background', 0.55], { glow: 0.7 }); k.ball(s * 0.32, 4, -1.8, 0.1, 2.4, 2.4, 'cyan', { glow: 1.2 }); k.box(s * 0.36, 4, -1.8, 0.1, 0.5, 1.6, 'ink'); for (let i = 0; i < 4; i++) k.box(s * 0.33, 5 - i * 0.7, 1.7, 0.05, 0.3, 2.8 - (i % 2) * 0.9, 'white', { glow: 0.9 }); } },
+  fan(k) { k.cyl(0, 1.45, 0, 2.1, 0.14, 2.1, 'ink'); for (let i = 0; i < 4; i++) k.box(0, 1.54, 0, 1.9, 0.04, 0.3, 'muted', { ry: i * 0.785 }); for (let i = 0; i < 6; i++) k.box(0, 0.3 + i * 0.16, 1.32, 3.4, 0.07, 0.04, 'ink'); },
+  aerial(k) { k.cyl(0, 1.6, 0, 0.07, 3.2, 0.07, 'muted'); for (let i = 0; i < 5; i++) k.box(0, 3 - i * 0.14, -0.6 + i * 0.3, 1.5 - i * 0.2, 0.05, 0.05, 'muted'); k.box(0, 2.75, 0, 0.05, 0.05, 1.5, 'muted'); },
+  wires(k) { for (const [x, y] of [[-9, 6], [-4, 7.4], [5, 7], [9, 5.6], [15, 5]]) for (let i = 0; i < 16; i++) { const t = (i + 0.5) / 16 * 2 - 1; k.box(x, y - (1 - t * t) * 1.6, t * 20, 0.04, 0.04, 2.55, 'ink', { rx: -t * 0.16 }); if (i % 4 === 1 && x === 5) k.box(x, y - (1 - t * t) * 1.6 - 0.2, t * 20, 0.05, 0.3, 0.4, 'orange', { glow: 1 }); } },
+};
+function buildProps(map) {
+  const lists = {}, M = new THREE.Matrix4(), base = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), cache = {};
+  const ink = mix(PALETTE.background, '#000000', DARK ? 0.45 : 0.75), pale = DARK ? C(PALETTE.foreground) : C(PALETTE.background);
+  const one = n => n === 'ink' ? ink : n === 'white' ? pale : n === 'background' && !DARK ? C('#4a4a52') : n === 'foreground' ? pale : C(PALETTE[n] ?? n);   // in light themes "darker" still means darker
+  const tint = c => cache[c] ??= Array.isArray(c) ? one(c[0]).clone().lerp(one(c[1]), c[2]) : one(c).clone();
+  const add = shape => (x, y, z, sx, sy, sz, c, o = {}) => {
+    M.compose(P.set(x, y, z), Q.setFromEuler(E.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0)), S.set(sx, sy, sz)).premultiply(base);
+    (lists[shape + (o.glow ? '*' : '')] ??= []).push([M.clone(), o.glow ? tint(c).clone().multiplyScalar(DARK ? 0.6 + o.glow * 0.55 : 0.95) : tint(c)]);
+  };
+  const k = { box: add('box'), cyl: add('cyl'), cone: add('cone'), ball: add('ball') };
+  for (const [kind, x, z, turn, n] of map.props) {
+    const along = kind === 'implants' && turn;
+    k.turned = !!along;
+    base.compose(P.set(x, 0, z), Q.setFromEuler(E.set(0, along ? 0 : turn, 0)), S.set(1, 1, 1));
+    PROPS[kind]?.(k, n);
+  }
+  const geo = { box: unitBox, cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 10), cone: new THREE.ConeGeometry(0.5, 1, 6), ball: new THREE.IcosahedronGeometry(0.5, 1) };
+  for (const [key, arr] of Object.entries(lists)) {
+    const glow = key.endsWith('*'), im = new THREE.InstancedMesh(geo[key.replace('*', '')], glow ? MAT.propGlow : MAT.prop, arr.length);
+    arr.forEach(([m, c], i) => { im.setMatrixAt(i, m); im.setColorAt(i, c); });
+    im.castShadow = !glow; im.receiveShadow = !glow; im.frustumCulled = false;
+    mapGroup.add(im);
+  }
+}
 function decor(kind, x, z, map) {
   const g = mapGroup;
+  if (kind === 'searchlights') { for (const [sx, sz, sp] of [[-46, -62, 0.22], [52, -50, -0.17], [40, 70, 0.2]]) { const rig = new THREE.Group(); rig.position.set(sx, 0, sz); const cone = new THREE.Mesh(new THREE.CylinderGeometry(5, 0.5, 90, 10, 1, true).translate(0, 45, 0), new THREE.MeshBasicMaterial({ color: PALETTE.red, transparent: true, opacity: DARK ? 0.1 : 0.14, depthWrite: false, side: THREE.DoubleSide, fog: false })); cone.rotation.z = 0.45; rig.add(cone); rig.userData.spin = sp; g.add(rig); lightsFx.push(rig); } return; }
+  if (kind === 'alarm') { const rig = new THREE.Group(); rig.position.set(x, 7.6, z); const l = new THREE.SpotLight(PALETTE.red, DARK ? 260 : 60, 46, 0.6, 0.6, 1.2); l.target.position.set(10, -5, 0); rig.add(l, l.target); rig.userData.spin = 2.2; g.add(rig); lightsFx.push(rig); return; }
+  if (kind === 'strips') { const m = new THREE.MeshBasicMaterial({ color: mix(PALETTE.cyan, '#ffffff', 0.4).multiplyScalar(0.85) }); for (const sx of [-18, -6, 6, 18]) { const s = new THREE.Mesh(unitBox, m); s.scale.set(0.5, 0.1, 84); s.position.set(sx, 11.2, 0); g.add(s); } const roof = new THREE.Mesh(boxGeo(60, 0.4, 92), MAT.clean); roof.position.y = 11.6; g.add(roof); for (const z of [20, -30]) { const l = new THREE.PointLight(mix(PALETTE.cyan, '#ffffff', 0.7), DARK ? 26 : 10, 60, 1.1); l.position.set(0, 9, z); g.add(l); } return; }
+  if (kind === 'ships') { const hull = new THREE.MeshStandardMaterial({ color: mix(PALETTE.muted, PALETTE.background, 0.6), flatShading: true }), lit = new THREE.MeshBasicMaterial({ color: PALETTE.yellow }); for (const [sx, sz, r, s] of [[-58, -70, 0.4, 1.3], [12, -95, -0.2, 1.6], [70, -20, 1.4, 1.2], [62, 40, 1.8, 1], [-62, 20, 1.2, 1.1], [-30, 85, 0.2, 1.4]]) { const q = new THREE.Group(); for (const [w, h, d, px, py, m] of [[26, 4, 6, 0, 1.4, hull], [8, 4, 5, -6, 5, hull], [2, 4, 2, -6, 8.6, hull], [24, 0.35, 6.1, 0, 2.2, lit], [7, 0.6, 5.1, -6, 5.6, lit]]) { const p = new THREE.Mesh(boxGeo(w, h, d), m); p.position.set(px, py, 0); q.add(p); } q.position.set(sx, -0.6, sz); q.rotation.set(0, r, 0.04); q.scale.setScalar(s); g.add(q); } return; }
+  if (kind === 'fournotes') { for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 120, 8, 1, true), new THREE.MeshBasicMaterial({ color: [PALETTE.cyan, PALETTE.magenta, PALETTE.green, PALETTE.yellow][i], transparent: true, opacity: 0, depthWrite: false, fog: false, side: THREE.DoubleSide })); m.position.set(Math.cos(i * 1.57) * 1.6, 68, Math.sin(i * 1.57) * 1.6); m.userData.note = i; g.add(m); lightsFx.push(m); } return; }
   if (kind === 'spire') spire(g, x, z);
   else if (kind === 'fire') { emitters.push({ x, y: 0.4, z, kind: 'fire', rate: 40 }); const l = new THREE.PointLight(PALETTE.orange, DARK ? 40 : 15, 14, 1.6); l.position.set(x, 1.5, z); g.add(l); lightsFx.push(l); l.userData.flicker = true; }
   else if (kind === 'sparks') emitters.push({ x, y: 4, z, kind: 'sparks', rate: 18 });
@@ -6311,7 +6501,7 @@ function renderArchive(el) {
   let body = '';
   if (tab === 'world') body = LORE.world.map(([t, b]) => `<div class="box log"><h3>${t}</h3><p>${esc(b)}</p></div>`).join('');
   if (tab === 'people') body = LORE.people.map(([t, b, c]) => `<div class="box log" style="border-left-color:${PALETTE[c]}"><h3 style="color:${PALETTE[c]}">${t}</h3><p>${esc(b)}</p></div>`).join('');
-  if (tab === 'maps') body = Object.values(MAPS).map(m => `<div class="box log"><h3>${m.name} <span class="dim">· ${m.modes.map(x => x === 'ffa' ? 'ARENA' : x.toUpperCase()).join(', ')}</span></h3><p>${esc(m.blurb)}</p><p class="dim">${m.logs.filter(l => profile.logs.includes(l[0])).length}/${m.logs.length} logs recovered here</p></div>`).join('');
+  if (tab === 'maps') body = Object.values(MAPS).sort((a, b) => a.year - b.year).map(m => `<div class="box log"><div style="color:${PALETTE.orange};font-size:11px;letter-spacing:0.14em">${esc(m.era)}</div><h3>${m.name} <span class="dim">· ${m.modes.map(x => x === 'ffa' ? 'ARENA' : x.toUpperCase()).join(', ')}</span></h3><p>${esc(m.blurb)}</p><p class="dim">${m.logs.filter(l => profile.logs.includes(l[0])).length}/${m.logs.length} logs recovered here</p></div>`).join('');
   if (tab === 'logs') body = `<p class="dim" style="font-size:12px;margin-top:0">Messages between the people who ended the world, hidden as glowing shards on every map. Walk into one to recover it, in any mode.</p>` + LOG_IDS.map(id => {
     const [map, from, title, text] = LORE.logs[id], got = profile.logs.includes(id);
     return `<div class="box log ${got ? '' : 'locked'}"><h3>${got ? esc(title) : 'SIGNAL LOST'}</h3><div class="dim" style="font-size:11px">${got ? esc(from) : `somewhere in ${MAPS[map].name}`}</div>${got ? `<p>${esc(text)}</p>` : ''}</div>`;
@@ -6583,6 +6773,7 @@ function draw(dt) {
   stepParticles(dt);
   for (const o of lightsFx) {
     if (o.userData.flicker) o.intensity = (DARK ? 40 : 15) * (0.75 + Math.random() * 0.5);
+    if (o.userData.note != null) { const u = (t * 1.1) % 6 - o.userData.note; o.material.opacity = u > 0 && u < 1.4 ? (1 - u / 1.4) * 0.55 : 0; }   // four notes, from straight up
     if (o.userData.spin) o.rotation.y += dt * o.userData.spin;
     if (o.userData.swing) o.rotation.z = 0.5 + Math.sin(t * o.userData.swing) * 0.5;
   }
@@ -6689,7 +6880,7 @@ function showLoading() {
     vs = `<div class="ld-vs">${side(me, profile.name)}<span class="x">VS</span>${side(them, 'OPPONENT')}</div>`;
   }
   $('ldwrap').innerHTML = `<div class="ld-sub">${mode}${cfg.online ? ' · ONLINE' : ' · PRACTICE'}</div><div class="ld-title">${esc(map?.name ?? '')}</div><div class="ld-sub">${sub}</div>
-    ${vs}<div class="ld-blurb">${esc(map?.blurb ?? '')}</div><div class="ld-bar"><i id="ldbar"></i></div><div class="ld-tip">TIP · ${esc(tip())}</div>`;
+    ${vs}<div class="ld-sub" style="color:${PALETTE.orange}">${esc(map?.era ?? '')}</div><div class="ld-blurb">${esc(map?.blurb ?? '')}</div><div class="ld-bar"><i id="ldbar"></i></div><div class="ld-tip">TIP · ${esc(tip())}</div>`;
   $('ldembers').innerHTML = Array.from({ length: 26 }, () => `<i style="left:${Math.random() * 100}%;animation-duration:${3 + Math.random() * 4}s;animation-delay:${-Math.random() * 6}s;background:${[PALETTE.orange, PALETTE.red, PALETTE.yellow][Math.floor(Math.random() * 3)]}"></i>`).join('');
   const el = $('loading');
   el.classList.remove('gone'); el.classList.add('on');

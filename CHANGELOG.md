@@ -6,6 +6,14 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.9.0 · Thirteen moments (2026-12-06)
+
+- Every map is rebuilt from the ground up as a moment in the story, with a new layout, new scenery and the sky that was over it. The date shows on the loading screen, and the Archive lists the maps in order.
+- 2040: the Kiln, on the night the blade was quenched. 2050: the Undercroft on switch-on day, clean and bright. 2073: the Starwell, with Vael's blanket fort under the telescope.
+- 2080, around the nine days of the Burning: Foundry Nine goes dark, Cinder Plaza on day one, Antenna Row on the first night, the Glass Sea still glowing, four hundred people in Last Stop, the empty ferries of Drowned Harbor, the last stand at Vael's Crossing, and four notes over Frostline Relay the day after.
+- 2094: the first harvest in the Verdant Arcology. 2100: the Chrome Market on its one bad afternoon.
+- New things to fight around: Warden hulks, press arches, buses, a crashed plane, a ferry, a footbridge between two trains, and extra routes on the duel maps.
+
 ### v0.8.5 · New arrangements (2026-12-06)
 
 - Every music track is rearranged: bass, plucks, chords and drums now change from bar to bar, and the theme returns with a second melody every other time round.
@@ -211,7 +219,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 16:33 | 0.8.5 | this update | v0.8.5: New arrangements | FRAMEWORK.md, index.html |
+| 2026-12-06 19:29 | 0.9.0 | this update | v0.9.0: Thirteen moments | FRAMEWORK.md, index.html |
+| 2026-12-06 16:33 | 0.8.5 | `190d59e` | v0.8.5: New arrangements | FRAMEWORK.md, index.html |
 | 2026-12-06 16:24 | 0.8.4 | `d00a583` | v0.8.4: Longer songs | FRAMEWORK.md, index.html |
 | 2026-12-06 16:19 | 0.8.3 | `f2a2580` | v0.8.3: Overgrown | FRAMEWORK.md, index.html |
 | 2026-12-06 16:14 | 0.8.2 | `024b96e` | v0.8.2: Slung diagonal | index.html |

@@ -143,7 +143,8 @@ sees the new build within 2 minutes.
 - **PIXELS** (`applyPixels`) lowers the render resolution only; the HUD stays sharp.
 - **New clothes** go in `ITEMS`, with their shapes in `dressMore`. `back: true` on a cape means it has its own shape instead of cloth.
 - `index.html#practice=ffa&map=FROST` opens a practice match on one map.
-- **Greenery**: `GROWTH` sets how much grows under each sky. `detailMap`, `skyline` and `overgrowRoof` hang instanced `MAT.ivy` sheets (cut out, swaying by `WIND`) and `MAT.bush`. The home screen's vines are drawn in `drawPanorama`.
+- **Maps are moments**: every entry in `MAPS` has a `year` and `era` (shown while loading; the Archive sorts by year), plus `city` (`burning`, `lit`, `dead`, `none`), `grow`, `litter`, `neon` and `ground`. In `build`, `prop(...)` places scenery without collision and `solid(...)` places it with collision. Models live in `PROPS`; `buildProps(map)` draws them instanced.
+- **Greenery**: each map's `grow` sets how much grows there, by its year. `detailMap`, `skyline` and `overgrowRoof` hang instanced `MAT.ivy` sheets (cut out, swaying by `WIND`) and `MAT.bush`. The home screen's vines are drawn in `drawPanorama`.
 
 - **Music**: `TRACKS` holds each opening theme; `SONGS` adds the sections that follow it (one chord per bar, melody in `line`).
 - `VARY` gives each section lists of patterns that change every bar, and `turn`, the melody the theme returns with on alternate passes. `musicBus` is the stereo, ducking and echo for each playing track.
