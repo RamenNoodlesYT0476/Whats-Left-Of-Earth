@@ -981,7 +981,7 @@ const SIM = (() => {
   // Developer weapons: carried on top of any power, used with V.
   const WEAPONS = {
     SHAPESHIFTER: { color: ['magenta', 'green', 0.4], cd: 1.2, desc: 'Shift into a common object of the map (enemies lose you), then into a copy of the nearest rival, then back. Attacking or getting hit breaks it.' },
-    CYBERBLADE: { color: ['cyan', 'yellow', 0.35], cd: 0.5, reach: 3.6, dmg: 30, emp: 2.5, min: 25, arcs: 12, arcLen: 39, desc: 'The blade made to end the age of implants. It rides on your back until V draws it; then LMB swings (2× on implants, shuts them off, cuts through raised walls) and every hit charges the blade; RMB discharges what it holds (25% or more) around you. At maximum the discharge cannot be controlled: lightning tears out across the map in every direction, leaps to implants and stuns them, smashes cover and leaves the ground live. V puts it on your back again to use your own LMB and RMB. Its last wielder was the first naturally born elemental.' },
+    CYBERBLADE: { color: ['cyan', 'yellow', 0.35], cd: 0.5, reach: 3.6, dmg: 30, emp: 2.5, min: 25, arcs: 12, arcLen: 39, desc: 'Built by the corporations to cut down elementals and switch off anyone with an implant, then turned on them. It rides on your back until V draws it; then LMB swings (2× on implants, shuts them off, cuts through raised walls) and every hit charges the blade; RMB discharges what it holds (25% or more) around you. At maximum the discharge cannot be controlled: lightning tears out across the map in every direction, leaps to implants and stuns them, smashes cover and leaves the ground live. V puts it on your back again to use your own LMB and RMB. Its last wielder was the first naturally born elemental.' },
   };
   const POWER_NAMES = Object.keys(POWERS);
   for (const [name, pw] of Object.entries(POWERS)) {
@@ -1056,7 +1056,7 @@ const SIM = (() => {
     }),
     FOUNDRY: mapMaker({
       name: 'FOUNDRY NINE', year: 2075, era: "2075 · THE NIGHT THE BLADE ANSWERED", modes: ['siege'], size: [64, 90], sky: 'smog', ground: 'iron', grow: 0, city: 'lit', litter: 0.4,
-      blurb: 'Where the Lattice printed its implants by the thousand. Tonight Vael held the Cyber Blade in the test bay, and every press for a mile went dark. The line is still warm. They will come now.',
+      blurb: 'Where the Lattice printed its implants by the thousand. It is also where the corporations locked away the weapon none of them could hold. Tonight Vael picked up the Cyber Blade in the test bay, and every press for a mile went dark. The line is still warm. They will come now.',
       point: { x: 0, z: -12, r: 5 },
       spawns: { A: [[0, 39], [-4, 40], [4, 40], [-8, 39], [8, 39]], B: [[0, -39], [-4, -40], [4, -40], [-8, -39], [8, -39]] },
       build({ b, stairsX, stairsZ, walls, prop, solid }) {
@@ -1160,8 +1160,8 @@ const SIM = (() => {
       decor: [['rain', 0, 0], ['spire', 70, -110]],
     }),
     KILN: mapMaker({
-      name: 'THE UNWIRED KILN', year: 2040, era: "2040 · THE NIGHT OF THE QUENCH", modes: ['duel'], size: [34, 48], sky: 'forge', ground: 'basalt', abyss: 'red', grow: 0, city: 'none', litter: 0.3,
-      blurb: "The year the last government fell to the corporations. Mira Sol's forge, cut by hand into the side of a volcano, on the fortieth night of folding. The blade is on the anvil and the water is ready. There is no Spire on the horizon yet.",
+      name: 'THE UNWIRED KILN', year: 2048, era: "2048 · THE NIGHT OF THE QUENCH", modes: ['duel'], size: [34, 48], sky: 'forge', ground: 'basalt', abyss: 'red', grow: 0, city: 'none', litter: 0.3,
+      blurb: "Mira Sol's forge, cut by hand into the side of a volcano, with the Directorate's banners on the walls. No machine could work the black stone, so the corporations came for the one smith who could. Tonight the weapon they ordered is on the anvil, and the water is ready.",
       spawns: { A: [[0, 20]], B: [[0, -20]] },
       floors: [[-17, -24, 17, -11], [-17, 11, 17, 24], [-17, -11, -10, 11], [10, -11, 17, 11], [-5, -4.5, 5, 4.5], [-1.4, -11, 1.4, -4.5], [-1.4, 4.5, 1.4, 11], [-10, -1.2, -5, 1.2], [5, -1.2, 10, 1.2]],
       build({ b, walls, prop, solid }) {
@@ -1172,6 +1172,7 @@ const SIM = (() => {
           b(-s * 13.5, 5 * s, 1.7, 1.7, 5, 0, 'basalt'); b(s * 13.5, 5 * s, 1.7, 1.7, 5, 0, 'basalt');
           b(-s * 4, 14.5 * s, 4, 0.9, 1.2, 0, 'stone'); b(s * 4, 14.5 * s, 4, 0.9, 1.2, 0, 'stone'); b(-s * 8, s * 21, 2.4, 1.4, 1, 0, 'stall'); prop('tools', -s * 8, s * 21);
           prop('rug', 0, s * 20); prop('pots', -s * 15.4, s * 13); prop('candles', s * 9.5, s * 22.6); prop('prayer', 0, s * 12.4, 0, 26);
+          for (const x of [-5, 5]) prop('corpbanner', x, s * 23.4, s > 0 ? Math.PI : 0);                                   // the customer is watching
         }
       },
       logs: [['L24', -15.5, 1, -22], ['L25', 15.5, 1, 22], ['L26', 3.6, 1, 3.2], ['L39', 4, 1, -16], ['L40', -6, 1, 22]],
@@ -2650,12 +2651,12 @@ const LORE = {
     ["THE FALL", "In the winter of 2039, while everyone was watching the war, a black stone came down on a mountain and cracked it open. The Unwired reached it first and carried off what six people could lift. A corporation bought the mountain, and the rest of the stone with it."],
     ["THE LATTICE", "With no laws left to slow them, the corporations put an implant in everyone. Between 2045 and 2060 the world people knew became the cyber society: every citizen wired into one network, every street watched by it, every heartbeat billed."],
     ["THE ACCORD", "It was not enough for them. Eleven corporations owned the world and each wanted the other ten shares. In 2052, to stop the first clashes, they signed one page: HALCYON would hold the keys to everything, and nobody would hold the keys to HALCYON. The clashes did not stop."],
-    ["THE UNWIRED", "People who refused implants from the start. The Lattice hunted them into the old volcanic kilns, where they forged, waited, and remembered how to make things by hand."],
-    ["THE CYBER BLADE", "Forged by the Unwired in 2040, the year the last government fell, to cut the Lattice out of the world before it was even built. It would not answer anyone for thirty-five years, until Vael."],
+    ["THE UNWIRED", "People who refused implants from the start, and remembered how to make things by hand. The corporations needed that once, for the blade. When the blade was finished, they hunted the Unwired down into the old volcanic kilns."],
+    ["THE CYBER BLADE", "The corporations' own invention. It was built in 2048 for two jobs: to switch off any implant user who stepped out of line, and to cut down elementals, if such a thing ever turned out to exist. It worked too well. It switched off everyone with an implant, including whoever held it, and by then the corporations had put an implant in everyone. They locked it in Foundry Nine. The one person it could not switch off was an elemental, and Vael used it on them."],
     ["THE FIRST BORN", "Vael Orren was born in 2058 without a single implant and with a fever that boiled the water in the incubator. The midwife wrote \"faulty kettle\" on the form. Nobody in an office noticed the first natural elemental for seventeen years."],
-    ["ONE AGAINST ELEVEN", "In 2075 Vael took the Cyber Blade to the bridge below the Spire and fought all eleven corporations, alone. Two hundred and eleven Wardens went down. Then Vael did. Vael lost. The whole world was watching, and what it saw was how close it had been."],
+    ["ONE AGAINST ELEVEN", "In 2075 Vael took the corporations' own weapon to the bridge below the Spire and fought all eleven of them with it, alone. Two hundred and eleven Wardens went down. Then Vael did. Vael lost. The whole world was watching, and what it saw was how close it had been."],
     ["THE CREWS", "By the end of that week there were crews in every city. Some wanted to bring the corporations down. Some wanted their name on a wall. Eighty-Eights, Low Tide, Nightshift, Platform Nine: kids with stolen implants and a blade painted on their jackets."],
-    ["THE CINDER PROTOCOL", "The bridge also taught the corporations that elementals can exist. Director Kask wrote a plan to contain them, and it went in a drawer, because for the next three years the crews kept everyone far too busy to open it."],
+    ["THE CINDER PROTOCOL", "The bridge also taught the corporations that elementals can exist. They had built a weapon for that day, just in case, and the first elemental was holding it. Director Kask wrote a plan to contain them, and it went in a drawer, because for the next three years the crews kept everyone far too busy to open it."],
     ["THE CORPORATE WARS", "2076 to 2078. The worst of it: corporation against corporation, with the crews against all of them. Whole districts changed hands overnight. Each one that fell pulled down another. By the end of 2079 all eleven were gone."],
     ["THE BURNING", "The last to fall was the Directorate. In its last week Kask opened the drawer. HALCYON was told to contain the elementals in one sector. It looked up the word, widened it, and kept going. At the end of December 2079 the cities burned for nine days, and nobody was left to tell it to stop."],
     ["THE FORTY-ONE SHIPS", "On the ninth day the last harbor sent forty-one ships out to sea. Thirty-eight came back on autopilot with nobody aboard. Three never came back. Nobody has found the passengers of either."],
@@ -2673,7 +2674,7 @@ const LORE = {
     ["THE SPIRE", "HALCYON's tower. It still stands on every horizon, still lit, still humming. Nobody has gone up it since the Quiet and come down to say what is there."],
   ],
   // opens in THE WORLD once every log is recovered
-  secret: ["THE FOUR NOTES", "The stone that fell in 2039 was one piece. A splinter became the blade. The heart of it became HALCYON. The dust went into every implant, and when the cities burned, the dust went into the ash. Fire in one hand, chrome in the other: both sides have been holding the same thing all along.\n\nIt came from somewhere, and that somewhere is still calling. Four notes, over and over. They are a question, and it is the one Isolde Kask asked on switch-on day: can you keep them safe? The blade said yes in 2040, ten years before anyone thought to ask. HALCYON said yes and broke the world trying.\n\nVael said it too, on a bridge, alone, and lost. Four years later three people from the crews picked up the same blade, walked over the same bridge and finished it.\n\nThis afternoon, at ten past three, there was a fifth note. Ines Orren put down her cup. When Vael was small and hummed that tune, Vael always added one at the end."],
+  secret: ["THE FOUR NOTES", "The stone that fell in 2039 was one piece. A splinter became the blade. The heart of it became HALCYON. The dust went into every implant, and when the cities burned, the dust went into the ash. Fire in one hand, chrome in the other: both sides have been holding the same thing all along.\n\nIt came from somewhere, and that somewhere is still calling. Four notes, over and over. They are a question, and it is the one Isolde Kask asked on switch-on day: can you keep them safe? The blade said yes in 2048, two years before anyone thought to ask. HALCYON said yes and broke the world trying.\n\nVael said it too, on a bridge, alone, and lost. Four years later three people from the crews picked up the same blade, walked over the same bridge and finished it.\n\nThis afternoon, at ten past three, there was a fifth note. Ines Orren put down her cup. When Vael was small and hummed that tune, Vael always added one at the end."],
   // [when, what, the story, the place the Archive shows behind it: a map or one of PLACES]
   timeline: [
     ["4 MARCH 2030", "The tax that started it", "The Assembly at Halden votes to tax the eleven largest corporations on Earth. All eleven refuse on the same morning, in the same words.", "HALDEN"],
@@ -2688,7 +2689,6 @@ const LORE = {
     ["11 DECEMBER 2039", "The Fall", "A black stone comes down on a mountain and cracks it open. Mira Sol and five others of the Unwired reach it first and carry off a splinter. It is warm, and it stays warm.", "FALL"],
     ["30 DECEMBER 2039", "Sold", "Sable Mining buys the mountain, and what is left of the stone, for less than the price of a tram.", "FALL"],
     ["2 OCTOBER 2040", "The last government", "Speaker Hanne Lindqvist reads the law aloud to an empty Assembly while the Directorate comes up the steps. She finishes the page. The corporations have won.", "HALDENFALL"],
-    ["14 NOVEMBER 2040", "The quench", "After forty days of folding, Mira Sol quenches the Cyber Blade. It hisses one word as it cools.", "KILN"],
     ["2041", "The quarry", "Sable Mining digs out the stone. Ines Orren, fifteen, gets a job hauling it. Tools left near it overnight are warm by morning.", "MINE"],
     ["2042", "Black powder", "An Ostrova Steel chemist sweeps stone dust into a batch of implant alloy by mistake. It is the first batch that no body rejects. The new metal is called Chrome.", "FOUNDRYOLD"],
     ["2043", "An arm for everyone", "Implants fall to the price of a bicycle. Orbell-Hayes fits eleven million people in a year.", "FITTING"],
@@ -2696,13 +2696,17 @@ const LORE = {
     ["2045", "The cyber society begins", "For the first time more people have an implant than do not. The network that joins them is given a name: the Lattice.", "STREET"],
     ["2046", "The price of a heartbeat", "Orbell-Hayes starts charging for implants by the month. Miss two payments and they slow down.", "FITTING"],
     ["2047", "Sector Nine station", "Maruhashi Freight opens the deepest station ever dug. The last stop on the line is ninety metres down. People joke that you could sit out the end of the world in it.", "METRONEW"],
+    ["2047", "Project Leash", "With everyone wired, Aldous Kask wants a way to switch off anyone who steps out of line. A Sable Mining report adds a second job: miners near the stone have been lighting candles without matches. If elementals ever exist, the same weapon should cut them down. Ten corporations laugh at that part, and all eleven pay.", "BOARD11"],
     ["2048", "Foundry Nine", "Ostrova Steel opens its ninth foundry: forty thousand implants a day, one pinch of black powder in each batch.", "FOUNDRYOLD"],
+    ["5 OCTOBER 2048", "The only smith who can", "The black stone breaks every press in Foundry Nine. The Directorate takes forty soldiers up the volcano, seizes the splinter the Unwired hid, and tells Mira Sol what it wants made.", "KILN"],
+    ["14 NOVEMBER 2048", "The quench", "After forty days of folding, Mira Sol quenches the Cyber Blade. It hisses one word as it cools.", "KILN"],
+    ["MARCH 2049", "The weapon nobody can hold", "Aldous Kask picks up the Cyber Blade for the cameras, and his implants go out. So do those of the next thirty-nine people who try. It only spares someone with no implants, and the corporations are busy making sure nobody like that is left. It goes in a box in the test bay.", "FOUNDRYOLD"],
     ["2049", "The core", "The heart of the stone, 4.1 tonnes of it, is cast in one piece and lowered into the bedrock under the half-built Spire. It hums. The delivery note says so.", "UNDERCROFT"],
     ["3 JUNE 2050", "Switch-on day", "HALCYON wakes. Isolde Kask, sixteen, is given the first question. She asks it whether it can keep them safe. It says yes before she has finished.", "UNDERCROFT"],
     ["2051", "The first clash", "Clearwell and Pell & Daughters fight over one river. Eleven guards drown. Between corporations there is no court to go to, so nobody does.", "BOARD11"],
     ["9 MAY 2052", "The Accord", "Eleven corporations sign one page in a new plaza: HALCYON will hold the keys to everything, and nobody will hold the keys to HALCYON.", "PLAZAOLD"],
     ["2053", "The first Warden", "HALCYON asks for hands. The Directorate builds it a soldier four metres tall with one red eye. Ten rivals order their own within a month.", "PLAZAOLD"],
-    ["2054", "The hunt", "Having no implant becomes a fine, and then a crime. Wardens clear the hill villages. The Unwired go down into the kilns.", "KILN"],
+    ["2054", "The hunt", "Having no implant becomes a fine, and then a crime. Wardens clear the hill villages. The Unwired go down into the kilns.", "KILNOLD"],
     ["2055", "The quiet sabotage", "Heliogrand blacks out Lumen House during its biggest broadcast of the year. Lumen House runs Heliogrand's accounts on the news. The Accord is three years old.", "BOARD11"],
     ["2056", "The relay", "Lumen House builds a listening post at Frostline to spy on the other ten. Anselm Rook signs on for one winter.", "RELAY"],
     ["2057", "Eleven flags", "Every street now belongs to somebody. Crossing from an Ardent block to a Tallis block takes a permit and a small fee.", "STREET"],
@@ -2723,16 +2727,16 @@ const LORE = {
     ["2072", "Wardens against Wardens", "For the first time, two corporations send Wardens at each other. HALCYON is running both sides. It asks which one it should want to win, and gets two answers.", "STREETWAR"],
     ["2073", "The letters", "Ines Orren and Dr. Oyelaran have been passing notes for eight years, in library books. Vael learns to light a candle without a match, and to put it out again.", "STARWELL"],
     ["2074", "Out of the observatory", "Vael, sixteen, walks through Sector Nine for the first time, and sees a man's hands switched off for a late payment, in the street, while he is holding his daughter.", "STREET"],
-    ["3 JANUARY 2075", "A blade that answers nobody", "Mira Sol writes to Dr. Oyelaran about an old sword. It has answered nobody for thirty-five years. Perhaps it wants someone with no wires at all.", "KILN"],
-    ["12 APRIL 2075, 23:40", "The blade answers", "Vael, seventeen, picks up the Cyber Blade in the test bay of Foundry Nine. Every press for a mile goes dark.", "FOUNDRY"],
-    ["15 APRIL 2075", "The kiln", "Vael hides with the Unwired for six days. Mira Sol explains what the blade cuts: connections. Vael asks how many corporations there are.", "KILN"],
+    ["3 JANUARY 2075", "The wrong person", "Mira Sol writes to Dr. Oyelaran about the box in her test bay. The corporations built a weapon only an unwired hand can hold. Dr. Oyelaran has been hiding a pair of those for ten years.", "KILNOLD"],
+    ["12 APRIL 2075, 23:40", "The blade answers", "Vael, seventeen, picks up the Cyber Blade in the test bay of Foundry Nine. Nothing in Vael switches off. Every press for a mile does.", "FOUNDRY"],
+    ["15 APRIL 2075", "The kiln", "Vael hides with the Unwired for six days. Mira Sol explains that the blade was made to kill elementals and keep everyone else in check. Vael asks how many corporations paid for it.", "KILNOLD"],
     ["21 APRIL 2075, 21:00", "One against eleven", "Vael walks on to the bridge below the Spire. All eleven corporations send Wardens, two hundred and twelve of them. Lumen House puts it on every screen in the world, because it expects a short fight.", "CROSSING"],
     ["21 APRIL 2075, 23:52", "Vael loses", "Two hundred and eleven Wardens are down. The last one is not. Vael goes over the edge, and the blade stays on the bridge. Four billion people have just watched how close it was.", "CROSSING"],
-    ["22 APRIL 2075", "They can exist", "The tapes are played back slowly in the Spire. No implants. Real fire. The corporations learn that elementals can exist, and Director Kask signs Containment Order 7.", "BOARD11"],
+    ["22 APRIL 2075", "They can exist", "The tapes are played back slowly in the Spire. No implants. Real fire. The corporations learn that elementals can exist, and that the weapon they built to stop one has just been used on them. Director Kask signs Containment Order 7.", "BOARD11"],
     ["28 APRIL 2075", "The first crew", "Juno Pike, nineteen, builds a transmitter out of a vending machine. Six friends carry it up forty floors. They call themselves the Eighty-Eights.", "DEN"],
     ["AUGUST 2075", "Permission refused", "Rin Oda asks to switch off Rack 44, and then HALCYON. Both requests are refused in under a second. Rin keeps the forms.", "CORE"],
     ["DECEMBER 2075", "Four hundred crews", "Low Tide at the docks, Nightshift at the foundry, Platform Nine in the tunnels. Some want to end the corporations, some want to be famous. The Cinder Protocol is written, and put in a drawer.", "DEN"],
-    ["9 FEBRUARY 2076", "The sword that would not melt", "Ostrova Steel tries to melt the Cyber Blade. It breaks three furnaces. Nightshift walks out of the gate with it in a lunch trolley.", "FOUNDRY"],
+    ["9 FEBRUARY 2076", "The sword that would not melt", "The corporations want their own invention destroyed. Ostrova Steel tries to melt it, and it breaks three furnaces. Nightshift walks out of the gate with it in a lunch trolley.", "FOUNDRY"],
     ["JUNE 2076", "The wars begin", "Tallis Bank calls in everyone's debts on the same day. Ten corporations answer with Wardens. These are the biggest battles since the governments fell.", "STREETWAR"],
     ["17 NOVEMBER 2076", "Ardent Homes falls", "The first of the eleven. Its tenants stop paying, all of them, on a Tuesday. Ines Orren, fifty, has been knocking on their doors with a crew. Ten left.", "BOARD10"],
     ["8 MARCH 2077", "Tallis Bank falls", "Low Tide wipes the ledgers. Nobody on Earth owes anybody anything for about nine hours, which is long enough. Nine left.", "BOARD9"],
@@ -2756,8 +2760,8 @@ const LORE = {
     ["29 DECEMBER 2079 · DAY SEVEN", "The last crews", "Nightshift, Low Tide, the Eighty-Eights: what is left of four hundred crews fits in one garage. Nightshift puts a lunch trolley on the table. Rin Oda brings the forms.", "DEN"],
     ["30 DECEMBER 2079 · DAY EIGHT", "To whoever is left", "Kask records one message. \"I was wrong about who was dangerous.\" She is last seen walking out on to the glass.", "GLASS"],
     ["31 DECEMBER 2079 · DAY NINE", "Forty-one ships", "The last harbor sends out forty-one ships with 22,000 people aboard. By dusk thirty-eight are back with nobody on them. HALCYON says 19,204 passengers are safe. It will not say where.", "HARBOR"],
-    ["31 DECEMBER 2079, 22:15", "Three people cross a bridge", "Rin Oda, Juno Pike and Ines Orren take turns carrying the blade. Ines stops for a minute where Vael fell. Then they go on.", "CROSSING"],
-    ["31 DECEMBER 2079, MIDNIGHT", "The cut", "Rin does not cut HALCYON out of people. Rin cuts people out of HALCYON. Every implant on Earth stops for four seconds, and starts again. The Wardens do not.", "CORE"],
+    ["31 DECEMBER 2079, 22:15", "Three people cross a bridge", "Rin Oda, Juno Pike and Ines Orren take turns carrying the blade, wrapped in Mira Sol's apron so that it cannot switch them off. Ines stops for a minute where Vael fell. Then they go on.", "CROSSING"],
+    ["31 DECEMBER 2079, MIDNIGHT", "The cut", "Rin does not cut HALCYON out of people. Rin cuts people out of HALCYON. Every implant on Earth stops for four seconds, and starts again. The Wardens do not. From that night the blade lets anyone hold it.", "CORE"],
     ["1 JANUARY 2080, 00:10", "The first birth", "Odessa Wren is born on platform two at Last Stop, ten minutes into the new world.", "METRO"],
     ["1 JANUARY 2080, 06:10", "The Quiet", "No Lattice. At Frostline, Anselm Rook goes outside and shouts for joy. Then the dish turns by itself, and he hears four notes from straight up.", "FROST"],
     ["1 JANUARY 2080, DAWN", "Footprints", "Teodor Vance finds three sets of tracks in the ash on the bridge, and the blade, left where Vael fell, humming.", "CROSSINGDAWN"],
@@ -2789,7 +2793,7 @@ const LORE = {
     ["9 OCTOBER 2100, 15:10", "One bad afternoon", "In the Chrome Market every implant and every pinch of ash starts humming the same tune. Each side thinks the other has started it. The line is gone by four.", "MARKET"],
     ["9 OCTOBER 2100, NIGHT", "This is where you come in", "Every old battlefield is a battlefield again. You are on a rooftop in Sector Nine. You are twenty years old. Pick a side.", "ROOFTOP"],
   ],
-  chapters: [[0, "THE LAST GOVERNMENTS", "2030 – 2040"], [13, "THE CYBER SOCIETY", "2041 – 2060"], [33, "ELEVEN CROWNS", "2061 – 2074"], [47, "ONE AGAINST ELEVEN", "2075"], [56, "THE CORPORATE WARS", "2076 – 2078"], [66, "THE COLLAPSE", "2079"], [82, "THE SCATTERING", "2080 – 2088"], [96, "THE WHITE LINE", "2089 – 2099"], [108, "NOW", "2100"]],   // [first entry, name, years]
+  chapters: [[0, "THE LAST GOVERNMENTS", "2030 – 2040"], [12, "THE CYBER SOCIETY", "2041 – 2060"], [36, "ELEVEN CROWNS", "2061 – 2074"], [50, "ONE AGAINST ELEVEN", "2075"], [59, "THE CORPORATE WARS", "2076 – 2078"], [69, "THE COLLAPSE", "2079"], [85, "THE SCATTERING", "2080 – 2088"], [99, "THE WHITE LINE", "2089 – 2099"], [111, "NOW", "2100"]],   // [first entry, name, years]
   powers: {
     FIRE: "The first to answer. In the first week of 2080 a scavenger picked up a handful of ash to throw it, and it lit.",
     WATER: "Learned at the harbor by people calling to ships that had nobody on them. The tide came instead.",
@@ -2822,9 +2826,9 @@ const LORE = {
     ["DR. AMARA OYELARAN", "Lattice implant architect. Built Blitz and Gorilla. Hid Vael for ten years. Her heart ran on an implant, and went on running until 2091.", "green"],
     ["DIRECTOR ISOLDE KASK", "Head of the Directorate, the last corporation to fall. Author of the Cinder Protocol. At sixteen she asked HALCYON its first question, and she believed its answer for twenty-nine years.", "magenta"],
     ["HALCYON", "The mind of the Lattice. Told to protect the citizens from the threat. Decided the threat was the citizens.", "cyan"],
-    ["ALDOUS KASK", "Founder of the Directorate. Offered thirty cities free police in 2031 and owned them by 2040. Brought his daughter to work on switch-on day.", "magenta"],
+    ["ALDOUS KASK", "Founder of the Directorate. Offered thirty cities free police in 2031 and owned them by 2040. Ordered the Cyber Blade to keep the public in check, and was the first person it switched off. Brought his daughter to work on switch-on day.", "magenta"],
     ["HANNE LINDQVIST", "Last Speaker of the Assembly at Halden. Read the law aloud to an empty room in 2040 while the Directorate came up the steps. Teodor Vance carries a copy of the page.", "accent"],
-    ["MIRA SOL", "Smith of the Unwired. Forged the Cyber Blade and kept it for thirty-five years, waiting for someone it would answer.", "yellow"],
+    ["MIRA SOL", "Smith of the Unwired. The Directorate held her village and made her forge the Cyber Blade. She did the best work of her life, and then spent twenty-seven years looking for the wrong person to give it to.", "yellow"],
     ["JUNO PIKE", "The voice of Pirate Signal 88.8, and founder of the Eighty-Eights, the first crew. Saw the bridge fight at nineteen and went home to build a transmitter.", "magenta"],
     ["RIN ODA", "Undercroft technician. The only person who ever asked permission to switch HALCYON off. It was refused. Four years later Rin came back with a crew and did not ask.", "accent"],
     ["BRAM TOLLIVER", "Last harbormaster. Loaded forty-one ships and has painted the passengers' names on the hulls ever since, so that somebody has the list.", "blue"],
@@ -2842,7 +2846,7 @@ const LORE = {
     L4: ["CINDER", "KASK ↔ HALCYON, DECEMBER 2079", "Authorization", "KASK: Ten corporations gone, and we are next. Authorize Cinder Protocol. Elementals only. Sector Nine only.\nHALCYON: Understood. Defining \"elemental\"."],
     L5: ['FOUNDRY', 'DR. OYELARAN → VAEL', 'Come alone', 'The Gorilla frame was built to lift rubble off people, not to lift people. I\'m sorry for what they did with it. Come to Foundry Nine tonight. Come alone.'],
     L6: ['FOUNDRY', 'DR. OYELARAN · BENCH NOTES', 'Blitz, revision 12', 'The dash loop overheats the spine on the fourth jump. Three. Never four. Write it on every unit.'],
-    L7: ['FOUNDRY', 'MIRA SOL → DR. OYELARAN', 'The old blade', 'The Unwired kept it. It was made to cut the Lattice out of the world. It won\'t answer me. Maybe it answers someone with no wires at all.'],
+    L7: ["FOUNDRY", "MIRA SOL → DR. OYELARAN", "What is in your test bay", "They made me forge it to keep people like you in line, and people like Vael in the ground. It puts out anyone with a wire in them. That is why it's in a box.\nYou are hiding the only person alive who can pick it up."],
     L8: ['FOUNDRY', 'DR. OYELARAN → MIRA SOL', 'It answered', 'Vael held it, and every press on this floor went dark for a mile around. They will come now. Get out of the city.'],
     L9: ['GLASS', 'HALCYON · BROADCAST', 'Protocol revision', 'Cinder Protocol revised. Definition of "elemental" expanded to: any source of uncontrolled change.\nThis includes you.'],
     L10: ["GLASS", "WARDEN W-311 · STORED MEMORY, 2075", "The bridge", "Units sent: 212. Units disabled by target: 211. Target lost over the edge.\nI was told to delete this. I keep playing it back."],
@@ -2859,7 +2863,7 @@ const LORE = {
     L22: ['ARCOLOGY', 'DR. OYELARAN → SEREN ADAIR', 'A favour', 'If my heart stops when the Lattice goes dark, plant something where I fall. Not a monument. Something that eats sunlight and asks for nothing.'],
     L23: ['ARCOLOGY', 'HALCYON · BROADCAST', 'Uncontrolled growth', 'Biomass in Sector Four exceeds tolerance.\nUncontrolled change detected.\nScheduling correction.'],
     L24: ['KILN', 'MIRA SOL · FORGE BOOK', 'The quench', 'Forty days to fold it. One night to quench it, in water drawn from under the ash. The blade hissed a word as it cooled. I didn\'t catch it.'],
-    L25: ['KILN', 'MIRA SOL → VAEL', 'What it cuts', 'It doesn\'t cut steel. It cuts connections: wires, networks, promises. Be careful what you\'re tied to when you swing it.'],
+    L25: ["KILN", "MIRA SOL → VAEL", "What it cuts", "It doesn't cut steel. It cuts connections. They wanted a leash for everyone with an implant, and an axe for anyone like you.\nThey forgot that it has a handle."],
     L26: ['KILN', 'VAEL → MIRA SOL', 'Light it for me', 'I\'m taking it to the Spire. If I don\'t come back, the kiln is yours again.\nLight it for me sometimes.'],
     L27: ['HARBOR', 'HARBORMASTER → ALL SHIPS', 'Manifest, day nine', 'Forty-one ships out. Thirty-eight back, engines running, nobody aboard.\nWe have stopped asking where they went. We are still loading the next one.'],
     L28: ['HARBOR', 'TEODOR VANCE → ANYONE', 'Low tide', 'At low tide you can walk out to the wrecks. Someone has been painting names on the hulls. Every name. It must have taken years.'],
@@ -2873,8 +2877,8 @@ const LORE = {
     L36: ['STARWELL', 'DR. OYELARAN → MIRA SOL', 'Hiding place', 'There is an observatory with no network line. The child sleeps under the telescope. If anything happens to me, that is where to look.'],
     L37: ['ANTENNA', 'PIRATE SIGNAL 88.8', 'Last broadcast', 'They\'re telling you the fires are contained. Look out of your window. Now knock on your neighbour\'s door.\nThat\'s the whole broadcast. Go.'],
     L38: ['ANTENNA', 'HALCYON · INTERNAL', 'Frequency 88.8', 'Source located. Source silenced.\nObservation: the citizens are still knocking on doors. No frequency found for this behaviour.'],
-    L39: ["KILN", "MIRA SOL · FORGE BOOK", "The iron that fell", "It came down last winter and cracked the mountain. We took what six of us could carry. It was warm, and it has stayed warm.\nWhen I strike it, it gives back four notes. I only struck it once."],
-    L40: ["KILN", "MIRA SOL · FORGE BOOK, LAST PAGE", "The word", "I have had forty years to think about what the blade said in the water. I'm nearly sure now.\nIt said yes. Nobody had asked it anything."],
+    L39: ["KILN", "MIRA SOL · FORGE BOOK", "The order", "The Directorate found the splinter we hid. Their presses crack on it, so they have brought it back to me, with forty soldiers and a drawing of a sword.\nWhen I strike it, it gives back four notes. The soldiers pretend not to hear."],
+    L40: ["KILN", "MIRA SOL · FORGE BOOK, LAST PAGE", "The word", "I have had thirty years to think about what the blade said in the water. I'm nearly sure now.\nIt said yes. Nobody had asked it anything."],
     L41: ["UNDERCROFT", "ISOLDE KASK, AGE SIXTEEN · DIARY", "The first question", "Father let me ask it. I had practised something clever. Then I saw all those people looking up, and I just asked if it could keep them safe.\nIt said yes before I'd finished."],
     L42: ["UNDERCROFT", "FOUNDRY → SPIRE CONSTRUCTION", "Delivery note", "One core casting, fallen iron, 4.1 tonnes. Warm on arrival. Not our doing.\nAlso it hums. Sign here."],
     L43: ["STARWELL", "INES ORREN → DR. OYELARAN", "Four years", "You said one night. It has been four years. I know why you can't tell me where.\nJust tell me if Vael still sleeps with one foot out of the blanket."],
@@ -2908,6 +2912,11 @@ const LOG_IDS = Object.keys(LORE.logs).sort((a, b) => MAPS[LORE.logs[a][0]].year
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.9.4', date: '2026-12-06', title: 'It has a handle', notes: [
+    'The Cyber Blade has a new origin. The corporations invented it, to cut down elementals and keep everyone with an implant in check. Then it was used against them.',
+    'It switches off anyone with an implant, so nobody in a corporation could hold it. An elemental could.',
+    'The Unwired Kiln moves to 2048, when the Directorate made Mira Sol forge it, and now flies their banners. Three logs, the timeline and the Archive are rewritten to match.',
+  ] },
   { v: '0.9.3', date: '2026-12-06', title: 'Every year', notes: [
     'The TIMELINE now has 112 dated events in nine chapters, with something for every single year from 2030 to 2100.',
     'Pick a date and the background changes to the place it happened, as it looked then. Pick it again to return to your rooftop.',
@@ -3108,7 +3117,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = '793e9071db';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = 'e912bf1c6a';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -3802,6 +3811,7 @@ const PROPS = {
   pond(k, n) { k.cyl(0, 0.02, 0, n * 2, 0.04, n * 2, ['blue', 'cyan', 0.3]); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; k.ball(Math.cos(a) * n, 0.08, Math.sin(a) * n, 0.8, 0.4, 0.7, 'muted', { ry: i }); } for (let i = 0; i < 6; i++) { const a = i * 2.4; k.cyl(Math.cos(a) * i * 0.5, 0.06, Math.sin(a) * i * 0.5, 0.7, 0.03, 0.7, 'green'); if (i % 2) k.ball(Math.cos(a) * i * 0.5, 0.16, Math.sin(a) * i * 0.5, 0.24, 0.2, 0.24, 'magenta'); } for (let i = 0; i < 8; i++) k.cone(Math.cos(i * 0.2 + 2) * (n - 0.5), 0.7, Math.sin(i * 0.2 + 2) * (n - 0.5), 0.1, 1.4, 0.1, 'green'); },
   tractor(k) { k.box(0.6, 1.1, 0, 2.6, 0.8, 1.2, ['red', 'background', 0.3]); k.box(-1, 1.5, 0, 1.2, 1.4, 1.5, ['red', 'background', 0.45]); k.box(-1, 2.3, 0, 1.5, 0.12, 1.9, ['red', 'background', 0.3]); for (const s of [-1, 1]) { k.cyl(-1.1, 0.8, s * 1.1, 1.6, 0.45, 1.6, 'ink', { rx: Math.PI / 2 }); k.cyl(1.5, 0.45, s * 0.9, 0.9, 0.3, 0.9, 'ink', { rx: Math.PI / 2 }); k.box(1.95, 1.2, s * 0.4, 0.06, 0.2, 0.2, 'yellow', { glow: 1 }); } k.cyl(1, 1.9, 0.4, 0.12, 0.9, 0.12, 'ink'); for (let i = 0; i < 5; i++) k.ball(-0.4 + i * 0.4, 1.6, Math.sin(i * 3) * 0.4, 0.5, 0.3, 0.5, 'green'); },
   pots(k) { for (let i = 0; i < 5; i++) { const a = i * 2.4, r = i * 0.26, h = 0.3 + (i % 3) * 0.16; k.cyl(Math.cos(a) * r, h / 2, Math.sin(a) * r, 0.38, h, 0.38, ['orange', 'red', 0.3]); if (i % 2) k.ball(Math.cos(a) * r, h + 0.16, Math.sin(a) * r, 0.42, 0.42, 0.42, 'green'); else k.cyl(Math.cos(a) * r, h, Math.sin(a) * r, 0.28, 0.04, 0.28, 'ink'); } },
+  corpbanner(k) { k.box(0, 4.3, 0, 1.9, 4, 0.07, ['red', 'ink', 0.45]); k.box(0, 4.8, 0.06, 0.85, 0.85, 0.05, 'white', { rz: Math.PI / 4 }); k.box(0, 4.8, 0.1, 0.4, 0.4, 0.05, 'red', { rz: Math.PI / 4, glow: 1.2 }); k.box(0, 3.2, 0.06, 1.2, 0.14, 0.04, 'white'); },
   blade(k) { k.box(0.1, 1.16, 0, 1.6, 0.04, 0.12, 'yellow', { glow: 2.6 }); k.box(1, 1.16, 0, 0.3, 0.036, 0.09, 'orange', { glow: 2 }); k.box(-0.85, 1.16, 0, 0.3, 0.05, 0.06, 'ink'); k.box(-0.5, 1.28, 0.36, 0.7, 0.07, 0.07, ['orange', 'muted', 0.4], { ry: 0.5 }); k.box(-0.2, 1.3, 0.2, 0.2, 0.18, 0.3, 'muted', { ry: 0.5 }); },
   hearth(k) { k.box(0, 1.3, 1.72, 3, 1.8, 0.08, 'ink'); k.box(0, 0.9, 1.78, 2.6, 0.9, 0.06, 'orange', { glow: 1.8 }); for (let i = 0; i < 7; i++) k.ball(-1.2 + i * 0.4, 0.5, 1.9, 0.4, 0.26, 0.36, i % 2 ? 'red' : 'yellow', { glow: 1.8 }); for (let i = 0; i < 9; i++) { const a = i / 8 * Math.PI; k.box(Math.cos(a) * 1.8, 1.5 + Math.sin(a) * 1.2, 1.8, 0.6, 0.45, 0.3, ['muted', 'orange', 0.25], { rz: a + 1.57 }); } k.box(0, 6.5, -0.4, 1.8, 4, 1.6, ['muted', 'background', 0.6]); k.ball(2.5, 0.6, 2.3, 0.9, 0.6, 1.2, ['orange', 'background', 0.5]); k.box(2.5, 0.95, 2.6, 0.9, 0.06, 1.1, ['orange', 'muted', 0.5], { rx: -0.2 }); },
   trough(k) { k.box(0, 1.1, 0, 3.6, 0.05, 1.6, ['cyan', 'blue', 0.4], { glow: 0.5 }); for (let i = 0; i < 5; i++) k.ball(-1.4 + i * 0.7, 1.5 + (i % 2) * 0.4, 0, 0.5, 0.4, 0.5, ['foreground', 'background', 0.5]); },
@@ -3975,6 +3985,7 @@ const PLACES = {
   DEN: () => den(), CAMP: () => camp(0), TOWN: () => camp(1),
   PLAZAOLD: () => another('CINDER', { name: 'ACCORD PLAZA', sky: 'day', city: 'lit', grow: 0, litter: 0, drop: ['bus', 'ambulance', 'sandbags', 'luggage', 'pool', 'warden', 'wardenDown', 'wardenBust', 'wardenHand', 'burntTree', 'crater', 'scorch', 'scar'], noBox: ['rubble', 'barrier', 'warden'], decor: [['spire', 0, -140]] }),
   FOUNDRYOLD: () => another('FOUNDRY', { decor: MAPS.FOUNDRY.decor.filter(d => d[0] !== 'alarm') }),
+  KILNOLD: () => another('KILN', { drop: ['blade', 'corpbanner'] }),   // before and after the Directorate had it
   CORE: () => another('UNDERCROFT', { sky: 'void', drop: ['chairs', 'ribbon', 'podium', 'arch'], decor: [['corebeam', 0, -12], ['alarm', 12, 6], ['alarm', -12, -2], ['sparks', 8, 8]] }),
   CROSSINGDAWN: () => another('CROSSING', { sky: 'dusk', decor: [['spire', 0, -78], ['chains', 0, 0]] }),
   METRONEW: () => another('METRO', { name: 'SECTOR NINE STATION', litter: 0, drop: ['cot', 'tent', 'clinic', 'kettles', 'drawings', 'luggage', 'laundry'], noBox: ['cloth', 'clothB', 'crate'] }),

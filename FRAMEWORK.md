@@ -114,7 +114,10 @@ colours only from `PALETTE`, `random()` from the frame, three.js from `../three.
 
 The dates below are the owner's canon; keep new lore consistent with them and with `LORE`.
 
-- **2030–2040** corporations against governments; the corporations win. 2039 the black stone falls, 2040 the blade is forged.
+- **2030–2040** corporations against governments; the corporations win. 2039 the black stone falls.
+- **2047–2049** the corporations invent the Cyber Blade to counter elementals (then only a theory) and keep implant users in
+  check. Mira Sol is made to forge it (2048). It switches off any implanted holder, so it is boxed up in Foundry Nine until
+  Vael, with no implants, uses it against them. Since the cut in 2079 anyone can hold it.
 - **2045–2060** implants turn the old world into the cyber society (the Lattice, run by HALCYON from 2050). The
   corporations, unsatisfied, begin to clash.
 - **2058** Vael Orren is born, the first natural elemental. **2075** Vael fights all eleven corporations alone with the

@@ -6,6 +6,12 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.9.4 · It has a handle (2026-12-06)
+
+- The Cyber Blade has a new origin. The corporations invented it, to cut down elementals and keep everyone with an implant in check. Then it was used against them.
+- It switches off anyone with an implant, so nobody in a corporation could hold it. An elemental could.
+- The Unwired Kiln moves to 2048, when the Directorate made Mira Sol forge it, and now flies their banners. Three logs, the timeline and the Archive are rewritten to match.
+
 ### v0.9.3 · Every year (2026-12-06)
 
 - The TIMELINE now has 112 dated events in nine chapters, with something for every single year from 2030 to 2100.
@@ -242,7 +248,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 20:18 | 0.9.3 | this update | v0.9.3: Every year | FRAMEWORK.md, index.html |
+| 2026-12-06 20:28 | 0.9.4 | this update | v0.9.4: It has a handle | FRAMEWORK.md, index.html |
+| 2026-12-06 20:18 | 0.9.3 | `7ed0a9e` | v0.9.3: Every year | FRAMEWORK.md, index.html |
 | 2026-12-06 19:50 | 0.9.2 | `6c8c7f8` | v0.9.2: One against eleven | FRAMEWORK.md, index.html |
 | 2026-12-06 19:37 | 0.9.1 | `9b9d7e2` | v0.9.1: The fifth note | FRAMEWORK.md, index.html |
 | 2026-12-06 19:29 | 0.9.0 | `f4ad554` | v0.9.0: Thirteen moments | FRAMEWORK.md, index.html |
