@@ -6,6 +6,13 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.9.8 · The Tenfold (2026-12-06)
+
+- The Cyber Blade vanished the night Vael died. Somebody hid it, and nobody knows who has it now.
+- Meet the crew that ended the Lattice without it. In 2077 Imani Holt steals the Devastator, the most powerful implant ever created, and goes on a run that brings together Quake, String, Storm, Ice, Root, Fire, Phantom, Chameleon and Nanite.
+- Earth and machine in perfect balance, until the split of 2085 that made the two sides.
+- New timeline events from 2076 to 2085, six new people, three new entries in THE WORLD, origins for String and Devastator, and two new logs, on Cinder Plaza and at Last Stop (69 in all).
+
 ### v0.9.7 · Everyone was special (2026-12-06)
 
 - Vael always thought he was special, and so did the ones who came after him. Meet Cato Reyes (2076), Lux Amadi (2077) and Ilse Marrow (2078), each sure of being the next Vael.
@@ -265,7 +272,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 20:50 | 0.9.7 | this update | v0.9.7: Everyone was special | FRAMEWORK.md, index.html |
+| 2026-12-06 21:18 | 0.9.8 | this update | v0.9.8: The Tenfold | FRAMEWORK.md, index.html |
+| 2026-12-06 20:50 | 0.9.7 | `9d38a10` | v0.9.7: Everyone was special | FRAMEWORK.md, index.html |
 | 2026-12-06 20:43 | 0.9.6 | `7b3eb24` | v0.9.6: A lake has a bottom | FRAMEWORK.md, index.html |
 | 2026-12-06 20:41 | 0.9.5 | `3eee3f8` | v0.9.5: Not in vain | FRAMEWORK.md, index.html |
 | 2026-12-06 20:28 | 0.9.4 | `c291a1e` | v0.9.4: It has a handle | FRAMEWORK.md, index.html |

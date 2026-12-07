@@ -50,7 +50,7 @@ colours only from `PALETTE`, `random()` from the frame, three.js from `../three.
    - `class Match`: the authoritative fight. `add`, `fillBots`, `step(dt)`, `snapshot()`, `botThink`, events via `emit`.
      Persistent (online) rooms roll into a new match and rotate to the next map of their mode.
 4. **Client data**: ability skins, `SHOP_CATS` + `ITEMS` (everything Chrome buys), `questsFor` (5 per power),
-   daily `CONTRACTS`, `LORE` (world, secret, timeline, powers, people, logs L1–L67), `MILESTONES`, **`PATCHES`** (the patch notes; `VERSION` = top entry).
+   daily `CONTRACTS`, `LORE` (world, secret, timeline, powers, people, logs L1–L69), `MILESTONES`, **`PATCHES`** (the patch notes; `VERSION` = top entry).
 5. **The profile**: `loadProfile`, `saveProfile`, account sync (`pushProgress`, three-way `mergeProgress`,
    `adoptProgress`). Synced keys are `PROGRESS_KEYS`; anything new that should follow the account must be added
    there **and** given a merge rule in `mergeProgress`.
@@ -118,8 +118,8 @@ The dates below are the owner's canon; keep new lore consistent with them and wi
 - **2047–2049** the corporations invent the Cyber Blade to counter elementals (then only a theory) and keep implant users in
   check. Mira Sol is made to forge it (2048). Like an implant, it turns the holder's biochemical energy into electricity
   and magnetism, and it drains ordinary people, so it is boxed up in Foundry Nine. An elemental's reserves are far greater
-  but not unlimited: Vael can use its full potential, and being drained by it is what kills him. Since the cut in 2079 the
-  Lattice no longer takes a share of everyone's energy, so anyone can hold it for a while.
+  but not unlimited: Vael can use its full potential, and being drained by it is what kills him. It was hidden the
+  night he died, and nobody knows who has it now.
 - **2045–2060** implants turn the old world into the cyber society (the Lattice, run by HALCYON from 2050). The
   corporations, unsatisfied, begin to clash.
 - **2058** Vael Orren (he) is born, the first natural elemental. **21 April 2075** he fights all eleven corporations alone with
@@ -127,7 +127,11 @@ The dates below are the owner's canon; keep new lore consistent with them and wi
   permanently destroyed seven of the eleven Sovereign implants, which weakened the corporations enough for the crews to have a
   chance. The corporations learn elementals can exist, but the crews keep them busy.
 - Vael always thought he was special, and the crews of 2076, 2077 and 2078 have the same mindset (Cato Reyes, Lux Amadi, Ilse
-  Marrow). The crew that succeeds in 2079 is the one where nobody does.
+  Marrow). 
+- **The Tenfold** (no Cyber Blade): from **2077** Imani Holt, who stole the Devastator, the most powerful implant ever created,
+  recruits Quake (Bo Tarrant), String (Odile Fenn), Storm (Juno Pike), Ice (Tove Lund), Root (Seren Adair), Fire (Ines Orren),
+  Phantom (Rin Oda), Chameleon (Felix Bright) and Nanite (Sami Abbas). Perfect unity and balance, then the split (2085) that
+  makes the Elements and Technology.
 - **2076–2078** the biggest corporate conflicts. **By the end of 2079** all of them have collapsed; the Burning
   (the Cinder Protocol, HALCYON unstopped) is the last nine days of that year.
 - **2080 on** people scatter and rebuild in new places; some stay to scavenge the burning cities. The generation born in
@@ -135,8 +139,8 @@ The dates below are the owner's canon; keep new lore consistent with them and wi
 
 The spine under it: the stone is one thing. A splinter is the blade, the heart is HALCYON's core, its dust is in every
 implant and so in the ash, so both sides draw on the same source. The four notes are its question ("can you keep them
-safe?"). On the ninth night a crew (Rin Oda and two others) took the blade over the bridge and cut HALCYON off from people
-but left implants running. `LORE.secret` opens once every log is found. Left open on purpose: where
+safe?"). On the ninth night the Tenfold cut HALCYON off from people but left implants running.
+`LORE.secret` opens once every log is found. Left open on purpose: who has the blade, where Imani Holt is, where
 the 19,204 ship passengers are, and who is calling.
 
 ## Live updates
