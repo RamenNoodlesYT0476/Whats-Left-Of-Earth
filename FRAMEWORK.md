@@ -50,7 +50,7 @@ colours only from `PALETTE`, `random()` from the frame, three.js from `../three.
    - `class Match`: the authoritative fight. `add`, `fillBots`, `step(dt)`, `snapshot()`, `botThink`, events via `emit`.
      Persistent (online) rooms roll into a new match and rotate to the next map of their mode.
 4. **Client data**: ability skins, `SHOP_CATS` + `ITEMS` (everything Chrome buys), `questsFor` (5 per power),
-   daily `CONTRACTS`, `LORE` (world, secret, timeline, powers, people, logs L1–L65), `MILESTONES`, **`PATCHES`** (the patch notes; `VERSION` = top entry).
+   daily `CONTRACTS`, `LORE` (world, secret, timeline, powers, people, logs L1–L67), `MILESTONES`, **`PATCHES`** (the patch notes; `VERSION` = top entry).
 5. **The profile**: `loadProfile`, `saveProfile`, account sync (`pushProgress`, three-way `mergeProgress`,
    `adoptProgress`). Synced keys are `PROGRESS_KEYS`; anything new that should follow the account must be added
    there **and** given a merge rule in `mergeProgress`.
@@ -126,6 +126,8 @@ The dates below are the owner's canon; keep new lore consistent with them and wi
   the Cyber Blade and loses. He is confirmed dead, of neural and physiological exhaustion, and buried at the Starwell. He
   permanently destroyed seven of the eleven Sovereign implants, which weakened the corporations enough for the crews to have a
   chance. The corporations learn elementals can exist, but the crews keep them busy.
+- Vael always thought he was special, and the crews of 2076, 2077 and 2078 have the same mindset (Cato Reyes, Lux Amadi, Ilse
+  Marrow). The crew that succeeds in 2079 is the one where nobody does.
 - **2076–2078** the biggest corporate conflicts. **By the end of 2079** all of them have collapsed; the Burning
   (the Cinder Protocol, HALCYON unstopped) is the last nine days of that year.
 - **2080 on** people scatter and rebuild in new places; some stay to scavenge the burning cities. The generation born in

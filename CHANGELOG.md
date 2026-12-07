@@ -6,6 +6,11 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.9.7 · Everyone was special (2026-12-06)
+
+- Vael always thought he was special, and so did the ones who came after him. Meet Cato Reyes (2076), Lux Amadi (2077) and Ilse Marrow (2078), each sure of being the next Vael.
+- New timeline events for all three, a new entry in THE WORLD, and two new logs, on Antenna Row and in Foundry Nine (67 in all).
+
 ### v0.9.6 · A lake has a bottom (2026-12-06)
 
 - How the Cyber Blade works: like an implant, it turns the biochemical energy of whoever holds it into electricity and magnetism.
@@ -260,7 +265,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 20:43 | 0.9.6 | this update | v0.9.6: A lake has a bottom | FRAMEWORK.md, index.html |
+| 2026-12-06 20:50 | 0.9.7 | this update | v0.9.7: Everyone was special | FRAMEWORK.md, index.html |
+| 2026-12-06 20:43 | 0.9.6 | `7b3eb24` | v0.9.6: A lake has a bottom | FRAMEWORK.md, index.html |
 | 2026-12-06 20:41 | 0.9.5 | `3eee3f8` | v0.9.5: Not in vain | FRAMEWORK.md, index.html |
 | 2026-12-06 20:28 | 0.9.4 | `c291a1e` | v0.9.4: It has a handle | FRAMEWORK.md, index.html |
 | 2026-12-06 20:18 | 0.9.3 | `7ed0a9e` | v0.9.3: Every year | FRAMEWORK.md, index.html |
