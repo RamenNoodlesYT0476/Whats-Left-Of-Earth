@@ -6,6 +6,12 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.9.5 · Not in vain (2026-12-06)
+
+- Vael's fate is settled. He died on the bridge on 21 April 2075, of neural and physiological exhaustion, after the corporations overwhelmed him.
+- It was not for nothing: he permanently destroyed seven of the eleven Sovereigns, the most powerful implants ever made, and left the corporations weak enough for the crews to have a fighting chance.
+- New timeline events for that night and his burial, a new log on Vael's Crossing (65 in all), and the Archive and the last entry rewritten to match.
+
 ### v0.9.4 · It has a handle (2026-12-06)
 
 - The Cyber Blade has a new origin. The corporations invented it, to cut down elementals and keep everyone with an implant in check. Then it was used against them.
@@ -248,7 +254,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 20:28 | 0.9.4 | this update | v0.9.4: It has a handle | FRAMEWORK.md, index.html |
+| 2026-12-06 20:41 | 0.9.5 | this update | v0.9.5: Not in vain | FRAMEWORK.md, index.html |
+| 2026-12-06 20:28 | 0.9.4 | `c291a1e` | v0.9.4: It has a handle | FRAMEWORK.md, index.html |
 | 2026-12-06 20:18 | 0.9.3 | `7ed0a9e` | v0.9.3: Every year | FRAMEWORK.md, index.html |
 | 2026-12-06 19:50 | 0.9.2 | `6c8c7f8` | v0.9.2: One against eleven | FRAMEWORK.md, index.html |
 | 2026-12-06 19:37 | 0.9.1 | `9b9d7e2` | v0.9.1: The fifth note | FRAMEWORK.md, index.html |

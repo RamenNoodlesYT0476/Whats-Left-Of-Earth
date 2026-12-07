@@ -50,7 +50,7 @@ colours only from `PALETTE`, `random()` from the frame, three.js from `../three.
    - `class Match`: the authoritative fight. `add`, `fillBots`, `step(dt)`, `snapshot()`, `botThink`, events via `emit`.
      Persistent (online) rooms roll into a new match and rotate to the next map of their mode.
 4. **Client data**: ability skins, `SHOP_CATS` + `ITEMS` (everything Chrome buys), `questsFor` (5 per power),
-   daily `CONTRACTS`, `LORE` (world, secret, timeline, powers, people, logs L1–L64), `MILESTONES`, **`PATCHES`** (the patch notes; `VERSION` = top entry).
+   daily `CONTRACTS`, `LORE` (world, secret, timeline, powers, people, logs L1–L65), `MILESTONES`, **`PATCHES`** (the patch notes; `VERSION` = top entry).
 5. **The profile**: `loadProfile`, `saveProfile`, account sync (`pushProgress`, three-way `mergeProgress`,
    `adoptProgress`). Synced keys are `PROGRESS_KEYS`; anything new that should follow the account must be added
    there **and** given a merge rule in `mergeProgress`.
@@ -120,8 +120,10 @@ The dates below are the owner's canon; keep new lore consistent with them and wi
   Vael, with no implants, uses it against them. Since the cut in 2079 anyone can hold it.
 - **2045–2060** implants turn the old world into the cyber society (the Lattice, run by HALCYON from 2050). The
   corporations, unsatisfied, begin to clash.
-- **2058** Vael Orren is born, the first natural elemental. **2075** Vael fights all eleven corporations alone with the
-  Cyber Blade and loses, which inspires the crews. The corporations learn elementals can exist, but the crews keep them busy.
+- **2058** Vael Orren (he) is born, the first natural elemental. **21 April 2075** he fights all eleven corporations alone with
+  the Cyber Blade and loses. He is confirmed dead, of neural and physiological exhaustion, and buried at the Starwell. He
+  permanently destroyed seven of the eleven Sovereign implants, which weakened the corporations enough for the crews to have a
+  chance. The corporations learn elementals can exist, but the crews keep them busy.
 - **2076–2078** the biggest corporate conflicts. **By the end of 2079** all of them have collapsed; the Burning
   (the Cinder Protocol, HALCYON unstopped) is the last nine days of that year.
 - **2080 on** people scatter and rebuild in new places; some stay to scavenge the burning cities. The generation born in
@@ -130,7 +132,7 @@ The dates below are the owner's canon; keep new lore consistent with them and wi
 The spine under it: the stone is one thing. A splinter is the blade, the heart is HALCYON's core, its dust is in every
 implant and so in the ash, so both sides draw on the same source. The four notes are its question ("can you keep them
 safe?"). On the ninth night a crew (Rin Oda and two others) took the blade over the bridge and cut HALCYON off from people
-but left implants running. `LORE.secret` opens once every log is found. Left open on purpose: what happened to Vael, where
+but left implants running. `LORE.secret` opens once every log is found. Left open on purpose: where
 the 19,204 ship passengers are, and who is calling.
 
 ## Live updates

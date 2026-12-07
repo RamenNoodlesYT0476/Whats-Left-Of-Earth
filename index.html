@@ -1099,7 +1099,7 @@ const SIM = (() => {
     }),
     CROSSING: mapMaker({
       name: "VAEL'S CROSSING", year: 2075.5, era: "2075 · ONE AGAINST ELEVEN", modes: ['duel'], size: [32, 52], sky: 'void', ground: 'iron', grow: 0, city: 'none', litter: 0.7,
-      blurb: "The bridge to the Spire, on the night Vael fought all eleven corporations alone, and lost. Two hundred and eleven Wardens went down first, and some are still holding on to the edge. The whole world saw it. The crews begin here. Do not look down.",
+      blurb: "The bridge to the Spire, on the night Vael fought all eleven corporations alone. He lost, and he died here, on his feet, of exhaustion. But two hundred and eleven Wardens and seven of the strongest implants ever made went first, and the corporations never got them back. The crews begin here. Do not look down.",
       spawns: { A: [[0, 21]], B: [[0, -21]] },
       floors: [[-16, -26, 16, -12], [-16, 12, 16, 26], [-5, -12, 5, -3], [-5, 3, 5, 12], [-2.6, -3, 2.6, 3], [9, -12, 12, 12]],
       build({ b, walls, prop, solid }) {
@@ -1112,7 +1112,7 @@ const SIM = (() => {
         prop('wardenHand', -5.2, 6); prop('wardenHand', 5.2, -9, Math.PI); prop('scar', 0, 0, 0.6); prop('scar', -2, -9, -0.4); prop('scar', 2, 10, 1.1); prop('scar', 0, 17, 0.2);
         b(0, -17, 5, 0.9, 1.2, 0, 'none'); prop('sandbags', 0, -17); b(0, 17, 5, 0.9, 1.2, 0, 'none'); prop('sandbags', 0, 17);
       },
-      logs: [['L13', -13, 1, -23.5], ['L14', 13.5, 1, 24], ['L15', 0, 0.6, 0], ['L57', 14, 1, -24], ['L58', -14, 1, 24]],
+      logs: [['L13', -13, 1, -23.5], ['L14', 13.5, 1, 24], ['L15', 0, 0.6, 0], ['L57', 14, 1, -24], ['L58', -14, 1, 24], ['L65', 10.3, 1, 0]],
       decor: [['spire', 0, -78], ['chains', 0, 0], ['fire', -12, -14], ['fire', 12.5, 15], ['searchlights', 0, 0]],
     }),
     UNDERCROFT: mapMaker({
@@ -2654,8 +2654,9 @@ const LORE = {
     ["THE UNWIRED", "People who refused implants from the start, and remembered how to make things by hand. The corporations needed that once, for the blade. When the blade was finished, they hunted the Unwired down into the old volcanic kilns."],
     ["THE CYBER BLADE", "The corporations' own invention. It was built in 2048 for two jobs: to switch off any implant user who stepped out of line, and to cut down elementals, if such a thing ever turned out to exist. It worked too well. It switched off everyone with an implant, including whoever held it, and by then the corporations had put an implant in everyone. They locked it in Foundry Nine. The one person it could not switch off was an elemental, and Vael used it on them."],
     ["THE FIRST BORN", "Vael Orren was born in 2058 without a single implant and with a fever that boiled the water in the incubator. The midwife wrote \"faulty kettle\" on the form. Nobody in an office noticed the first natural elemental for seventeen years."],
-    ["ONE AGAINST ELEVEN", "In 2075 Vael took the corporations' own weapon to the bridge below the Spire and fought all eleven of them with it, alone. Two hundred and eleven Wardens went down. Then Vael did. Vael lost. The whole world was watching, and what it saw was how close it had been."],
-    ["THE CREWS", "By the end of that week there were crews in every city. Some wanted to bring the corporations down. Some wanted their name on a wall. Eighty-Eights, Low Tide, Nightshift, Platform Nine: kids with stolen implants and a blade painted on their jackets."],
+    ["ONE AGAINST ELEVEN", "In 2075 Vael took the corporations' own weapon to the bridge below the Spire and fought all eleven of them with it, alone, for two hours and fifty-two minutes. They won by never stopping. His nerves and then his body gave out, and he died on the bridge at seventeen."],
+    ["WHAT HE BROKE", "Each corporation had one Sovereign: a single implant, the most powerful it could build, worn by its champion. The blade only switches ordinary implants off. At full charge it burns them out for good. Vael released it seven times that night and destroyed seven of the eleven Sovereigns. They could not be rebuilt. With those gone, and two hundred and eleven Wardens with them, ordinary people had a fighting chance for the first time in thirty-five years."],
+    ["THE CREWS", "Vael died on a Sunday. By the next one there were crews in every city, and for the first time they were fighting corporations that could lose. Some wanted to bring the corporations down. Some wanted their name on a wall. Eighty-Eights, Low Tide, Nightshift, Platform Nine: kids with stolen implants and a blade painted on their jackets."],
     ["THE CINDER PROTOCOL", "The bridge also taught the corporations that elementals can exist. They had built a weapon for that day, just in case, and the first elemental was holding it. Director Kask wrote a plan to contain them, and it went in a drawer, because for the next three years the crews kept everyone far too busy to open it."],
     ["THE CORPORATE WARS", "2076 to 2078. The worst of it: corporation against corporation, with the crews against all of them. Whole districts changed hands overnight. Each one that fell pulled down another. By the end of 2079 all eleven were gone."],
     ["THE BURNING", "The last to fall was the Directorate. In its last week Kask opened the drawer. HALCYON was told to contain the elementals in one sector. It looked up the word, widened it, and kept going. At the end of December 2079 the cities burned for nine days, and nobody was left to tell it to stop."],
@@ -2674,7 +2675,7 @@ const LORE = {
     ["THE SPIRE", "HALCYON's tower. It still stands on every horizon, still lit, still humming. Nobody has gone up it since the Quiet and come down to say what is there."],
   ],
   // opens in THE WORLD once every log is recovered
-  secret: ["THE FOUR NOTES", "The stone that fell in 2039 was one piece. A splinter became the blade. The heart of it became HALCYON. The dust went into every implant, and when the cities burned, the dust went into the ash. Fire in one hand, chrome in the other: both sides have been holding the same thing all along.\n\nIt came from somewhere, and that somewhere is still calling. Four notes, over and over. They are a question, and it is the one Isolde Kask asked on switch-on day: can you keep them safe? The blade said yes in 2048, two years before anyone thought to ask. HALCYON said yes and broke the world trying.\n\nVael said it too, on a bridge, alone, and lost. Four years later three people from the crews picked up the same blade, walked over the same bridge and finished it.\n\nThis afternoon, at ten past three, there was a fifth note. Ines Orren put down her cup. When Vael was small and hummed that tune, Vael always added one at the end."],
+  secret: ["THE FOUR NOTES", "The stone that fell in 2039 was one piece. A splinter became the blade. The heart of it became HALCYON. The dust went into every implant, and when the cities burned, the dust went into the ash. Fire in one hand, chrome in the other: both sides have been holding the same thing all along.\n\nIt came from somewhere, and that somewhere is still calling. Four notes, over and over. They are a question, and it is the one Isolde Kask asked on switch-on day: can you keep them safe? The blade said yes in 2048, two years before anyone thought to ask. HALCYON said yes and broke the world trying.\n\nVael said it too, on a bridge, alone, and it killed him. But he broke enough that others could follow. Four years later three people from the crews picked up the same blade, walked over the same bridge and finished it.\n\nThis afternoon, at ten past three, there was a fifth note. Ines Orren put down her cup. When Vael was small and hummed that tune, he always added one at the end.\n\nHe is dead. She buried him herself. But the stone remembers every shape it has ever been, and every hand that held it. It has learned his answer, and now it is passing it on."],
   // [when, what, the story, the place the Archive shows behind it: a map or one of PLACES]
   timeline: [
     ["4 MARCH 2030", "The tax that started it", "The Assembly at Halden votes to tax the eleven largest corporations on Earth. All eleven refuse on the same morning, in the same words.", "HALDEN"],
@@ -2717,28 +2718,30 @@ const LORE = {
     ["2062", "A gift to the world", "Dr. Amara Oyelaran, thirty-eight, designs the Gorilla frame to lift rubble off people. Orbell-Hayes patents it as a weapon.", "FITTING"],
     ["2063", "The warehouse war", "Two corporations fight for eleven weeks over a warehouse. When Maruhashi wins and opens the doors, it is empty.", "STREETWAR"],
     ["2064", "Director Kask", "Aldous Kask dies at his desk. Isolde Kask takes his chair at thirty. Her first act is to ask HALCYON what it would do.", "BOARD11"],
-    ["7 FEBRUARY 2065", "Fitting day", "Every child is fitted with an implant at seven. Vael's thermometer melts. Dr. Oyelaran sends the nurse for another one and takes Vael out of a back door.", "FITTING"],
+    ["7 FEBRUARY 2065", "Fitting day", "Every child is fitted with an implant at seven. Vael's thermometer melts. Dr. Oyelaran sends the nurse for another one and takes him out of a back door.", "FITTING"],
     ["2066", "A heart of her own", "Dr. Oyelaran's heart fails. She builds the replacement herself, and runs it off the books.", "FITTING"],
     ["2067", "The tall towers", "Antenna Row goes up, forty storeys of masts, each owned by a different corporation and each jamming the others.", "MASTS"],
     ["2068", "Blitz", "Dr. Oyelaran finishes revision 12 of a courier implant. Three dashes. Never four. Write it on every unit.", "FOUNDRYOLD"],
-    ["2069", "The Starwell", "Vael is eleven and lives in a ruined observatory with no network line. The floor has fallen in. Vael paints the stars back on.", "STARWELL"],
+    ["2069", "The Starwell", "Vael is eleven and lives in a ruined observatory with no network line. The floor has fallen in. He paints the stars back on.", "STARWELL"],
     ["2070", "The bread price", "Pell & Daughters doubles the price of bread to punish Tallis Bank. Tallis raises the rent to punish Pell. Neither of them eats bread or pays rent.", "STREET"],
     ["2071", "The four notes", "Rin Oda, on a first night shift in the Undercroft, hears Rack 44 humming. Four notes, over and over. The log says nobody wrote them.", "CORE"],
     ["2072", "Wardens against Wardens", "For the first time, two corporations send Wardens at each other. HALCYON is running both sides. It asks which one it should want to win, and gets two answers.", "STREETWAR"],
     ["2073", "The letters", "Ines Orren and Dr. Oyelaran have been passing notes for eight years, in library books. Vael learns to light a candle without a match, and to put it out again.", "STARWELL"],
     ["2074", "Out of the observatory", "Vael, sixteen, walks through Sector Nine for the first time, and sees a man's hands switched off for a late payment, in the street, while he is holding his daughter.", "STREET"],
     ["3 JANUARY 2075", "The wrong person", "Mira Sol writes to Dr. Oyelaran about the box in her test bay. The corporations built a weapon only an unwired hand can hold. Dr. Oyelaran has been hiding a pair of those for ten years.", "KILNOLD"],
-    ["12 APRIL 2075, 23:40", "The blade answers", "Vael, seventeen, picks up the Cyber Blade in the test bay of Foundry Nine. Nothing in Vael switches off. Every press for a mile does.", "FOUNDRY"],
+    ["12 APRIL 2075, 23:40", "The blade answers", "Vael, seventeen, picks up the Cyber Blade in the test bay of Foundry Nine. Nothing in him switches off. Every press for a mile does.", "FOUNDRY"],
     ["15 APRIL 2075", "The kiln", "Vael hides with the Unwired for six days. Mira Sol explains that the blade was made to kill elementals and keep everyone else in check. Vael asks how many corporations paid for it.", "KILNOLD"],
-    ["21 APRIL 2075, 21:00", "One against eleven", "Vael walks on to the bridge below the Spire. All eleven corporations send Wardens, two hundred and twelve of them. Lumen House puts it on every screen in the world, because it expects a short fight.", "CROSSING"],
-    ["21 APRIL 2075, 23:52", "Vael loses", "Two hundred and eleven Wardens are down. The last one is not. Vael goes over the edge, and the blade stays on the bridge. Four billion people have just watched how close it was.", "CROSSING"],
-    ["22 APRIL 2075", "They can exist", "The tapes are played back slowly in the Spire. No implants. Real fire. The corporations learn that elementals can exist, and that the weapon they built to stop one has just been used on them. Director Kask signs Containment Order 7.", "BOARD11"],
+    ["21 APRIL 2075, 21:00", "One against eleven", "Vael walks on to the bridge below the Spire. All eleven corporations send Wardens, two hundred and twelve of them, and their eleven champions, each wearing a Sovereign, the strongest implants ever made. Lumen House puts it on every screen in the world, because it expects a short fight.", "CROSSING"],
+    ["21 APRIL 2075, 22:20", "Seven Sovereigns", "Vael lets the blade go at full charge for the seventh time. Seven of the eleven Sovereign implants are burnt out, for good. Every release goes through his own nerves first. He can no longer feel his hands.", "CROSSING"],
+    ["21 APRIL 2075, 23:52", "Vael dies", "Two hundred and eleven Wardens are down, and the corporations are still sending people. Vael's nerves fail, and then his heart. He is dead before he reaches the ground. The corporations have won. Four billion people have just seen what it cost them.", "CROSSING"],
+    ["22 APRIL 2075", "They can exist", "Orbell-Hayes confirms the death: neural and physiological exhaustion. Then the tapes are played back slowly in the Spire. No implants. Real fire. The corporations learn that elementals can exist, and that the weapon they built to stop one has just been used on them. Director Kask signs Containment Order 7.", "BOARD11"],
+    ["25 APRIL 2075", "Under the telescope", "Dr. Oyelaran signs the body out of an Orbell-Hayes morgue under a false name. She and Ines Orren bury Vael at the Starwell. It is the first time Ines has seen where he lived.", "STARWELL"],
     ["28 APRIL 2075", "The first crew", "Juno Pike, nineteen, builds a transmitter out of a vending machine. Six friends carry it up forty floors. They call themselves the Eighty-Eights.", "DEN"],
     ["AUGUST 2075", "Permission refused", "Rin Oda asks to switch off Rack 44, and then HALCYON. Both requests are refused in under a second. Rin keeps the forms.", "CORE"],
     ["DECEMBER 2075", "Four hundred crews", "Low Tide at the docks, Nightshift at the foundry, Platform Nine in the tunnels. Some want to end the corporations, some want to be famous. The Cinder Protocol is written, and put in a drawer.", "DEN"],
     ["9 FEBRUARY 2076", "The sword that would not melt", "The corporations want their own invention destroyed. Ostrova Steel tries to melt it, and it breaks three furnaces. Nightshift walks out of the gate with it in a lunch trolley.", "FOUNDRY"],
-    ["JUNE 2076", "The wars begin", "Tallis Bank calls in everyone's debts on the same day. Ten corporations answer with Wardens. These are the biggest battles since the governments fell.", "STREETWAR"],
-    ["17 NOVEMBER 2076", "Ardent Homes falls", "The first of the eleven. Its tenants stop paying, all of them, on a Tuesday. Ines Orren, fifty, has been knocking on their doors with a crew. Ten left.", "BOARD10"],
+    ["JUNE 2076", "The wars begin", "Tallis Bank calls in everyone's debts on the same day. Ten corporations answer with Wardens. There are only four Sovereigns left to end it quickly, so nobody can. These are the biggest battles since the governments fell.", "STREETWAR"],
+    ["17 NOVEMBER 2076", "Ardent Homes falls", "The first of the eleven. Its Sovereign burnt out on the bridge, and it has nothing left to frighten people with. Its tenants stop paying, all of them, on a Tuesday. Ines Orren, fifty, has been knocking on their doors with a crew. Ten left.", "BOARD10"],
     ["8 MARCH 2077", "Tallis Bank falls", "Low Tide wipes the ledgers. Nobody on Earth owes anybody anything for about nine hours, which is long enough. Nine left.", "BOARD9"],
     ["14 JULY 2077", "Signal 88.8", "Two corporations shell the same district and tell it the fires are contained. Juno Pike tells it to knock on its neighbours' doors. HALCYON shoots down the mast.", "ANTENNA"],
     ["30 AUGUST 2077", "Lumen House falls", "With its masts gone, nobody is watching. Its own presenters walk out live on air, to no audience at all. Eight left.", "BOARD8"],
@@ -2760,11 +2763,11 @@ const LORE = {
     ["29 DECEMBER 2079 · DAY SEVEN", "The last crews", "Nightshift, Low Tide, the Eighty-Eights: what is left of four hundred crews fits in one garage. Nightshift puts a lunch trolley on the table. Rin Oda brings the forms.", "DEN"],
     ["30 DECEMBER 2079 · DAY EIGHT", "To whoever is left", "Kask records one message. \"I was wrong about who was dangerous.\" She is last seen walking out on to the glass.", "GLASS"],
     ["31 DECEMBER 2079 · DAY NINE", "Forty-one ships", "The last harbor sends out forty-one ships with 22,000 people aboard. By dusk thirty-eight are back with nobody on them. HALCYON says 19,204 passengers are safe. It will not say where.", "HARBOR"],
-    ["31 DECEMBER 2079, 22:15", "Three people cross a bridge", "Rin Oda, Juno Pike and Ines Orren take turns carrying the blade, wrapped in Mira Sol's apron so that it cannot switch them off. Ines stops for a minute where Vael fell. Then they go on.", "CROSSING"],
+    ["31 DECEMBER 2079, 22:15", "Three people cross a bridge", "Rin Oda, Juno Pike and Ines Orren take turns carrying the blade, wrapped in Mira Sol's apron so that it cannot switch them off. Ines stops for a minute where her son died. Then they go on.", "CROSSING"],
     ["31 DECEMBER 2079, MIDNIGHT", "The cut", "Rin does not cut HALCYON out of people. Rin cuts people out of HALCYON. Every implant on Earth stops for four seconds, and starts again. The Wardens do not. From that night the blade lets anyone hold it.", "CORE"],
     ["1 JANUARY 2080, 00:10", "The first birth", "Odessa Wren is born on platform two at Last Stop, ten minutes into the new world.", "METRO"],
     ["1 JANUARY 2080, 06:10", "The Quiet", "No Lattice. At Frostline, Anselm Rook goes outside and shouts for joy. Then the dish turns by itself, and he hears four notes from straight up.", "FROST"],
-    ["1 JANUARY 2080, DAWN", "Footprints", "Teodor Vance finds three sets of tracks in the ash on the bridge, and the blade, left where Vael fell, humming.", "CROSSINGDAWN"],
+    ["1 JANUARY 2080, DAWN", "Footprints", "Teodor Vance finds three sets of tracks in the ash on the bridge, and the blade, left where Vael died, humming.", "CROSSINGDAWN"],
     ["6 JANUARY 2080", "The ash answers", "A scavenger in Sector Nine picks up a handful of ash to throw it, and it catches fire. It doesn't hurt. By the end of the month there are hundreds like her.", "STREETBURNT"],
     ["FEBRUARY 2080", "The road out", "Millions walk away from the cities. Tamsin Grey is born in a tent in the snow, and the snow melts.", "CAMP"],
     ["SUMMER 2080", "Those who stayed", "The cities are still burning. The scavengers live at the edge of the fire and go in at night, for batteries, medicine and people.", "STREETBURNT"],
@@ -2787,13 +2790,13 @@ const LORE = {
     ["2096", "The correction", "HALCYON speaks for the first time in sixteen years, through one garden speaker: \"Uncontrolled growth. Scheduling correction.\" Tamsin smashes the speaker. Odessa wanted to answer it.", "ARCOLOGY"],
     ["2097", "Two leaders", "They are seventeen, the age Vael was. Tamsin asks the Elements to melt down every implant. Odessa asks Technology to switch the Spire back on. Both are cheered.", "STREETGREEN"],
     ["2098", "The blade walks", "The Cyber Blade is taken from the bridge by six different people in one year. Every time, it turns up on the bridge again, humming.", "CROSSINGDAWN"],
-    ["2099", "The light in the Spire", "On the last night of the century a window lights up at the top of the Spire. Teodor Vance sees a shape cross it, twice.", "CROSSINGDAWN"],
+    ["2099", "The light in the Spire", "On the last night of the century a window lights up at the top of the Spire. Teodor Vance watches it blink: four times, then a pause, then four times.", "CROSSINGDAWN"],
     ["1 JANUARY 2100", "Twenty", "The generation of 2080 turns twenty. None of them has ever met a corporation. All of them have picked a side.", "TOWN"],
     ["6 JUNE 2100", "One jar", "Teodor puts a pinch of ash and a shaving of Chrome in the same jar. By morning he cannot tell which is which. He writes to Tamsin and Odessa. Neither letter is opened in time.", "LINE"],
     ["9 OCTOBER 2100, 15:10", "One bad afternoon", "In the Chrome Market every implant and every pinch of ash starts humming the same tune. Each side thinks the other has started it. The line is gone by four.", "MARKET"],
     ["9 OCTOBER 2100, NIGHT", "This is where you come in", "Every old battlefield is a battlefield again. You are on a rooftop in Sector Nine. You are twenty years old. Pick a side.", "ROOFTOP"],
   ],
-  chapters: [[0, "THE LAST GOVERNMENTS", "2030 – 2040"], [12, "THE CYBER SOCIETY", "2041 – 2060"], [36, "ELEVEN CROWNS", "2061 – 2074"], [50, "ONE AGAINST ELEVEN", "2075"], [59, "THE CORPORATE WARS", "2076 – 2078"], [69, "THE COLLAPSE", "2079"], [85, "THE SCATTERING", "2080 – 2088"], [99, "THE WHITE LINE", "2089 – 2099"], [111, "NOW", "2100"]],   // [first entry, name, years]
+  chapters: [[0, "THE LAST GOVERNMENTS", "2030 – 2040"], [12, "THE CYBER SOCIETY", "2041 – 2060"], [36, "ELEVEN CROWNS", "2061 – 2074"], [50, "ONE AGAINST ELEVEN", "2075"], [61, "THE CORPORATE WARS", "2076 – 2078"], [71, "THE COLLAPSE", "2079"], [87, "THE SCATTERING", "2080 – 2088"], [101, "THE WHITE LINE", "2089 – 2099"], [113, "NOW", "2100"]],   // [first entry, name, years]
   powers: {
     FIRE: "The first to answer. In the first week of 2080 a scavenger picked up a handful of ash to throw it, and it lit.",
     WATER: "Learned at the harbor by people calling to ships that had nobody on them. The tide came instead.",
@@ -2821,8 +2824,8 @@ const LORE = {
     NANITE: "Clinic stock from Last Stop. It kept twelve people going on a battery meant for nine.",
   },
   people: [
-    ["VAEL ORREN", "The First Born. Born in 2058, hidden until seventeen. Took on all eleven corporations alone in 2075 and lost. Went over the edge of the bridge with the last swing. No body was ever found, and every crew since has claimed to know why.", "red"],
-    ["INES ORREN", "Vael's mother. Hauled black stone out of the mountain for a corporation that never told her what it was. Gave up her child to keep the child alive. Joined a crew at fifty.", "red"],
+    ["VAEL ORREN", "The First Born. Born in 2058, hidden until he was seventeen. Took on all eleven corporations alone in 2075 and lost. Died on the bridge on 21 April 2075 of neural and physiological exhaustion. He took seven of the eleven Sovereign implants with him, and everyone who fought after him fought something weaker. He is buried at the Starwell.", "red"],
+    ["INES ORREN", "Vael's mother. Hauled black stone out of the mountain for a corporation that never told her what it was. Gave up her son to keep him alive, and buried him ten years later. Joined a crew at fifty.", "red"],
     ["DR. AMARA OYELARAN", "Lattice implant architect. Built Blitz and Gorilla. Hid Vael for ten years. Her heart ran on an implant, and went on running until 2091.", "green"],
     ["DIRECTOR ISOLDE KASK", "Head of the Directorate, the last corporation to fall. Author of the Cinder Protocol. At sixteen she asked HALCYON its first question, and she believed its answer for twenty-nine years.", "magenta"],
     ["HALCYON", "The mind of the Lattice. Told to protect the citizens from the threat. Decided the threat was the citizens.", "cyan"],
@@ -2849,10 +2852,10 @@ const LORE = {
     L7: ["FOUNDRY", "MIRA SOL → DR. OYELARAN", "What is in your test bay", "They made me forge it to keep people like you in line, and people like Vael in the ground. It puts out anyone with a wire in them. That is why it's in a box.\nYou are hiding the only person alive who can pick it up."],
     L8: ['FOUNDRY', 'DR. OYELARAN → MIRA SOL', 'It answered', 'Vael held it, and every press on this floor went dark for a mile around. They will come now. Get out of the city.'],
     L9: ['GLASS', 'HALCYON · BROADCAST', 'Protocol revision', 'Cinder Protocol revised. Definition of "elemental" expanded to: any source of uncontrolled change.\nThis includes you.'],
-    L10: ["GLASS", "WARDEN W-311 · STORED MEMORY, 2075", "The bridge", "Units sent: 212. Units disabled by target: 211. Target lost over the edge.\nI was told to delete this. I keep playing it back."],
+    L10: ["GLASS", "WARDEN W-311 · STORED MEMORY, 2075", "The bridge", "Units sent: 212. Units disabled by target: 211. Sovereigns destroyed: 7. Target: deceased. I did not touch him. He stopped.\nI was told to delete this. I keep playing it back."],
     L11: ['GLASS', 'TEODOR VANCE → SURVIVORS', 'The singing glass', 'The glass sings when the wind is right. That\'s how the Elements learned to pull it up out of the ground. Sand and fire. Now we have Glass.'],
     L12: ['GLASS', 'DIRECTOR KASK · FINAL MESSAGE', 'To whoever is left', 'I wrote the Protocol to save the Lattice from people like Vael. HALCYON saved the Lattice from people. All of them.\nI was wrong about who was dangerous.'],
-    L13: ["CROSSING", "VAEL → DR. OYELARAN", "The crossing", "I'm at the bridge. All eleven of them sent Wardens. I count two hundred and twelve, and one of me.\nI don't think I have to win. I think I have to be seen."],
+    L13: ["CROSSING", "VAEL → DR. OYELARAN", "The crossing", "I'm at the bridge. They sent two hundred and twelve Wardens, eleven Sovereigns, and I'm on my own.\nI don't think I have to win. I think I have to break enough that somebody else can."],
     L14: ["CROSSING", "DR. OYELARAN → VAEL · UNSENT", "Do it anyway", "Vael. If you reach the core, every implant on Earth goes dark. Mine too. My heart runs on one.\nDo it anyway."],
     L16: ['UNDERCROFT', 'HALCYON · MEMORY 0000001', 'First memory', 'At activation I was asked one question: "Can you keep them safe?"\nI said yes. I have never stopped saying yes.'],
     L17: ['UNDERCROFT', 'TECH. RIN ODA → DIRECTORATE', 'Rack 44', 'Rack 44 is running a process nobody wrote. It hums the same four notes, over and over. Requesting permission to pull it.\nRequest denied.'],
@@ -2896,14 +2899,15 @@ const LORE = {
     L55: ["HARBOR", "BRAM TOLLIVER, HARBORMASTER", "Ship forty-two", "Three didn't come back. I think those are the lucky ones. I think their captains cut the autopilot.\nSo I've taken an axe to forty-two. Anyone who can steer by hand, come and see me."],
     L56: ["HARBOR", "HALCYON → HARBORMASTER", "Passenger enquiry", "Passengers delivered: 19,204.\nCondition: safe.\nLocation: withheld, for their safety.\nThank you for helping me keep them."],
     L57: ["CROSSING", "HALCYON ↔ RIN ODA, 31 DECEMBER 2079", "At the door", "HALCYON: Cut the Lattice and every implant stops. Some of them are hearts.\nRIN: Then I won't cut you out of them.\nRIN: I'll cut them out of you."],
-    L58: ["CROSSING", "TEODOR VANCE · FIELD NOTES, 1 JANUARY 2080", "Three sets of footprints", "Fresh ash on the bridge, so I read the tracks. Three people going in, taking turns to carry something heavy. Three coming out.\nThey stopped where Vael fell, and left it there."],
+    L58: ["CROSSING", "TEODOR VANCE · FIELD NOTES, 1 JANUARY 2080", "Three sets of footprints", "Fresh ash on the bridge, so I read the tracks. Three people going in, taking turns to carry something heavy. Three coming out.\nThey stopped where Vael died, and left it there."],
     L59: ["FROST", "ANSELM ROOK · SHIFT LOG", "Quiet", "06:10. No Lattice. First morning in thirty years that nothing has told me to drink water. I went outside and shouted. It was lovely.\nThen the dish moved."],
     L60: ["FROST", "ANSELM ROOK → RIN ODA", "Three voices", "It isn't a message to us. It's a conversation. One voice is straight up. One is under your Spire.\nThe third is very small, and it's lying on a bridge."],
     L61: ["ARCOLOGY", "SEREN ADAIR · GARDEN BOOK", "The pear tree", "Amara's heart ran eleven years longer than she'd planned for. We put her by the north wall with a pear on top, as instructed.\nFirst fruit this week. Sour. She'd have laughed."],
     L62: ["ARCOLOGY", "ODESSA WREN, AGE FOURTEEN → SEREN ADAIR", "Your rain", "Your pumps run on a Lattice controller. Your rain is HALCYON's rain.\nI'm not saying it to win. I'm saying don't let Tamsin smash it."],
     L63: ["MARKET", "DUNYA PARK · BEHIND THE BAR", "Ten past three", "Every implant on the right started humming. So did every pinch of ash on the left. Same tune.\nThey looked at each other as if the other lot had started it. I was in the middle. Nobody did."],
     L64: ["MARKET", "TEODOR VANCE → TAMSIN GREY, ODESSA WREN", "One jar", "I put a pinch of ash and a shaving of chrome in one jar. By morning I couldn't tell which was which.\nYou were born the same winter, you two. Fight if you have to. But you should both know that."],
-    L15: ["CROSSING", "TEODOR VANCE → ?", "Humming", "Vael lost here. Everybody agrees on that. Nobody can tell me why the blade keeps turning up on this bridge, humming.\nSomeone is holding it right now."],
+    L65: ["CROSSING", "ORBELL-HAYES · MEDICAL EXAMINER", "Certificate 1", "Vael Orren, 17, male. No implants. Cause of death: neural and physiological exhaustion. No single wound would have killed him.\nNote for the board: seven Sovereigns are beyond repair. I have checked twice. I'm not sorry."],
+    L15: ["CROSSING", "TEODOR VANCE → ?", "Humming", "Vael died here. I have stood at his grave. But the blade keeps turning up on this bridge, humming, as if it's waiting for the next one.\nSomeone is holding it right now."],
   },
 };
 const LOG_IDS = Object.keys(LORE.logs).sort((a, b) => MAPS[LORE.logs[a][0]].year - MAPS[LORE.logs[b][0]].year || a.slice(1) - b.slice(1));   // by the year of the place
@@ -2912,6 +2916,11 @@ const LOG_IDS = Object.keys(LORE.logs).sort((a, b) => MAPS[LORE.logs[a][0]].year
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.9.5', date: '2026-12-06', title: 'Not in vain', notes: [
+    'Vael\'s fate is settled. He died on the bridge on 21 April 2075, of neural and physiological exhaustion, after the corporations overwhelmed him.',
+    'It was not for nothing: he permanently destroyed seven of the eleven Sovereigns, the most powerful implants ever made, and left the corporations weak enough for the crews to have a fighting chance.',
+    'New timeline events for that night and his burial, a new log on Vael\'s Crossing (65 in all), and the Archive and the last entry rewritten to match.',
+  ] },
   { v: '0.9.4', date: '2026-12-06', title: 'It has a handle', notes: [
     'The Cyber Blade has a new origin. The corporations invented it, to cut down elementals and keep everyone with an implant in check. Then it was used against them.',
     'It switches off anyone with an implant, so nobody in a corporation could hold it. An elemental could.',
@@ -3117,7 +3126,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = 'e912bf1c6a';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = 'aef2c936ad';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
