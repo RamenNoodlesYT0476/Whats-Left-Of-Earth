@@ -6,6 +6,13 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.9.3 · Every year (2026-12-06)
+
+- The TIMELINE now has 112 dated events in nine chapters, with something for every single year from 2030 to 2100.
+- Pick a date and the background changes to the place it happened, as it looked then. Pick it again to return to your rooftop.
+- New places to see there: the Assembly at Halden, the mountain where the stone fell, Sector Nine through fifty years, a crew hideout, the winter camps, and the table of the eleven corporations as its chairs empty.
+- The eleven corporations now have names, and dates for when each one fell. Two new people: Aldous Kask and Hanne Lindqvist.
+
 ### v0.9.2 · One against eleven (2026-12-06)
 
 - The history of the world is rewritten. 2030 to 2040: the corporations go to war with the governments, and win. 2045 to 2060: implants turn the old world into the cyber society, and the corporations start to clash.
@@ -235,7 +242,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 19:50 | 0.9.2 | this update | v0.9.2: One against eleven | FRAMEWORK.md, index.html |
+| 2026-12-06 20:18 | 0.9.3 | this update | v0.9.3: Every year | FRAMEWORK.md, index.html |
+| 2026-12-06 19:50 | 0.9.2 | `6c8c7f8` | v0.9.2: One against eleven | FRAMEWORK.md, index.html |
 | 2026-12-06 19:37 | 0.9.1 | `9b9d7e2` | v0.9.1: The fifth note | FRAMEWORK.md, index.html |
 | 2026-12-06 19:29 | 0.9.0 | `f4ad554` | v0.9.0: Thirteen moments | FRAMEWORK.md, index.html |
 | 2026-12-06 16:33 | 0.8.5 | `190d59e` | v0.8.5: New arrangements | FRAMEWORK.md, index.html |

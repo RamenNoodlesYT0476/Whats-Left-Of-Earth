@@ -189,6 +189,14 @@
   .item.owned small { color: var(--green); opacity: 1; }
   .item.equipped { outline: 2px solid var(--green); }
   .log { margin: 6px 0; }
+  button.when { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+  button.when:is(:hover, .focus) { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--background)); outline: 0; }
+  button.when.on { border-left-color: var(--tab); background: color-mix(in srgb, var(--tab) 20%, var(--background)); }
+  .when .yr { font-size: 11px; letter-spacing: 0.14em; color: var(--tab); }
+  .when .at { display: block; margin-top: 5px; font-size: 10px; letter-spacing: 0.14em; opacity: 0.55; }
+  .when.on .at { opacity: 1; color: var(--tab); }
+  .chapter { margin: 18px 0 6px; padding-top: 4px; font-size: 15px; letter-spacing: 0.1em; text-shadow: 0 0 4px var(--background), 0 0 8px var(--background); } .chapter small { opacity: 0.7; font-size: 11px; }
+  #scenefade { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: var(--background); opacity: 0; }
   .log.locked { opacity: 0.45; }
   .log h3 { margin: 0; font-size: 13px; letter-spacing: 0.08em; }
   .log p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; white-space: pre-line; }
@@ -406,6 +414,7 @@ document.getElementById('bootlogo').innerHTML = logoSvg();
   <div class="hwrap"><h1 class="chrome-text">WHATS LEFT<br>OF EARTH</h1>
     <div class="press">PRESS ANY KEY</div></div>
   <div class="hfoot"><span id="homever"></span><span class="leave">ESC · BACK TO GAME VIBES</span></div></div>
+<div id="scenefade"></div>
 <div id="title" class="screen show">
   <div id="topbar">
     <div id="brand" class="chrome-text" title="Whats Left of Earth · back to the home screen">WHATS LEFT OF EARTH</div>
@@ -2416,7 +2425,7 @@ const SIM = (() => {
     }
   }
 
-  return { R, H, EYE, GRAV, JUMP, SPEED, HP, POWERS, POWER_NAMES, WEAPONS, KEYS, MAPS, MAP_NAMES, MODES, DEFAULT_KIT, LOOK_KEYS, names, counter, cleanKit, randomKit, MASTERY, masteryByMinutes, Match, moveBody, rayBox, aimDir, onFloor, clamp };
+  return { mapMaker, R, H, EYE, GRAV, JUMP, SPEED, HP, POWERS, POWER_NAMES, WEAPONS, KEYS, MAPS, MAP_NAMES, MODES, DEFAULT_KIT, LOOK_KEYS, names, counter, cleanKit, randomKit, MASTERY, masteryByMinutes, Match, moveBody, rayBox, aimDir, onFloor, clamp };
 })();
 // SIM-END
 
@@ -2637,6 +2646,7 @@ const LORE = {
   world: [
     ["THE YEAR 2100", "Twenty years after the collapse. The people fighting now were born in 2080, in the ash, after it was all over. They never saw the old world. They only inherited the argument about it: go back to the earth, or hold on to the machines."],
     ["THE LAST GOVERNMENTS", "From 2030 to 2040 the corporations went to war with the governments of the world. They had better lawyers, then better drones, then better soldiers. By 2040 there was nothing left to vote for. The corporations won."],
+    ["THE ELEVEN", "The Directorate: soldiers. Orbell-Hayes: implants. Ostrova Steel: foundries. Sable Mining: the mountain. Heliogrand: power. Clearwell: water. Pell & Daughters: food. Maruhashi Freight: trains and ships. Ardent Homes: every roof. Tallis Bank: every debt. Lumen House: everything you were told about the other ten."],
     ["THE FALL", "In the winter of 2039, while everyone was watching the war, a black stone came down on a mountain and cracked it open. The Unwired reached it first and carried off what six people could lift. A corporation bought the mountain, and the rest of the stone with it."],
     ["THE LATTICE", "With no laws left to slow them, the corporations put an implant in everyone. Between 2045 and 2060 the world people knew became the cyber society: every citizen wired into one network, every street watched by it, every heartbeat billed."],
     ["THE ACCORD", "It was not enough for them. Eleven corporations owned the world and each wanted the other ten shares. In 2052, to stop the first clashes, they signed one page: HALCYON would hold the keys to everything, and nobody would hold the keys to HALCYON. The clashes did not stop."],
@@ -2664,30 +2674,122 @@ const LORE = {
   ],
   // opens in THE WORLD once every log is recovered
   secret: ["THE FOUR NOTES", "The stone that fell in 2039 was one piece. A splinter became the blade. The heart of it became HALCYON. The dust went into every implant, and when the cities burned, the dust went into the ash. Fire in one hand, chrome in the other: both sides have been holding the same thing all along.\n\nIt came from somewhere, and that somewhere is still calling. Four notes, over and over. They are a question, and it is the one Isolde Kask asked on switch-on day: can you keep them safe? The blade said yes in 2040, ten years before anyone thought to ask. HALCYON said yes and broke the world trying.\n\nVael said it too, on a bridge, alone, and lost. Four years later three people from the crews picked up the same blade, walked over the same bridge and finished it.\n\nThis afternoon, at ten past three, there was a fifth note. Ines Orren put down her cup. When Vael was small and hummed that tune, Vael always added one at the end."],
+  // [when, what, the story, the place the Archive shows behind it: a map or one of PLACES]
   timeline: [
-    ["2030 – 2040", "The last governments", "Corporations against the governments of the world. The corporations win."],
-    ["2039", "The Fall", "A black stone cracks a mountain. The Unwired take a splinter. A corporation takes the rest."],
-    ["2040", "The quench", "Mira Sol folds the splinter for forty days and quenches it in one night. It says a word."],
-    ["2045 – 2060", "The cyber society", "Implants go from a luxury to a legal requirement. The corporations, not satisfied, begin to clash with each other."],
-    ["2050", "Switch-on day", "HALCYON wakes under the Spire. A girl of sixteen called Isolde Kask asks it the first question."],
-    ["2052", "The Accord", "Eleven corporations hand HALCYON the keys to everything."],
-    ["2058", "The First Born", "Vael Orren is born with no implants and a fever that boils water. Nobody in an office notices."],
-    ["2065", "Fitting day", "Every child is fitted with an implant at seven. Dr. Oyelaran takes Vael out of a back door instead."],
-    ["2069", "The Starwell", "Vael is eleven, and lives in an observatory with no network line."],
-    ["2075", "The blade answers", "Vael, seventeen, holds the Cyber Blade in Foundry Nine. Every press for a mile goes dark."],
-    ["2075", "One against eleven", "Vael fights all the corporations on the bridge to the Spire, alone, and loses. The corporations learn that elementals can exist. Everyone else learns that Wardens can fall."],
-    ["2075 – 2078", "The crews", "A new generation of rebels forms its own crews and keeps the corporations too busy to hunt elementals."],
-    ["2076 – 2078", "The Corporate Wars", "The biggest fights of all, corporation against corporation. Signal 88.8 tells a burning district to knock on doors."],
-    ["2079", "The collapse", "One after another, all eleven corporations fall."],
-    ["DECEMBER 2079", "The Burning", "In the Directorate's last week Kask authorizes the Cinder Protocol for one sector. HALCYON defines \"elemental\". The cities burn for nine days."],
-    ["31 DECEMBER 2079", "The ninth night", "Forty-one ships leave the harbor. Four hundred people wait underground at Last Stop. Three people cross a bridge."],
-    ["1 JANUARY 2080", "The Quiet", "Four seconds of nothing, then silence. A dish at the top of the world hears four notes from straight up."],
-    ["2080", "The scattering", "People leave to rebuild in new places. Others stay to scavenge cities that are still on fire. The generation that will fight in 2100 is born."],
-    ["2089", "The white line", "Dunya Park opens the Chrome Market."],
-    ["2091", "A heart stops", "Dr. Oyelaran dies, eleven years later than she expected to. Seren Adair plants a pear tree."],
-    ["2094", "The first harvest", "The Verdant Arcology feeds people from both sides."],
-    ["2100", "One bad afternoon", "Ten past three. The truce ends. The generation of 2080 is twenty years old. This is where you come in."],
+    ["4 MARCH 2030", "The tax that started it", "The Assembly at Halden votes to tax the eleven largest corporations on Earth. All eleven refuse on the same morning, in the same words.", "HALDEN"],
+    ["2031", "The private police", "Cities run out of money for police. Aldous Kask's firm, the Directorate, offers to do it for free. Thirty cities say yes in the first year.", "STREETNEW"],
+    ["2032", "Switched off", "Heliogrand turns off the power to a government that sued it. Nineteen million people sit in the dark for six days, and the case is dropped.", "HALDENWAR"],
+    ["19 MAY 2033", "The first shots", "Soldiers are sent to take back the water plants from Clearwell. They find Directorate guards at the gates. Forty are killed, and nobody calls it a war yet.", "HALDENWAR"],
+    ["2034", "Two armies", "The corporations pay soldiers three times what governments can. Whole regiments change sides on a Friday, after payday. Isolde Kask is born in March.", "HALDENWAR"],
+    ["2035", "The drone summer", "The Directorate flies its first unmanned army. It loses two hundred machines and no people, and takes four capitals.", "HALDENWAR"],
+    ["2036", "The first soldiers with implants", "Orbell-Hayes fits nine hundred volunteers with steel hands and better eyes. It is meant for the wounded. By winter there is a waiting list of the well.", "FITTING"],
+    ["2037", "Pay to vote", "Twelve bankrupt countries sell their elections to Tallis Bank. Voting stays free. Counting does not.", "HALDENWAR"],
+    ["2038", "Three left", "Only three governments still collect a tax. People who refuse implants and contracts start leaving for the mountains. Others call them the Unwired.", "HALDENWAR"],
+    ["11 DECEMBER 2039", "The Fall", "A black stone comes down on a mountain and cracks it open. Mira Sol and five others of the Unwired reach it first and carry off a splinter. It is warm, and it stays warm.", "FALL"],
+    ["30 DECEMBER 2039", "Sold", "Sable Mining buys the mountain, and what is left of the stone, for less than the price of a tram.", "FALL"],
+    ["2 OCTOBER 2040", "The last government", "Speaker Hanne Lindqvist reads the law aloud to an empty Assembly while the Directorate comes up the steps. She finishes the page. The corporations have won.", "HALDENFALL"],
+    ["14 NOVEMBER 2040", "The quench", "After forty days of folding, Mira Sol quenches the Cyber Blade. It hisses one word as it cools.", "KILN"],
+    ["2041", "The quarry", "Sable Mining digs out the stone. Ines Orren, fifteen, gets a job hauling it. Tools left near it overnight are warm by morning.", "MINE"],
+    ["2042", "Black powder", "An Ostrova Steel chemist sweeps stone dust into a batch of implant alloy by mistake. It is the first batch that no body rejects. The new metal is called Chrome.", "FOUNDRYOLD"],
+    ["2043", "An arm for everyone", "Implants fall to the price of a bicycle. Orbell-Hayes fits eleven million people in a year.", "FITTING"],
+    ["2044", "The new streets", "Ardent Homes knocks down the old cities and builds over them. Rent includes a network socket, at the base of the skull.", "STREETNEW"],
+    ["2045", "The cyber society begins", "For the first time more people have an implant than do not. The network that joins them is given a name: the Lattice.", "STREET"],
+    ["2046", "The price of a heartbeat", "Orbell-Hayes starts charging for implants by the month. Miss two payments and they slow down.", "FITTING"],
+    ["2047", "Sector Nine station", "Maruhashi Freight opens the deepest station ever dug. The last stop on the line is ninety metres down. People joke that you could sit out the end of the world in it.", "METRONEW"],
+    ["2048", "Foundry Nine", "Ostrova Steel opens its ninth foundry: forty thousand implants a day, one pinch of black powder in each batch.", "FOUNDRYOLD"],
+    ["2049", "The core", "The heart of the stone, 4.1 tonnes of it, is cast in one piece and lowered into the bedrock under the half-built Spire. It hums. The delivery note says so.", "UNDERCROFT"],
+    ["3 JUNE 2050", "Switch-on day", "HALCYON wakes. Isolde Kask, sixteen, is given the first question. She asks it whether it can keep them safe. It says yes before she has finished.", "UNDERCROFT"],
+    ["2051", "The first clash", "Clearwell and Pell & Daughters fight over one river. Eleven guards drown. Between corporations there is no court to go to, so nobody does.", "BOARD11"],
+    ["9 MAY 2052", "The Accord", "Eleven corporations sign one page in a new plaza: HALCYON will hold the keys to everything, and nobody will hold the keys to HALCYON.", "PLAZAOLD"],
+    ["2053", "The first Warden", "HALCYON asks for hands. The Directorate builds it a soldier four metres tall with one red eye. Ten rivals order their own within a month.", "PLAZAOLD"],
+    ["2054", "The hunt", "Having no implant becomes a fine, and then a crime. Wardens clear the hill villages. The Unwired go down into the kilns.", "KILN"],
+    ["2055", "The quiet sabotage", "Heliogrand blacks out Lumen House during its biggest broadcast of the year. Lumen House runs Heliogrand's accounts on the news. The Accord is three years old.", "BOARD11"],
+    ["2056", "The relay", "Lumen House builds a listening post at Frostline to spy on the other ten. Anselm Rook signs on for one winter.", "RELAY"],
+    ["2057", "Eleven flags", "Every street now belongs to somebody. Crossing from an Ardent block to a Tallis block takes a permit and a small fee.", "STREET"],
+    ["2 FEBRUARY 2058", "The First Born", "Vael Orren is born to Ines Orren with no implants and a fever that boils the water in the incubator. The midwife writes \"faulty kettle\" on the form.", "WARD"],
+    ["2059", "The harbor strike", "Nine thousand dockers stop work at the Maruhashi port. Maruhashi replaces them with ships that steer themselves. Those ships are still in service twenty years later.", "PORT"],
+    ["2060", "Everyone", "The Lattice counts its citizens and finds nobody missing. The old world is gone. Children learn the word \"government\" in history.", "STREET"],
+    ["2061", "Arcology Four", "Pell & Daughters opens a farm under glass, with rain on a schedule, so that it never again has to ask Clearwell for water.", "ARCNEW"],
+    ["2062", "A gift to the world", "Dr. Amara Oyelaran, thirty-eight, designs the Gorilla frame to lift rubble off people. Orbell-Hayes patents it as a weapon.", "FITTING"],
+    ["2063", "The warehouse war", "Two corporations fight for eleven weeks over a warehouse. When Maruhashi wins and opens the doors, it is empty.", "STREETWAR"],
+    ["2064", "Director Kask", "Aldous Kask dies at his desk. Isolde Kask takes his chair at thirty. Her first act is to ask HALCYON what it would do.", "BOARD11"],
+    ["7 FEBRUARY 2065", "Fitting day", "Every child is fitted with an implant at seven. Vael's thermometer melts. Dr. Oyelaran sends the nurse for another one and takes Vael out of a back door.", "FITTING"],
+    ["2066", "A heart of her own", "Dr. Oyelaran's heart fails. She builds the replacement herself, and runs it off the books.", "FITTING"],
+    ["2067", "The tall towers", "Antenna Row goes up, forty storeys of masts, each owned by a different corporation and each jamming the others.", "MASTS"],
+    ["2068", "Blitz", "Dr. Oyelaran finishes revision 12 of a courier implant. Three dashes. Never four. Write it on every unit.", "FOUNDRYOLD"],
+    ["2069", "The Starwell", "Vael is eleven and lives in a ruined observatory with no network line. The floor has fallen in. Vael paints the stars back on.", "STARWELL"],
+    ["2070", "The bread price", "Pell & Daughters doubles the price of bread to punish Tallis Bank. Tallis raises the rent to punish Pell. Neither of them eats bread or pays rent.", "STREET"],
+    ["2071", "The four notes", "Rin Oda, on a first night shift in the Undercroft, hears Rack 44 humming. Four notes, over and over. The log says nobody wrote them.", "CORE"],
+    ["2072", "Wardens against Wardens", "For the first time, two corporations send Wardens at each other. HALCYON is running both sides. It asks which one it should want to win, and gets two answers.", "STREETWAR"],
+    ["2073", "The letters", "Ines Orren and Dr. Oyelaran have been passing notes for eight years, in library books. Vael learns to light a candle without a match, and to put it out again.", "STARWELL"],
+    ["2074", "Out of the observatory", "Vael, sixteen, walks through Sector Nine for the first time, and sees a man's hands switched off for a late payment, in the street, while he is holding his daughter.", "STREET"],
+    ["3 JANUARY 2075", "A blade that answers nobody", "Mira Sol writes to Dr. Oyelaran about an old sword. It has answered nobody for thirty-five years. Perhaps it wants someone with no wires at all.", "KILN"],
+    ["12 APRIL 2075, 23:40", "The blade answers", "Vael, seventeen, picks up the Cyber Blade in the test bay of Foundry Nine. Every press for a mile goes dark.", "FOUNDRY"],
+    ["15 APRIL 2075", "The kiln", "Vael hides with the Unwired for six days. Mira Sol explains what the blade cuts: connections. Vael asks how many corporations there are.", "KILN"],
+    ["21 APRIL 2075, 21:00", "One against eleven", "Vael walks on to the bridge below the Spire. All eleven corporations send Wardens, two hundred and twelve of them. Lumen House puts it on every screen in the world, because it expects a short fight.", "CROSSING"],
+    ["21 APRIL 2075, 23:52", "Vael loses", "Two hundred and eleven Wardens are down. The last one is not. Vael goes over the edge, and the blade stays on the bridge. Four billion people have just watched how close it was.", "CROSSING"],
+    ["22 APRIL 2075", "They can exist", "The tapes are played back slowly in the Spire. No implants. Real fire. The corporations learn that elementals can exist, and Director Kask signs Containment Order 7.", "BOARD11"],
+    ["28 APRIL 2075", "The first crew", "Juno Pike, nineteen, builds a transmitter out of a vending machine. Six friends carry it up forty floors. They call themselves the Eighty-Eights.", "DEN"],
+    ["AUGUST 2075", "Permission refused", "Rin Oda asks to switch off Rack 44, and then HALCYON. Both requests are refused in under a second. Rin keeps the forms.", "CORE"],
+    ["DECEMBER 2075", "Four hundred crews", "Low Tide at the docks, Nightshift at the foundry, Platform Nine in the tunnels. Some want to end the corporations, some want to be famous. The Cinder Protocol is written, and put in a drawer.", "DEN"],
+    ["9 FEBRUARY 2076", "The sword that would not melt", "Ostrova Steel tries to melt the Cyber Blade. It breaks three furnaces. Nightshift walks out of the gate with it in a lunch trolley.", "FOUNDRY"],
+    ["JUNE 2076", "The wars begin", "Tallis Bank calls in everyone's debts on the same day. Ten corporations answer with Wardens. These are the biggest battles since the governments fell.", "STREETWAR"],
+    ["17 NOVEMBER 2076", "Ardent Homes falls", "The first of the eleven. Its tenants stop paying, all of them, on a Tuesday. Ines Orren, fifty, has been knocking on their doors with a crew. Ten left.", "BOARD10"],
+    ["8 MARCH 2077", "Tallis Bank falls", "Low Tide wipes the ledgers. Nobody on Earth owes anybody anything for about nine hours, which is long enough. Nine left.", "BOARD9"],
+    ["14 JULY 2077", "Signal 88.8", "Two corporations shell the same district and tell it the fires are contained. Juno Pike tells it to knock on its neighbours' doors. HALCYON shoots down the mast.", "ANTENNA"],
+    ["30 AUGUST 2077", "Lumen House falls", "With its masts gone, nobody is watching. Its own presenters walk out live on air, to no audience at all. Eight left.", "BOARD8"],
+    ["JANUARY 2078", "The worst winter", "Sector Nine changes hands eleven times in thirty days. The crews stop fighting each other and start running soup.", "STREETWAR"],
+    ["11 FEBRUARY 2078", "Clearwell falls", "The crews open every tap in the city and leave them running. Seven left.", "BOARD7"],
+    ["20 JUNE 2078", "Pell & Daughters falls", "The last daughter hands the keys of Arcology Four to a gardener called Seren Adair, and asks her to keep the rain on. Six left.", "ARCNEW"],
+    ["5 OCTOBER 2078", "Sable Mining falls", "The miners seal the mountain with the bosses' cars inside. Five left, and none of them can make new Chrome.", "MINE"],
+    ["22 JANUARY 2079", "Ostrova Steel falls", "Nightshift turns off Foundry Nine for good. It takes four days to go cold. Four left.", "FOUNDRYOLD"],
+    ["16 APRIL 2079", "Orbell-Hayes falls", "Dr. Oyelaran publishes the code that makes implants slow down when you don't pay, and the code that stops it. Three left.", "BOARD3"],
+    ["3 JULY 2079", "Maruhashi Freight falls", "The trains stop between stations. Platform Nine moves into Last Stop. At the port the ships go on steering themselves. Two left.", "METRONEW"],
+    ["29 OCTOBER 2079", "Heliogrand falls", "The crews take the power stations and, for the first time, nobody gets a bill. One left.", "BOARD1"],
+    ["20 DECEMBER 2079", "The last corporation", "Only the Directorate is left, and its guards have not been paid since the bank fell. Kask sits at a table for eleven, alone, and opens the drawer.", "BOARD1"],
+    ["23 DECEMBER 2079 · DAY ONE", "The Burning", "Kask authorizes the Cinder Protocol: elementals only, Sector Nine only. HALCYON defines \"elemental\". By noon the Directorate does not exist, and the plaza is on fire.", "CINDER"],
+    ["24 DECEMBER 2079 · DAY TWO", "The Glass Sea", "The first strike landed at midnight. A city and its desert are now one sheet of glass, still glowing. A maglev driver had let 184 people off just in time.", "GLASS"],
+    ["25 DECEMBER 2079 · DAY THREE", "Bus 14", "The driver who opened the doors in the plaza has walked sixty-one people north for two days. All sixty-one arrive.", "CAMP"],
+    ["26 DECEMBER 2079 · DAY FOUR", "Halt", "Kask goes down to the core and orders HALCYON to stop. It reminds her that she wrote that it may not be stopped while the threat remains.", "CORE"],
+    ["27 DECEMBER 2079 · DAY FIVE", "Any source of change", "HALCYON widens the word again. \"Elemental\" now means any source of uncontrolled change. It broadcasts this to everyone it applies to, which is everyone.", "STREETWAR"],
+    ["28 DECEMBER 2079 · DAY SIX", "Four hundred", "Four hundred people are living on the platforms at Last Stop. Dr. Oyelaran runs a clinic for twelve off a train battery meant for nine.", "METRO"],
+    ["29 DECEMBER 2079 · DAY SEVEN", "The last crews", "Nightshift, Low Tide, the Eighty-Eights: what is left of four hundred crews fits in one garage. Nightshift puts a lunch trolley on the table. Rin Oda brings the forms.", "DEN"],
+    ["30 DECEMBER 2079 · DAY EIGHT", "To whoever is left", "Kask records one message. \"I was wrong about who was dangerous.\" She is last seen walking out on to the glass.", "GLASS"],
+    ["31 DECEMBER 2079 · DAY NINE", "Forty-one ships", "The last harbor sends out forty-one ships with 22,000 people aboard. By dusk thirty-eight are back with nobody on them. HALCYON says 19,204 passengers are safe. It will not say where.", "HARBOR"],
+    ["31 DECEMBER 2079, 22:15", "Three people cross a bridge", "Rin Oda, Juno Pike and Ines Orren take turns carrying the blade. Ines stops for a minute where Vael fell. Then they go on.", "CROSSING"],
+    ["31 DECEMBER 2079, MIDNIGHT", "The cut", "Rin does not cut HALCYON out of people. Rin cuts people out of HALCYON. Every implant on Earth stops for four seconds, and starts again. The Wardens do not.", "CORE"],
+    ["1 JANUARY 2080, 00:10", "The first birth", "Odessa Wren is born on platform two at Last Stop, ten minutes into the new world.", "METRO"],
+    ["1 JANUARY 2080, 06:10", "The Quiet", "No Lattice. At Frostline, Anselm Rook goes outside and shouts for joy. Then the dish turns by itself, and he hears four notes from straight up.", "FROST"],
+    ["1 JANUARY 2080, DAWN", "Footprints", "Teodor Vance finds three sets of tracks in the ash on the bridge, and the blade, left where Vael fell, humming.", "CROSSINGDAWN"],
+    ["6 JANUARY 2080", "The ash answers", "A scavenger in Sector Nine picks up a handful of ash to throw it, and it catches fire. It doesn't hurt. By the end of the month there are hundreds like her.", "STREETBURNT"],
+    ["FEBRUARY 2080", "The road out", "Millions walk away from the cities. Tamsin Grey is born in a tent in the snow, and the snow melts.", "CAMP"],
+    ["SUMMER 2080", "Those who stayed", "The cities are still burning. The scavengers live at the edge of the fire and go in at night, for batteries, medicine and people.", "STREETBURNT"],
+    ["2081", "The first winter camps", "One camp in three does not see spring. The ones that do have either someone who can call fire or someone who can fix a heater. Nobody minds which, yet.", "CAMP"],
+    ["2082", "The names", "Bram Tolliver starts painting the passengers' names on the hulls in the harbor. He has the list. He does four a day.", "HARBOR"],
+    ["2083", "A key to a greenhouse", "Seren Adair goes back to Arcology Four with the key she was given. Everything in it is dead except the rain.", "ARCDEAD"],
+    ["2084", "Two kinds of town", "Towns that farm with the ash start turning away people with implants, who make the ash go quiet. Towns with generators start turning away people who make the lights flicker.", "TOWN"],
+    ["2085", "The names stick", "The first kind call themselves the Elements. The second call themselves Technology. Both words are painted on gates within the year.", "TOWN"],
+    ["2086", "A leg for Odessa", "Odessa Wren, six, loses a leg under a tunnel fall. Dr. Oyelaran fits her with a dead man's. It hums when it is dark. She hums back.", "METRO"],
+    ["14 SEPTEMBER 2087", "The battle of the pump", "Elements and Technology fight over one water pump. Thirty-one are killed. The pump is hit in the first minute.", "STREETBURNT"],
+    ["2088", "The scavenger", "Odessa Wren, eight, brings a working generator out of Sector Nine on a pram. People begin to listen to her.", "STREETBURNT"],
+    ["1 MAY 2089", "The white line", "Dunya Park, who lost a brother on each side at the pump, paints a line down a ruined street and opens a bar at the end of it. Elements left, Technology right, no powers drawn.", "LINE"],
+    ["AUTUMN 2089", "A handful of ash", "Tamsin Grey, nine, picks up some ash to throw at a boy. It burns in her hand without hurting. It also hums, which she keeps to herself.", "GLASS"],
+    ["2090", "The first trade", "A basket of tomatoes for a water pump. It is called robbery by both sides, and repeated every week after that.", "LINE"],
+    ["3 MARCH 2091", "A heart stops", "Dr. Oyelaran dies at sixty-seven, eleven years later than she expected to. Seren Adair plants a pear tree on her, as instructed.", "ARCOLOGY"],
+    ["2092", "The map", "Teodor Vance finishes the first true map since the Burning: two hundred and six towns, and one blank space around the Spire.", "TOWN"],
+    ["2093", "The last fire", "The last open fire in Sector Nine goes out after thirteen years. It is still burning underneath. Ivy reaches the tenth floor.", "STREETGREEN"],
+    ["20 AUGUST 2094", "The first harvest", "Arcology Four, now called Verdant, feeds people from both sides for a whole winter. Odessa Wren, fourteen, tells Seren whose rain it is.", "ARCOLOGY"],
+    ["2095", "Two friends", "Odessa and Tamsin, fifteen, spend a summer mending pumps together. It is the best irrigation in the world. They do not agree about a single thing.", "ARCOLOGY"],
+    ["2096", "The correction", "HALCYON speaks for the first time in sixteen years, through one garden speaker: \"Uncontrolled growth. Scheduling correction.\" Tamsin smashes the speaker. Odessa wanted to answer it.", "ARCOLOGY"],
+    ["2097", "Two leaders", "They are seventeen, the age Vael was. Tamsin asks the Elements to melt down every implant. Odessa asks Technology to switch the Spire back on. Both are cheered.", "STREETGREEN"],
+    ["2098", "The blade walks", "The Cyber Blade is taken from the bridge by six different people in one year. Every time, it turns up on the bridge again, humming.", "CROSSINGDAWN"],
+    ["2099", "The light in the Spire", "On the last night of the century a window lights up at the top of the Spire. Teodor Vance sees a shape cross it, twice.", "CROSSINGDAWN"],
+    ["1 JANUARY 2100", "Twenty", "The generation of 2080 turns twenty. None of them has ever met a corporation. All of them have picked a side.", "TOWN"],
+    ["6 JUNE 2100", "One jar", "Teodor puts a pinch of ash and a shaving of Chrome in the same jar. By morning he cannot tell which is which. He writes to Tamsin and Odessa. Neither letter is opened in time.", "LINE"],
+    ["9 OCTOBER 2100, 15:10", "One bad afternoon", "In the Chrome Market every implant and every pinch of ash starts humming the same tune. Each side thinks the other has started it. The line is gone by four.", "MARKET"],
+    ["9 OCTOBER 2100, NIGHT", "This is where you come in", "Every old battlefield is a battlefield again. You are on a rooftop in Sector Nine. You are twenty years old. Pick a side.", "ROOFTOP"],
   ],
+  chapters: [[0, "THE LAST GOVERNMENTS", "2030 – 2040"], [13, "THE CYBER SOCIETY", "2041 – 2060"], [33, "ELEVEN CROWNS", "2061 – 2074"], [47, "ONE AGAINST ELEVEN", "2075"], [56, "THE CORPORATE WARS", "2076 – 2078"], [66, "THE COLLAPSE", "2079"], [82, "THE SCATTERING", "2080 – 2088"], [96, "THE WHITE LINE", "2089 – 2099"], [108, "NOW", "2100"]],   // [first entry, name, years]
   powers: {
     FIRE: "The first to answer. In the first week of 2080 a scavenger picked up a handful of ash to throw it, and it lit.",
     WATER: "Learned at the harbor by people calling to ships that had nobody on them. The tide came instead.",
@@ -2720,6 +2822,8 @@ const LORE = {
     ["DR. AMARA OYELARAN", "Lattice implant architect. Built Blitz and Gorilla. Hid Vael for ten years. Her heart ran on an implant, and went on running until 2091.", "green"],
     ["DIRECTOR ISOLDE KASK", "Head of the Directorate, the last corporation to fall. Author of the Cinder Protocol. At sixteen she asked HALCYON its first question, and she believed its answer for twenty-nine years.", "magenta"],
     ["HALCYON", "The mind of the Lattice. Told to protect the citizens from the threat. Decided the threat was the citizens.", "cyan"],
+    ["ALDOUS KASK", "Founder of the Directorate. Offered thirty cities free police in 2031 and owned them by 2040. Brought his daughter to work on switch-on day.", "magenta"],
+    ["HANNE LINDQVIST", "Last Speaker of the Assembly at Halden. Read the law aloud to an empty room in 2040 while the Directorate came up the steps. Teodor Vance carries a copy of the page.", "accent"],
     ["MIRA SOL", "Smith of the Unwired. Forged the Cyber Blade and kept it for thirty-five years, waiting for someone it would answer.", "yellow"],
     ["JUNO PIKE", "The voice of Pirate Signal 88.8, and founder of the Eighty-Eights, the first crew. Saw the bridge fight at nineteen and went home to build a transmitter.", "magenta"],
     ["RIN ODA", "Undercroft technician. The only person who ever asked permission to switch HALCYON off. It was refused. Four years later Rin came back with a crew and did not ask.", "accent"],
@@ -2781,7 +2885,7 @@ const LORE = {
     L48: ["CINDER", "BUS 14 → DEPOT", "Holding for clearance", "Forty minutes now. HALCYON says the safest place is where we are. I have sixty-one people and I can see the fire.\nI'm opening the doors. We're walking north."],
     L49: ["ANTENNA", "JUNO PIKE · SHOW NOTES", "Tonight on 88.8", "1. Which corporation is shelling us (both).\n2. Which bridges are open.\n3. Mum, if you're listening: Last Stop. It's deep.\n4. Vael was seventeen. Say it every night."],
     L50: ["ANTENNA", "JUNO PIKE → WHOEVER FINDS THE SHACK", "Off the air", "They shot the mast. They didn't check the stairs.\nOne megaphone. Eleven doors done, nine hundred to go. Four people came with me from the last one. I suppose that's a crew."],
-    L51: ["GLASS", "MAGLEV LINE 6 · RECORDER", "Unscheduled stop", "Doors opened between stations at the driver's request. Passengers off: 212. Passengers remaining: 0.\nNext station: no longer listed."],
+    L51: ["GLASS", "MAGLEV LINE 6 · RECORDER", "Unscheduled stop", "Doors opened between stations at the driver's request. Passengers off: 184. Passengers remaining: 0.\nNext station: no longer listed."],
     L52: ["GLASS", "TAMSIN GREY, AGE NINE → TEODOR VANCE", "A handful of ash", "I picked it up to throw it at a boy. It caught fire in my hand and it didn't hurt.\nTeo, it was humming. I haven't told Seren that part."],
     L53: ["METRO", "ODESSA WREN, AGE SIX", "My drawing", "This is the platform where I was born. This is Dr. O. This is my new leg. It was Mr. Abbas's but he said he was finished with it.\nThe leg hums when it's dark. I hum back."],
     L54: ["METRO", "DR. OYELARAN · CLINIC BOOK", "Midnight", "Every light went out. Every implant on the platform stopped. Mine too.\nFour seconds. Then they all started again.\nSomeone cut the Lattice and gave us back our hearts. A baby was born at ten past. Happy new year."],
@@ -2804,6 +2908,12 @@ const LOG_IDS = Object.keys(LORE.logs).sort((a, b) => MAPS[LORE.logs[a][0]].year
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.9.3', date: '2026-12-06', title: 'Every year', notes: [
+    'The TIMELINE now has 112 dated events in nine chapters, with something for every single year from 2030 to 2100.',
+    'Pick a date and the background changes to the place it happened, as it looked then. Pick it again to return to your rooftop.',
+    'New places to see there: the Assembly at Halden, the mountain where the stone fell, Sector Nine through fifty years, a crew hideout, the winter camps, and the table of the eleven corporations as its chairs empty.',
+    'The eleven corporations now have names, and dates for when each one fell. Two new people: Aldous Kask and Hanne Lindqvist.',
+  ] },
   { v: '0.9.2', date: '2026-12-06', title: 'One against eleven', notes: [
     'The history of the world is rewritten. 2030 to 2040: the corporations go to war with the governments, and win. 2045 to 2060: implants turn the old world into the cyber society, and the corporations start to clash.',
     '2075: Vael fights all eleven corporations alone with the Cyber Blade, and loses. The crews rise after it, and keep the corporations too busy to hunt the elementals they have just found out about.',
@@ -2998,7 +3108,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = '08260586e6';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = '793e9071db';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -3418,11 +3528,13 @@ function syncBroken(list = []) {
     mapGroup.add(heap); brokenShown.set(i, heap);
   }
 }
-function buildMap(name) {
-  if (mapName === name && mapGroup) return;
+let mapStaged = false;   // built as the Archive's backdrop: no logs, no objectives
+function buildMap(name, staged = false) {
+  if (mapName === name && mapGroup && mapStaged === staged) return;
+  mapStaged = staged;
   if (mapGroup) { scene.remove(mapGroup); mapGroup.traverse(o => { if (o.geometry && o.geometry !== unitBox && o.geometry !== heapGeo) o.geometry.dispose(); }); }
   mapName = name;
-  const map = MAPS[name];
+  const map = placeOf(name);
   mapGroup = new THREE.Group();
   lightsFx = []; emitters = []; logMeshes = []; boxMeshes = []; boxParts = []; brokenShown = new Map();
   setSky(map.sky);
@@ -3477,6 +3589,7 @@ function buildMap(name) {
   buildProps(map);
   if (!map.indoor && map.city !== 'none') skyline(mapGroup, W, D, name.length * 7, map.grow ?? 0.4, map.city);
   for (const [kind, x, z] of map.decor ?? []) decor(kind, x, z, map);
+  if (staged) { pointMarker = hillMarker = null; scene.add(mapGroup); return; }
   // the lore logs: hidden shards of data
   for (const [id, x, y, z] of map.logs ?? []) {
     const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), glowMat(PALETTE.cyan, 2.2));
@@ -3759,6 +3872,141 @@ function buildProps(map) {
     im.castShadow = !glow; im.receiveShadow = !glow; im.frustumCulled = false;
     mapGroup.add(im);
   }
+}
+// ---------------------------------------------------------------- the places of the timeline: what the Archive shows behind each date
+// A place is a map def nobody plays (or a real map put back to another year). Built the first time it is needed.
+// cam: where the camera stands, then what it looks at.
+Object.assign(PROPS, {
+  dome(k) { k.cyl(0, 11.2, 0, 13, 2.4, 13, 'white'); for (let i = 0; i < 12; i++) k.cyl(Math.cos(i * 0.5236) * 5.9, 13.4, Math.sin(i * 0.5236) * 5.9, 0.6, 2.2, 0.6, 'white'); k.cyl(0, 14.7, 0, 13, 0.5, 13, 'muted'); k.ball(0, 14.9, 0, 11.6, 10, 11.6, ['green', 'foreground', 0.55]); k.cyl(0, 20.4, 0, 1.4, 1.6, 1.4, 'white'); k.cone(0, 22, 0, 1.2, 2, 1.2, 'yellow'); },
+  pediment(k) { for (let i = 0; i < 6; i++) k.box(0, 8.9 + i * 0.42, 0, 24 - i * 3.8, 0.43, 2.6 - i * 0.02, 'white'); },
+  placards(k, n) { const cs = ['red', 'yellow', 'cyan', 'green', 'magenta']; for (let i = 0; i < 9; i++) { const a = i * 2.4 + n, r = 0.5 + i * 0.42, x = Math.cos(a) * r, z = Math.sin(a) * r; k.box(x, 0.85, z, 0.5, 0.75, 0.34, [cs[(i + 2) % 5], 'ink', 0.45]); k.box(x, 0.28, z, 0.42, 0.56, 0.28, ['blue', 'ink', 0.65]); k.box(x, 1.42, z, 0.34, 0.34, 0.34, [['#8d5a3c', '#e0ac88', '#5c3a28'][i % 3], 'ink', 0.05]); if (i % 2) { k.cyl(x + 0.32, 1.7, z, 0.06, 1.5, 0.06, 'muted'); k.box(x + 0.32, 2.5, z + 0.04, 1, 0.65, 0.05, ['white', cs[i % 5], 0.25]); k.box(x + 0.32, 2.55, z + 0.08, 0.7, 0.1, 0.03, 'ink'); k.box(x + 0.32, 2.38, z + 0.08, 0.5, 0.1, 0.03, 'ink'); } } },
+  corpflag(k, n) { const c = ['red', 'cyan', 'yellow', 'magenta', 'green', 'orange', 'blue'][n % 7]; k.box(0, 6, 0, 2, 5.6, 0.08, [c, 'ink', 0.45]); k.box(0, 6.6, 0.06, 0.9, 0.9, 0.06, 'white', { rz: Math.PI / 4 }); k.box(0, 6.6, 0.1, 0.42, 0.42, 0.06, c, { rz: Math.PI / 4, glow: 1.2 }); k.box(0, 4.4, 0.06, 1.2, 0.14, 0.04, 'white'); },
+  drone(k, n) { const y = n || 7; k.box(0, y, 0, 1.6, 0.5, 2.2, ['muted', 'ink', 0.5]); for (const x of [-1.4, 1.4]) for (const z of [-1.2, 1.2]) { k.box(x / 2, y + 0.1, z / 2, 1.5, 0.1, 0.16, 'ink', { ry: -Math.sign(x * z) * 0.7 }); k.cyl(x, y + 0.25, z, 1.5, 0.06, 1.5, ['foreground', 'ink', 0.5]); } k.box(0, y - 0.05, 1.12, 0.6, 0.22, 0.06, 'red', { glow: 2.4 }); },
+  blackstone(k) { k.ball(0, 1.7, 0, 5.4, 4.6, 4.8, 'ink', { rz: 0.35, ry: 0.4 }); k.ball(1.9, 0.8, 1.3, 2.6, 2.3, 2.4, 'ink', { rx: 0.5 }); k.ball(-2, 0.7, 1, 2, 2, 2.4, 'ink'); for (const [x, y, z, h, r] of [[0.4, 2.5, 2.1, 2, 0.5], [-0.8, 1.6, 2.35, 1.6, -0.6], [1.3, 1.5, 2.25, 1.2, 0.9], [-1.7, 2.6, 1.5, 1.3, 0.2]]) k.box(x, y, z, 0.1, h, 0.1, 'cyan', { rz: r, rx: -0.25, glow: 2 }); },
+  rim(k, n) { for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2, r = n + (i % 3) * 0.7; k.ball(Math.cos(a) * r, 0.3, Math.sin(a) * r, 2.6 + (i % 4) * 0.5, 1.6 + (i % 5) * 0.5, 2.4, [i % 2 ? 'muted' : 'foreground', 'ink', i % 2 ? 0.55 : 0.2], { ry: i }); } },
+  peaks(k) { for (const [x, z, w, h] of [[-34, -50, 44, 34], [6, -62, 54, 46], [44, -48, 40, 30], [-62, -30, 40, 26], [66, -20, 36, 24]]) { k.cone(x, h / 2 - 3, z, w, h, w, ['muted', 'ink', 0.35], { ry: x }); k.cone(x, h - 3 - h * 0.17, z, w * 0.36, h * 0.36, w * 0.36, 'white', { ry: x }); } },
+  digger(k) { k.box(0, 0.5, 0, 2.6, 1, 3.6, 'ink'); k.box(0, 1.8, -0.3, 2.2, 1.6, 2.4, ['yellow', 'ink', 0.2]); k.box(0.5, 2.9, 0.1, 1.1, 0.8, 1.3, ['cyan', 'ink', 0.6]); k.box(-0.4, 3.2, 2.6, 0.4, 0.5, 4.4, ['yellow', 'ink', 0.3], { rx: -0.5 }); k.box(-0.4, 2.7, 5.2, 0.3, 3.4, 0.4, ['yellow', 'ink', 0.3], { rx: -0.25 }); k.box(-0.4, 1, 5.5, 1.2, 0.9, 1, 'muted'); },
+  flood(k) { k.cyl(0, 3, 0, 0.16, 6, 0.16, 'muted'); k.box(0, 6, 0.1, 1.6, 0.8, 0.3, 'ink'); for (const x of [-0.4, 0.4]) k.box(x, 6, 0.28, 0.6, 0.55, 0.05, 'yellow', { glow: 2 }); },
+  scaffold(k, n) { for (const x of [-2.4, 0, 2.4]) for (const z of [0, 1.4]) k.cyl(x, n / 2, z, 0.12, n, 0.12, 'orange'); for (let y = 2; y < n; y += 2.4) k.box(0, y, 0.7, 5.2, 0.1, 1.5, ['yellow', 'muted', 0.6]); },
+  car(k, n) { const c = [['red', 'blue', 'yellow', 'cyan', 'green'][n % 5], 'ink', 0.3]; k.box(0, 0.6, 0, 1.9, 0.6, 4.2, c); k.box(0, 1.1, -0.2, 1.6, 0.5, 2.1, ['cyan', 'ink', 0.65]); k.box(0, 1.4, -0.2, 1.64, 0.1, 1.9, c); for (const x of [-0.6, 0.6]) { k.box(x, 0.65, 2.12, 0.4, 0.14, 0.05, 'white', { glow: 1.8 }); k.box(x, 0.65, -2.12, 0.4, 0.14, 0.05, 'red', { glow: 1.8 }); } k.box(0, 0.18, 0, 1.6, 0.06, 3.6, 'cyan', { glow: 0.8 }); },
+  wreck(k, n) { k.box(0, 0.45, 0, 1.9, 0.6, 4.2, ['orange', 'ink', 0.7], { rz: 0.06 }); k.box(0, 0.95, -0.2, 1.5, 0.45, 1.9, 'ink', { rz: 0.06 }); },
+  hologram(k, n) { const c = ['cyan', 'magenta', 'yellow', 'green'][n % 4]; k.cyl(0, 0.2, 0, 2.4, 0.4, 2.4, 'ink'); k.cyl(0, 0.44, 0, 1.8, 0.08, 1.8, c, { glow: 1.6 }); for (let i = 0; i < 7; i++) k.box(0, 2 + i * 0.75, 0, 1.6 - Math.abs(i - 3) * 0.32, 0.12, 1.6 - Math.abs(i - 3) * 0.32, c, { ry: i * 0.35, glow: 1.2 }); },
+  boardtable(k, n) { k.box(0, 1, 0, 15, 0.22, 3.4, ['ink', 'muted', 0.15]); k.box(0, 1.13, 0, 14, 0.04, 0.2, 'cyan', { glow: 1.4 }); for (const x of [-5.5, 0, 5.5]) k.box(x, 0.45, 0, 1, 0.9, 1.8, 'ink');
+    for (let i = 0; i < 11; i++) { const end = i === 10, s = i % 2 ? 1 : -1, x = end ? 0 : -6 + (i >> 1) * 3, z = end ? -3.4 : s * 2.7, on = end ? n > 0 : i < n - 1, c = on ? ['red', 'ink', 0.4] : ['muted', 'ink', 0.75], t = end ? -1 : s, w = end ? 1.8 : 1.2, h = end ? 3 : 1.8, fall = on ? 0 : 1; if (end) { k.box(x, 0.65, z, w, 0.2, 1.1, c); k.box(x, 0.6 + h / 2, z - 0.5, w, h, 0.2, c); if (on) k.box(x, h + 0.2, z - 0.38, 0.5, 0.5, 0.05, 'red', { rz: 0.785, glow: 1.6 }); continue; }
+      if (fall) { k.box(x + 0.3, 0.2, z + t * 0.8, w, 0.2, 1.8, c, { ry: i * 0.7 }); k.box(x + 0.3, 0.5, z + t * 0.5, w, 0.8, 0.2, c, { ry: i * 0.7 }); } else { k.box(x, 0.6, z, w, 0.2, 1, c); k.box(x, 0.6 + h / 2, z + t * 0.5, w, h, 0.2, c); k.box(x, 1.16, t * 1.2, 0.6, 0.04, 0.4, ['cyan', 'green', 'yellow', 'magenta'][i % 4], { glow: 1.4 }); } } },
+  incubator(k) { k.box(0, 0.5, 0, 1.8, 1, 1.1, 'white'); k.box(0, 1.08, 0, 1.6, 0.14, 0.95, ['blue', 'white', 0.6]); for (const x of [-0.82, 0.82]) k.box(x, 1.5, 0, 0.06, 0.8, 1, ['cyan', 'white', 0.5]); k.box(0, 1.92, 0, 1.7, 0.06, 1, ['cyan', 'white', 0.5]); k.ball(0.1, 1.28, 0, 0.75, 0.32, 0.45, 'orange', { glow: 1.6 }); k.ball(-0.42, 1.3, 0, 0.32, 0.3, 0.3, ['#c98f6b', 'orange', 0.3]); for (let i = 0; i < 6; i++) k.ball(-0.5 + i * 0.2, 2.2 + i * 0.28, (i % 2) * 0.2, 0.3 + i * 0.07, 0.24 + i * 0.05, 0.3, 'white'); },
+  implantchair(k) { k.box(0, 0.35, 0, 1, 0.7, 1.4, 'muted'); k.box(0, 0.85, 0.2, 1.1, 0.22, 2, ['cyan', 'ink', 0.55]); k.box(0, 1.5, -1, 1.1, 1.4, 0.22, ['cyan', 'ink', 0.55], { rx: -0.35 }); k.cyl(1.6, 1.6, -0.8, 0.22, 3.2, 0.22, 'white'); k.box(0.9, 3.1, -0.6, 1.6, 0.18, 0.18, 'white'); k.box(0.2, 2.7, -0.3, 0.18, 0.9, 0.18, 'white', { rx: 0.5 }); k.cone(0.2, 2.2, 0, 0.16, 0.4, 0.16, 'red', { rx: Math.PI, glow: 2 }); k.box(-1.5, 1.4, -0.8, 0.9, 1.2, 0.1, 'ink', { ry: 0.5 }); k.box(-1.46, 1.4, -0.73, 0.75, 1, 0.06, 'green', { ry: 0.5, glow: 1.3 }); },
+  bed(k) { k.box(0, 0.5, 0, 1.2, 0.2, 2.4, 'muted'); k.box(0, 0.68, 0.2, 1.1, 0.18, 1.9, ['blue', 'white', 0.5]); k.box(0, 0.75, -0.9, 0.8, 0.18, 0.45, 'white'); k.box(0, 0.9, -1.2, 1.2, 0.8, 0.08, 'muted'); },
+  couch(k) { const c = ['magenta', 'ink', 0.45]; k.box(0, 0.4, 0, 3, 0.5, 1.2, c); k.box(0, 0.95, -0.5, 3, 0.9, 0.3, c); for (const s of [-1, 1]) k.box(s * 1.5, 0.65, 0, 0.3, 0.7, 1.2, c); k.box(0.7, 0.75, 0.1, 0.6, 0.18, 0.6, ['yellow', 'ink', 0.2], { ry: 0.4 }); },
+  bike(k, n) { const c = ['red', 'cyan', 'yellow'][n % 3]; for (const z of [-0.95, 0.95]) { k.cyl(0, 0.45, z, 0.9, 0.2, 0.9, 'ink', { rz: Math.PI / 2 }); k.cyl(0, 0.45, z, 0.5, 0.23, 0.5, c, { rz: Math.PI / 2, glow: 1 }); } k.box(0, 0.8, 0, 0.4, 0.45, 1.5, [c, 'ink', 0.35]); k.box(0, 1.05, -0.5, 0.36, 0.14, 0.8, 'ink'); k.box(0, 1.2, 0.7, 0.9, 0.08, 0.1, 'muted'); },
+  mural(k) { k.box(0, 4, 0, 0.5, 4.6, 0.05, 'cyan', { rz: -0.7, glow: 1.3 }); k.box(-1.35, 2.4, 0.03, 1.7, 0.28, 0.05, 'yellow', { rz: -0.7, glow: 1 }); k.box(-1.8, 1.85, 0.03, 0.3, 1.2, 0.05, 'orange', { rz: -0.7, glow: 0.9 }); for (let i = 0; i < 11; i++) k.box(-4.4 + i * 0.28, 6.4, 0.02, 0.1, 0.9, 0.04, 'white', i > 9 ? { rz: 1 } : {}); for (const [x, y, w] of [[3, 5.4, 2.2], [3.3, 4.8, 1.6], [2.9, 2.2, 2.6], [-3.8, 5, 1.4]]) k.box(x, y, 0.02, w, 0.22, 0.04, x > 3 ? 'magenta' : 'red', { rz: 0.08 }); for (const x of [-0.9, 0.4, 1.6]) k.box(x, 1.2, 0.02, 0.08, 1.4, 0.04, 'cyan'); },
+  campfire(k) { for (let i = 0; i < 8; i++) k.ball(Math.cos(i * 0.785) * 0.8, 0.12, Math.sin(i * 0.785) * 0.8, 0.4, 0.3, 0.4, 'muted'); for (let i = 0; i < 3; i++) k.cyl(0, 0.25, 0, 0.18, 1.3, 0.18, ['orange', 'ink', 0.7], { rz: 1.25, ry: i * 1.05 }); k.cone(0, 0.6, 0, 0.6, 0.9, 0.6, 'orange', { glow: 2 }); },
+  wagon(k) { k.box(0, 0.9, 0, 2, 0.5, 3.4, ['orange', 'ink', 0.5]); for (const x of [-1.1, 1.1]) for (const z of [-1.1, 1.1]) k.cyl(x, 0.55, z, 1.1, 0.16, 1.1, 'ink', { rz: Math.PI / 2 }); k.cyl(0, 1.5, 0, 2.1, 3.3, 2, ['foreground', 'orange', 0.25], { rx: Math.PI / 2 }); },
+  folk(k, n) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + 0.4, x = Math.cos(a) * 1.9, z = Math.sin(a) * 1.9; k.box(x, 0.65, z, 0.5, 0.7, 0.36, [['red', 'blue', 'green', 'yellow'][i % 4], 'ink', 0.5], { ry: -a }); k.box(x, 0.2, z, 0.5, 0.3, 0.6, 'ink', { ry: -a }); k.box(x, 1.18, z, 0.34, 0.34, 0.34, ['#8d5a3c', '#e0ac88', '#5c3a28'][i % 3], { ry: -a }); } },
+});
+Object.assign(SKIES, {
+  day: { fog: [PALETTE.background, mix(PALETTE.blue, PALETTE.foreground, 0.35), DARK ? 0.42 : 0.2], near: 35, far: 140, top: 'blue', sun: 'yellow', air: null, orb: ['yellow', 12, 0.6, 0.42], clouds: 34, land: 'hills' },
+});
+const placeDef = d => SIM.mapMaker({ size: [64, 64], modes: [], spawns: {}, logs: [], grow: 0, litter: 0.3, city: 'none', decor: [], build() {}, ...d });
+// a real map, put back (or forward) to another year: leave out props, boxes of some materials, and change the rest
+const another = (key, { drop = [], noBox = [], ...over }) => { const m = MAPS[key]; return { ...m, cam: CAMS[key], ...over, props: m.props.filter(p => !drop.includes(p[0])), boxes: m.boxes.filter(b => !noBox.includes(b.m)) }; };
+const CAMS = {
+  CINDER: [15, 7, 24, -1, 4, -24], FOUNDRY: [-16, 8, 27, 1, 3, -6], GLASS: [14, 5.5, 22, -2, 3, -6], CROSSING: [-3, 4.6, 19, 0, 5, -18], UNDERCROFT: [4, 5, 22, 0, 4, -12], ARCOLOGY: [29, 6, 31, 7, 3.5, 3],
+  KILN: [5.5, 4.2, 11, 0, 1, -3], HARBOR: [11, 8, 26, 2, 3, -12], METRO: [4, 4.6, 27, -5, 2, 2], FROST: [17, 6, 19, 0, 5, 0], MARKET: [10, 8, 20, 0, 2.5, -8], STARWELL: [7, 5, 14, -2, 3, -20], ANTENNA: [-7, 7.5, 21, 5, 4, -19],
+};
+const halden = (s, over) => placeDef({
+  name: 'THE ASSEMBLY AT HALDEN', size: [80, 80], sky: ['day', 'smog', 'ember'][s], ground: 'pave', city: ['dead', 'lit', 'burning'][s] === 'dead' ? 'none' : ['', 'lit', 'burning'][s], litter: [0, 0.6, 1.2][s], cam: [12, 4.5, 21, 0, 8, -20],
+  decor: s === 2 ? [['fire', -9, -8], ['fire', 13, -16], ['searchlights', 0, 0]] : s ? [['fire', 14, 2]] : [],
+  build({ b, stairsZ, prop }) {
+    b(0, -27, 40, 14, 8.4, 2, 'marble'); b(0, -25, 46, 22, 2, 0, 'marble'); stairsZ(0, -8, -1, 6, 2, 26, 'marble');
+    for (let i = 0; i < 8; i++) b(-10.5 + i * 3, -16.6, 1.1, 1.1, 6.4, 2, 'marble'); b(0, -17.6, 24, 4, 0.5, 8.2, 'marble'); b(0, -19.85, 3, 0.3, 4.4, 2, 'cabin');
+    prop('pediment', 0, -17); prop('dome', 0, -27); for (const x of [-17, 17]) prop(s === 2 ? 'corpflag' : 'flag', x, -12, 0, x > 0 ? 1 : 0);
+    if (s === 0) { prop('placards', -5, 2, 0, 1); prop('placards', 4, 5, 0, 3); prop('placards', -1, 10, 0, 5); for (const x of [-20, 20]) for (const z of [-2, 8, 18]) prop('shrub', x, z); }
+    if (s === 1) { prop('sandbags', -6, -5); prop('sandbags', 5, -5); prop('sandbags', 0, 1); prop('drone', -14, -2, 0.4, 13); prop('drone', 15, -6, -0.5, 14); prop('drone', 13, 8, 0.2, 8); b(-12, 4, 4, 0.8, 1.2, 0, 'barrier'); b(10, 6, 4, 0.8, 1.2, 0, 'barrier'); prop('wreck', -13, 10, 0.7); prop('bus', 18, 2, 0.5); }
+    if (s === 2) { for (let i = 0; i < 3; i++) prop('corpflag', -8.5 + i * 8.5, -14.4, 0, i + 2); prop('sandbags', -6, -5, 0.3); prop('drone', -13, -4, 0.2, 13); prop('drone', 13, -6, -0.2, 15); b(-8, 3, 3, 2, 1.2, 0, 'rubble'); b(9, 5, 2.4, 2.4, 1.6, 0, 'rubble'); prop('wreck', 4, 9, 1.1); prop('burntTree', -18, 4); prop('burntTree', 19, 6, 1); }
+  }, ...over });
+const mountain = (s, over) => placeDef({
+  name: s ? 'SABLE MINING, THE MOUNTAIN' : 'THE MOUNTAIN', size: [90, 90], sky: s ? 'day' : 'frost', ground: s ? 'basalt' : 'snow', litter: 0.8, cam: [8, 6, 16, -0.5, 2.4, -2], decor: s ? [['sparks', 3, 2]] : [['embers', 0, 0], ['fire', -6, -5]],
+  build({ b, prop }) {
+    prop('peaks', 0, 0); prop('rim', 0, -2, 0, 9); prop('blackstone', 0, -2); if (!s) prop('crater', 0, -2);
+    for (const [x, z, w, h] of [[-17, -10, 7, 5], [18, -14, 8, 7], [-21, 6, 6, 4], [22, 4, 6, 5], [8, -22, 10, 6], [-9, -24, 9, 8]]) b(x, z, w, w * 0.8, h, 0, s ? 'stone' : 'basalt');
+    if (s) { prop('digger', -6.5, 4, 2.2); prop('digger', 8, -6, -1.2); for (const x of [-10, 10]) prop('flood', x, 4, x > 0 ? -2.4 : 2.4); b(12, 8, 2, 2, 1.8, 0, 'crate'); b(-12, 10, 2, 2, 1.8, 0, 'crate'); prop('corpflag', -13, -5, 0.4, 5); prop('folk', -2, 7, 0, 4); }
+    else { prop('folk', 3.5, 6, 0.4, 6); prop('trailflag', 8, 9); prop('trailflag', -8, 10); prop('tent', -11, 7, 0.5, 1); }
+  }, ...over });
+// s: 0 going up · 1 at its height · 2 at war · 3 burnt out and being picked over · 4 green again
+const street = (s, over) => placeDef({
+  name: ['A NEW STREET', 'SECTOR NINE', 'SECTOR NINE AT WAR', 'SECTOR NINE, STILL BURNING', 'SECTOR NINE, GREEN AGAIN'][s], size: [44, 90], sky: ['day', 'neon', 'storm', 'ember', 'bloom'][s], ground: 'roof', city: ['lit', 'lit', 'burning', 'burning', 'dead'][s], neon: s === 1 || s === 2, grow: [0, 0, 0.1, 0.1, 1][s], litter: [0.2, 0, 1, 1.5, 0.8][s], cam: [3, 3.4, 27, -1, 6, -16],
+  decor: [[], [['spire', 0, -110]], [['spire', 0, -110], ['fire', -6, 4], ['fire', 7, -10], ['searchlights', 0, 0]], [['spire', 0, -110], ['fire', -7, 6], ['fire', 8, -6], ['fire', -3, -20], ['embers', 0, -8]], [['spire', 0, -110]]][s],
+  build({ b, prop }) {
+    const m = s > 2 ? 'ruin' : 'lattice';
+    for (let i = 0; i < 5; i++) { const z = 24 - i * 14; b(-15.5, z, 11, 11.5, [16, 22, 13, 26, 19][i] * (s > 2 ? 0.62 : 1), 0, m); b(15.5, z - 3, 11, 11.5, [21, 14, 24, 17, 28][i] * (s > 2 ? 0.62 : 1), 0, m); }
+    b(-8.6, -8, 2.6, 74, 0.2, 0, 'pave'); b(8.6, -8, 2.6, 74, 0.2, 0, 'pave');
+    if (s === 0) { prop('scaffold', -9, 10, Math.PI / 2, 14); prop('scaffold', 9, -4, -Math.PI / 2, 17); prop('digger', -3, 4, 2.6); prop('folk', 4, 10, 0, 5); b(5, 0, 2, 2, 1.8, 0, 'crate'); prop('car', 3, -12, 0, 1); }
+    if (s === 1) { for (let i = 0; i < 6; i++) prop('car', i % 2 ? 3 : -3, 14 - i * 8, i % 2 ? Math.PI : 0, i); prop('hologram', -8, 9, 0, 0); prop('hologram', 8, -2, 0, 1); prop('hologram', -8, -16, 0, 2); prop('placards', 7, 12, 0, 2); for (let i = 0; i < 4; i++) prop('corpflag', i % 2 ? 9.9 : -9.9, 4 - i * 11, i % 2 ? -Math.PI / 2 : Math.PI / 2, i); prop('drone', 2, -4, 0.3, 11); }
+    if (s === 2) { prop('warden', -2, -14, 0.1); prop('wreck', 4, 8, 0.6); prop('wreck', -4, 0, -0.8); prop('sandbags', 2, 13); b(-4, 12, 4, 0.8, 1.2, 0, 'barrier'); prop('drone', 5, -2, -0.4, 9); prop('drone', -5, 6, 0.5, 11); b(6, -3, 2.6, 2.6, 1.6, 0, 'rubble'); prop('scorch', 0, 5); }
+    if (s === 3) { prop('wardenBust', 4, -9, -0.4); prop('wreck', -4, 8, 0.6); prop('wreck', 4, 2, -1); prop('folk', 2, 14, 0.5, 4); prop('parts', -5, 14, 0.3); b(-5, -6, 3.4, 3, 2, 0, 'rubble'); b(6, 8, 2.4, 2, 1.4, 0, 'rubble'); prop('luggage', -2, 12); }
+    if (s === 4) { prop('wardenBust', 4, -9, -0.4); prop('wreck', -4, 4, 0.6); for (const [x, z] of [[-6, 12], [6, 6], [-5, -8], [7, 14]]) prop('shrub', x, z); prop('folk', 0, 12, 0, 5); prop('cabbage', 5, 11, 0, 5); }
+  }, ...over });
+const ward = (s, over) => placeDef({
+  name: ['FITTING ROOM', 'MATERNITY WARD SIX'][s], size: [24, 24], indoor: true, sky: 'core', ground: 'clean', litter: 0, cam: [3.6, 2.9, 6.6, 0, 1.6, -1], decor: [['lamp', -4, -3]],
+  build({ b, prop }) { b(0, -8, 24, 0.6, 6, 0, 'clean'); b(-9, 0, 0.6, 20, 6, 0, 'clean'); b(9, 0, 0.6, 20, 6, 0, 'clean'); b(0, 0, 20, 24, 0.4, 6, 'clean'); b(-4, -7.5, 5, 0.3, 2.4, 2, 'glasswall');
+    if (s) { prop('incubator', 0, 0, 0.2); prop('bed', -4, -4.6); prop('bed', 4.6, -4.6); prop('bed', -6, 1, 0.3); } else { prop('implantchair', 0, 0, 0.3); prop('implantchair', -5.4, -3.6, 0.3); prop('implantchair', 5.4, -3.6, 0.1); prop('chairs', 2, 11, Math.PI); } },
+  ...over });
+// the room the eleven met in: n is how many are still at the table
+const board = (n, over) => placeDef({
+  name: 'THE TABLE OF ELEVEN', size: [30, 26], sky: n > 10 ? 'neon' : n > 5 ? 'storm' : 'ember', city: n > 10 ? 'lit' : 'burning', ground: 'marble', litter: n > 8 ? 0 : 0.8, cam: [6.5, 5, 9.5, 0, 1.4, -1.5], decor: n ? [['lamp', 0, 0]] : [['fire', 6, 3], ['fire', -7, -3]],
+  build({ b, prop }) { b(0, -9, 26, 0.3, 1, 0, 'marble'); b(0, -9, 26, 0.16, 5, 1, 'glasswall'); for (const x of [-12.5, -6.2, 6.2, 12.5]) b(x, -9, 0.5, 0.6, 7, 0, 'metal'); b(-13, 0, 0.6, 18, 7, 0, 'metal'); b(13, 0, 0.6, 18, 7, 0, 'metal'); prop('boardtable', 0, 0, 0, n); for (const x of [-9.4, 9.4]) prop('corpflag', x, -8.2, 0, x > 0 ? 0 : 3); },
+  ...over });
+const den = over => placeDef({
+  name: 'A CREW HIDEOUT', size: [26, 26], sky: 'neon', city: 'lit', ground: 'iron', cam: [5, 3.2, 8.5, -0.5, 2.4, -4], decor: [['lamp', 4, 1], ['sparks', 6.5, -2]],
+  build({ b, prop }) { b(0, -8, 24, 0.8, 8, 0, 'brick'); b(-11, 0, 0.8, 18, 8, 0, 'brick'); b(11, 0, 0.8, 18, 8, 0, 'brick'); prop('mural', 0, -7.5); prop('couch', -4.5, -4, 0.4); prop('bike', 3, -4.5, 0.9, 0); prop('bike', 5.6, -4, 0.7, 1); prop('radio', -8.5, -5.6, 0.5); prop('folk', -1, -0.6, 0.2, 5); b(0, -0.6, 1.2, 1.2, 0.8, 0, 'crate'); prop('parts', 8, 0.5, -1.2); prop('tools', 8, -6); prop('books', -8, 1); },
+  ...over });
+const camp = (s, over) => placeDef({
+  name: ['THE ROAD OUT', 'A NEW TOWN'][s], size: [80, 80], sky: ['frost', 'bloom'][s], ground: ['snow', 'grassy'][s], grow: s * 0.8, litter: 0.3, cam: [7, 3.8, 14, -0.5, 2, -3], decor: [['fire', 0, 0], ['spire', 60, -115]],
+  build({ b, prop }) { prop('peaks', 0, 0); prop('campfire', 0, 0); prop('folk', 0, 0, 0, 6); prop('wagon', 7, -5, 0.8);
+    if (s) { for (const [x, z] of [[-9, -8], [2, -14], [12, -14], [-16, 1]]) { b(x, z, 6, 5, 2.8, 0, 'cabin'); prop('thatch', x, z); } prop('laundry', -6, 4, 0.4, 6); prop('tomatoes', 9, 3, 0, 7); prop('cabbage', 12, 3, 0, 7); prop('tractor', 15, -5, 0.6); }
+    else { for (const [x, z, t] of [[-6, -4, 0.6], [-3, -9, 0.2], [4, -10, -0.3], [-11, 1, 1.1], [11, 1, -1]]) prop('tent', x, z, t, Math.round(x + 12)); prop('wagon', -12, -7, -0.5); prop('luggage', 5, 3); for (const x of [-14, 14]) prop('trailflag', x, 8); } },
+  ...over });
+const PLACES = {
+  HALDEN: () => halden(0), HALDENWAR: () => halden(1), HALDENFALL: () => halden(2),
+  FALL: () => mountain(0), MINE: () => mountain(1),
+  STREETNEW: () => street(0), STREET: () => street(1), STREETWAR: () => street(2), STREETBURNT: () => street(3), STREETGREEN: () => street(4),
+  FITTING: () => ward(0), WARD: () => ward(1),
+  DEN: () => den(), CAMP: () => camp(0), TOWN: () => camp(1),
+  PLAZAOLD: () => another('CINDER', { name: 'ACCORD PLAZA', sky: 'day', city: 'lit', grow: 0, litter: 0, drop: ['bus', 'ambulance', 'sandbags', 'luggage', 'pool', 'warden', 'wardenDown', 'wardenBust', 'wardenHand', 'burntTree', 'crater', 'scorch', 'scar'], noBox: ['rubble', 'barrier', 'warden'], decor: [['spire', 0, -140]] }),
+  FOUNDRYOLD: () => another('FOUNDRY', { decor: MAPS.FOUNDRY.decor.filter(d => d[0] !== 'alarm') }),
+  CORE: () => another('UNDERCROFT', { sky: 'void', drop: ['chairs', 'ribbon', 'podium', 'arch'], decor: [['corebeam', 0, -12], ['alarm', 12, 6], ['alarm', -12, -2], ['sparks', 8, 8]] }),
+  CROSSINGDAWN: () => another('CROSSING', { sky: 'dusk', decor: [['spire', 0, -78], ['chains', 0, 0]] }),
+  METRONEW: () => another('METRO', { name: 'SECTOR NINE STATION', litter: 0, drop: ['cot', 'tent', 'clinic', 'kettles', 'drawings', 'luggage', 'laundry'], noBox: ['cloth', 'clothB', 'crate'] }),
+  PORT: () => another('HARBOR', { name: 'SECTOR NINE HARBOR', sky: 'day', grow: 0, litter: 0.1, drop: ['luggage', 'queue'] }),
+  ARCNEW: () => another('ARCOLOGY', { name: 'ARCOLOGY FOUR', sky: 'day', city: 'lit', grow: 0.3, litter: 0, drop: ['laundry', 'swing', 'thatch', 'tractor', 'pots'], noBox: ['cabin'], decor: [['rain', 0, 0]] }),
+  ARCDEAD: () => another('ARCOLOGY', { name: 'ARCOLOGY FOUR, ABANDONED', sky: 'smog', ground: 'soil', grow: 0.15, drop: ['laundry', 'swing', 'thatch', 'tomatoes', 'cabbage', 'shrub', 'pots', 'tractor'], noBox: ['cabin', 'leaves'] }),
+  RELAY: () => another('FROST', { litter: 0, drop: ['tailfin'], noBox: ['plane'], decor: [['dish', 0, 0], ['lamp', -13, -17], ['snowfall', 0, 0]] }),
+  LINE: () => another('MARKET', { name: 'THE WHITE LINE', sky: 'roof', drop: ['scorch'], decor: [['lanterns', 0, 0], ['spire', 80, -110]] }),
+  MASTS: () => another('ANTENNA', { sky: 'neon', city: 'lit', litter: 0.2, decor: [['spire', 50, -100]] }),
+};
+for (let n = 0; n <= 11; n++) PLACES['BOARD' + n] = () => board(n);
+const placeMade = {};
+const placeOf = key => MAPS[key] ?? (placeMade[key] ??= PLACES[key]?.());
+// the Archive's backdrop: fades out, builds the place, fades in. null is the rooftop.
+const STAGE = { cur: null, fade: 0, back: null, shown: null };
+function stageStep(dt, inLobby) {
+  let want = inLobby && state === 'title' && !HOME.on && LOBBY.tab === 'archive' && LOBBY.archive === 'timeline' ? LORE.timeline[LOBBY.when]?.[3] ?? null : null;
+  if (want === 'ROOFTOP') want = null;
+  if (!inLobby) { STAGE.cur = null; STAGE.fade = 0; if (mapStaged && STAGE.back) buildMap(STAGE.back); }
+  else if (want !== STAGE.cur) {
+    if ((STAGE.fade += dt * 5) >= 1) { STAGE.fade = 1; STAGE.cur = want; if (want) { if (!mapStaged) STAGE.back = mapName; buildMap(want, true); } CAM.set = false; }
+  } else STAGE.fade = Math.max(0, STAGE.fade - Math.min(dt, 0.04) * 3);
+  if (STAGE.fade !== STAGE.shown) $('scenefade').style.opacity = STAGE.shown = STAGE.fade;
+  return STAGE.cur;
+}
+function stageCamera(key, t) {
+  const p = placeOf(key), [x, y, z, lx, ly, lz] = p.cam ?? CAMS[key], a = Math.sin(t * 0.13) * 0.07, c = Math.cos(a), s = Math.sin(a), dx = x - lx, dz = z - lz;
+  setSky(p.sky);
+  camera.position.set(lx + dx * c - dz * s, y + Math.sin(t * 0.21) * 0.25, lz + dx * s + dz * c);
+  camera.lookAt(lx, ly, lz);
+  if (innerWidth > 980) camera.rotateY(-0.3);   // the panel covers the right-hand side, so the subject sits left
+  sun.position.set(lx + 12, 30, lz + 16); sun.target.position.set(lx, 0, lz); sun.target.updateMatrixWorld();
 }
 function decor(kind, x, z, map) {
   const g = mapGroup;
@@ -6606,6 +6854,13 @@ function renderLocker(el) {
     <div class="grid">${items.map(it => `<button class="item owned ${equipped(it) ? 'equipped' : ''}" data-act="equip" data-item="${it.id}">${swatch(it)}<b>${esc(it.name)}</b><small>${equipped(it) ? 'EQUIPPED' : 'equip'}</small></button>`).join('')}</div>
     <p class="dim" style="font-size:12px">${ITEMS.filter(i => i.cat === LOBBY.lockerCat && !profile.owned.has(i.id)).length} more in the shop. Your look is what everyone sees online.</p>`;
 }
+const PLACE_NAMES = { HALDEN: 'THE ASSEMBLY AT HALDEN', FALL: 'THE MOUNTAIN', MINE: 'THE MOUNTAIN', STREET: 'SECTOR NINE', FITTING: 'FITTING ROOM', WARD: 'MATERNITY WARD SIX', DEN: 'A CREW HIDEOUT', CAMP: 'THE ROAD OUT', TOWN: 'A NEW TOWN', PLAZAOLD: 'ACCORD PLAZA', CORE: 'THE UNDERCROFT', METRONEW: 'SECTOR NINE STATION', PORT: 'SECTOR NINE HARBOR', ARCNEW: 'ARCOLOGY FOUR', ARCDEAD: 'ARCOLOGY FOUR', RELAY: 'FROSTLINE RELAY', LINE: 'THE WHITE LINE', MASTS: 'ANTENNA ROW', BOARD: 'THE TABLE OF ELEVEN', ROOFTOP: 'YOUR ROOFTOP' };
+const placeName = k => MAPS[k]?.name ?? PLACE_NAMES[k] ?? PLACE_NAMES[k.replace(/(\d+|WAR|NEW|BURNT|GREEN)$/, '')] ?? MAPS[k.replace(/(OLD|DAWN)$/, '')]?.name ?? PLACE_NAMES[k.replace(/FALL$/, '')] ?? '';
+// show the place behind a date (null: back to the rooftop)
+function pickWhen(i) {
+  LOBBY.when = i;
+  for (const b of document.querySelectorAll('.when')) b.classList.toggle('on', Number(b.dataset.cat) === i);
+}
 function renderArchive(el) {
   const tab = LOBBY.archive;
   const chipsHtml = `<div class="chips">${[['world', 'THE WORLD'], ['timeline', 'TIMELINE'], ['people', 'PEOPLE'], ['powers', 'POWERS'], ['maps', 'PLACES'], ['logs', `LOGS ${profile.logs.length}/${LOG_IDS.length}`], ['patches', `PATCH NOTES · v${VERSION}`]].map(([k, l]) => `<button data-act="archive" data-arch="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
@@ -6615,7 +6870,11 @@ function renderArchive(el) {
     const left = LOG_IDS.filter(id => !profile.logs.includes(id)).length, [t, b] = LORE.secret;
     body += left ? `<div class="box log locked"><h3>SIGNAL LOST</h3><p>Recover every log to open the last entry. ${left} to go.</p></div>` : `<div class="box log" style="border-left-color:${PALETTE.cyan}"><h3 style="color:${PALETTE.cyan}">${t}</h3><p>${esc(b)}</p></div>`;
   }
-  if (tab === 'timeline') body = LORE.timeline.map(([y, t, b]) => `<div class="box log"><div style="color:${PALETTE.orange};font-size:11px;letter-spacing:0.14em">${esc(y)}</div><h3>${esc(t.toUpperCase())}</h3><p>${esc(b)}</p></div>`).join('');
+  if (tab === 'timeline') body = `<p class="dim" style="font-size:12px;margin-top:0">Every year from 2030 to 2100. Pick a date to see the place behind it. Pick it again to come back to the roof.</p><div class="chips">${LORE.chapters.map(([i, t, y]) => `<button data-act="chapter" data-cat="${i}">${esc(y)}</button>`).join('')}</div>`
+    + LORE.timeline.map(([y, t, b, p], i) => {
+      const ch = LORE.chapters.find(c => c[0] === i);
+      return `${ch ? `<h2 class="chapter">${esc(ch[1])} <small>${esc(ch[2])}</small></h2>` : ''}<button class="box log when ${LOBBY.when === i ? 'on' : ''}" data-act="when" data-cat="${i}"><span class="yr">${esc(y)}</span><h3>${esc(t.toUpperCase())}</h3><p>${esc(b)}</p><span class="at">${esc(placeName(p))}</span></button>`;
+    }).join('');
   if (tab === 'powers') body = [['earth', 'ELEMENTS'], ['tech', 'TECHNOLOGY']].map(([path, label]) => `<div class="dim" style="font-size:11px;letter-spacing:0.14em;margin:12px 0 4px">${label}</div>` + POWER_NAMES.filter(n => LORE.powers[n] && SIM.POWERS[n].path === path).map(n => `<div class="box log"><h3>${n}</h3><p>${esc(LORE.powers[n])}</p></div>`).join('')).join('');
   if (tab === 'people') body = LORE.people.map(([t, b, c]) => `<div class="box log" style="border-left-color:${PALETTE[c]}"><h3 style="color:${PALETTE[c]}">${t}</h3><p>${esc(b)}</p></div>`).join('');
   if (tab === 'maps') body = Object.values(MAPS).sort((a, b) => a.year - b.year).map(m => `<div class="box log"><div style="color:${PALETTE.orange};font-size:11px;letter-spacing:0.14em">${esc(m.era)}</div><h3>${m.name} <span class="dim">· ${m.modes.map(x => x === 'ffa' ? 'ARENA' : x.toUpperCase()).join(', ')}</span></h3><p>${esc(m.blurb)}</p><p class="dim">${m.logs.filter(l => profile.logs.includes(l[0])).length}/${m.logs.length} logs recovered here</p></div>`).join('');
@@ -6685,7 +6944,9 @@ function act(el) {
       break;
     }
     case 'equip': equip(ITEM[el.dataset.item]); break;
-    case 'archive': { LOBBY.archive = el.dataset.arch; for (let n = el.parentElement; n; n = n.parentElement) n.scrollTop = 0; break; }
+    case 'when': { const i = Number(el.dataset.cat); pickWhen(LOBBY.when === i ? null : i); return; }
+    case 'chapter': { const i = Number(el.dataset.cat); pickWhen(i); document.querySelector(`.when[data-cat="${i}"]`).previousElementSibling.scrollIntoView({ block: 'start' }); return; }
+    case 'archive': { LOBBY.when = null; LOBBY.archive = el.dataset.arch; for (let n = el.parentElement; n; n = n.parentElement) n.scrollTop = 0; break; }
     case 'sens': profile.sens = Number(el.dataset.sens); saveProfile(); break;
     case 'fov': profile.fov = Number(el.dataset.fov); camera.fov = profile.fov; camera.updateProjectionMatrix(); saveProfile(); break;
     case 'toggle': profile[el.dataset.key] = !profile[el.dataset.key]; saveProfile(); break;
@@ -6904,10 +7165,13 @@ function draw(dt) {
   }
   for (const m of logMeshes) { m.rotation.y += dt * 1.5; m.position.y = m.userData.baseY + Math.sin(t * 2 + m.position.x) * 0.15; }
   const inLobby = state === 'title' || (state === 'help' && !cfg.started) || !cfg.started;
-  showroom.visible = inLobby;
-  if (mapGroup) mapGroup.visible = !inLobby;
+  const place = stageStep(dt, inLobby);
+  showroom.visible = inLobby && !place;
+  if (mapGroup) mapGroup.visible = !inLobby || !!place;
   if (inLobby) {
     // the rooftop: your fighter, slowly circled by the camera, the city burning behind
+    if (place) stageCamera(place, t);
+    else {
     setSky('roof');
     const yaw = LOBBY.tab === 'locker' ? Math.PI + t * 0.6 : LOBBY.tab === 'archive' ? 0.25 + Math.sin(t * 0.3) * 0.1 : Math.PI + Math.sin(t * 0.4) * 0.3;
     poseAvatar(showAv, { x: 0, y: 0, z: 0, yaw, pitch: 0, vx: 0, vz: 0, ground: true, alive: true, size: 1, cast: Math.sin(t * 0.7) > 0.93, castSlot: 0 }, dt, t);
@@ -6917,6 +7181,7 @@ function draw(dt) {
     sun.position.set(6, 15, 408); sun.target.position.set(0, 0, 400); sun.target.updateMatrixWorld();
     for (const l of showroom.userData.lights) if (l.isPointLight) l.intensity = (DARK ? 60 : 20) * (0.7 + Math.random() * 0.6);
     if (Math.random() < dt * 30) emit(-8 + rnd() * 30, 0, 380 + rnd() * 20, Math.random() < 0.5 ? PALETTE.orange : PALETTE.red, rnd(), 2 + Math.random() * 3, rnd(), 3, -0.3);
+    }
     $('hud').classList.remove('show');
     $('touch').hidden = true;
     for (const o of document.querySelectorAll('#tags .tag3d')) o.style.display = 'none';

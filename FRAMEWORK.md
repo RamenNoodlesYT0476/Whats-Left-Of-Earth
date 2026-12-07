@@ -156,6 +156,7 @@ sees the new build within 2 minutes.
 - **New clothes** go in `ITEMS`, with their shapes in `dressMore`. `back: true` on a cape means it has its own shape instead of cloth.
 - `index.html#practice=ffa&map=FROST` opens a practice match on one map.
 - **Maps are moments**: every entry in `MAPS` has a `year` and `era` (shown while loading; the Archive sorts by year), plus `city` (`burning`, `lit`, `dead`, `none`), `grow`, `litter`, `neon` and `ground`. In `build`, `prop(...)` places scenery without collision and `solid(...)` places it with collision. Models live in `PROPS`; `buildProps(map)` draws them instanced.
+- **The timeline's backdrops**: each `LORE.timeline` row ends in a place key: a map, or one of `PLACES` (client only: scenes nobody plays, made with `placeDef`, or a map put to another year with `another`). `stageStep` fades and calls `buildMap(key, true)`, which leaves out logs and objectives; `CAMS`/`cam` frame the shot. Every year from 2030 to 2100 has a row: keep it that way. `LORE.chapters` holds the index each chapter starts at.
 - **Greenery**: each map's `grow` sets how much grows there, by its year. `detailMap`, `skyline` and `overgrowRoof` hang instanced `MAT.ivy` sheets (cut out, swaying by `WIND`) and `MAT.bush`. The home screen's vines are drawn in `drawPanorama`.
 
 - **Music**: `TRACKS` holds each opening theme; `SONGS` adds the sections that follow it (one chord per bar, melody in `line`).
