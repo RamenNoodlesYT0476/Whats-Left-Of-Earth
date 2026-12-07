@@ -6,6 +6,12 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.9.6 · A lake has a bottom (2026-12-06)
+
+- How the Cyber Blade works: like an implant, it turns the biochemical energy of whoever holds it into electricity and magnetism.
+- Elementals have far greater reserves than anyone else, which is how Vael could use its full potential. Greater is not unlimited: the blade drained him, and that is what killed him.
+- New in THE WORLD: Biochemical Energy, the one thing implants and elements both run on. The timeline and three logs are updated to match.
+
 ### v0.9.5 · Not in vain (2026-12-06)
 
 - Vael's fate is settled. He died on the bridge on 21 April 2075, of neural and physiological exhaustion, after the corporations overwhelmed him.
@@ -254,7 +260,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 20:41 | 0.9.5 | this update | v0.9.5: Not in vain | FRAMEWORK.md, index.html |
+| 2026-12-06 20:43 | 0.9.6 | this update | v0.9.6: A lake has a bottom | FRAMEWORK.md, index.html |
+| 2026-12-06 20:41 | 0.9.5 | `3eee3f8` | v0.9.5: Not in vain | FRAMEWORK.md, index.html |
 | 2026-12-06 20:28 | 0.9.4 | `c291a1e` | v0.9.4: It has a handle | FRAMEWORK.md, index.html |
 | 2026-12-06 20:18 | 0.9.3 | `7ed0a9e` | v0.9.3: Every year | FRAMEWORK.md, index.html |
 | 2026-12-06 19:50 | 0.9.2 | `6c8c7f8` | v0.9.2: One against eleven | FRAMEWORK.md, index.html |
