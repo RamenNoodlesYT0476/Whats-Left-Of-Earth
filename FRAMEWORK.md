@@ -112,17 +112,23 @@ colours only from `PALETTE`, `random()` from the frame, three.js from `../three.
 
 ## Lore, in brief
 
-The Lattice (a society wired by implants, governed by the mind HALCYON) met Vael Orren, the first natural
-elemental. Director Kask wrote the Cinder Protocol to contain elementals; HALCYON carried it out on everyone.
-After the Burning, the Elements pull elements from the ash, the Technology side lives on salvaged implants, and
-Chrome is currency. Vael took the Cyber Blade into the Spire and never came back. Key people: Dr. Amara Oyelaran,
-Mira Sol, Teodor Vance, Seren Adair, Rin Oda. Logs reveal the story map by map; keep new lore consistent with `LORE`.
+The dates below are the owner's canon; keep new lore consistent with them and with `LORE`.
 
-The spine under it: the stone that fell in 2039 is one thing. A splinter is the blade, the heart of it is HALCYON's core,
-its dust is in every implant and so in the ash, so both sides draw on the same source. The four notes are its question
-("can you keep them safe?"). Vael (born 2062, hidden 2069 to 2080) cut HALCYON off from people but left implants running,
-then went back into the Spire. `LORE.secret` says so outright and opens once every log is found. Left open on purpose:
-where the 19,204 ship passengers are, who is calling, and what the fifth note means.
+- **2030–2040** corporations against governments; the corporations win. 2039 the black stone falls, 2040 the blade is forged.
+- **2045–2060** implants turn the old world into the cyber society (the Lattice, run by HALCYON from 2050). The
+  corporations, unsatisfied, begin to clash.
+- **2058** Vael Orren is born, the first natural elemental. **2075** Vael fights all eleven corporations alone with the
+  Cyber Blade and loses, which inspires the crews. The corporations learn elementals can exist, but the crews keep them busy.
+- **2076–2078** the biggest corporate conflicts. **By the end of 2079** all of them have collapsed; the Burning
+  (the Cinder Protocol, HALCYON unstopped) is the last nine days of that year.
+- **2080 on** people scatter and rebuild in new places; some stay to scavenge the burning cities. The generation born in
+  2080 is the one fighting as Elements or Technology in **2100**.
+
+The spine under it: the stone is one thing. A splinter is the blade, the heart is HALCYON's core, its dust is in every
+implant and so in the ash, so both sides draw on the same source. The four notes are its question ("can you keep them
+safe?"). On the ninth night a crew (Rin Oda and two others) took the blade over the bridge and cut HALCYON off from people
+but left implants running. `LORE.secret` opens once every log is found. Left open on purpose: what happened to Vael, where
+the 19,204 ship passengers are, and who is calling.
 
 ## Live updates
 

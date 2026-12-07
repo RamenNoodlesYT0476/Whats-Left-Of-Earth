@@ -6,6 +6,15 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.9.2 · One against eleven (2026-12-06)
+
+- The history of the world is rewritten. 2030 to 2040: the corporations go to war with the governments, and win. 2045 to 2060: implants turn the old world into the cyber society, and the corporations start to clash.
+- 2075: Vael fights all eleven corporations alone with the Cyber Blade, and loses. The crews rise after it, and keep the corporations too busy to hunt the elementals they have just found out about.
+- 2076 to 2078: the Corporate Wars. By the end of 2079 every corporation has fallen, and from 2080 people scatter to rebuild in new places or stay to scavenge the burning cities.
+- The players of 2100 are the generation born in 2080, and so are the two who speak for each side.
+- Maps moved to match: the Starwell is now 2069, Foundry Nine and Vael's Crossing 2075, Antenna Row 2077 in the middle of the Corporate Wars, and the Burning is the last nine days of 2079.
+- THE WORLD, TIMELINE, PEOPLE and 15 of the logs are rewritten. Logs you have found stay found.
+
 ### v0.9.1 · The fifth note (2026-12-06)
 
 - 26 new lore logs, two on every map (64 in all). They follow the four notes, the empty ships, Vael's last night in the Spire and what really happened at the Chrome Market.
@@ -226,7 +235,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 19:37 | 0.9.1 | this update | v0.9.1: The fifth note | FRAMEWORK.md, index.html |
+| 2026-12-06 19:50 | 0.9.2 | this update | v0.9.2: One against eleven | FRAMEWORK.md, index.html |
+| 2026-12-06 19:37 | 0.9.1 | `9b9d7e2` | v0.9.1: The fifth note | FRAMEWORK.md, index.html |
 | 2026-12-06 19:29 | 0.9.0 | `f4ad554` | v0.9.0: Thirteen moments | FRAMEWORK.md, index.html |
 | 2026-12-06 16:33 | 0.8.5 | `190d59e` | v0.8.5: New arrangements | FRAMEWORK.md, index.html |
 | 2026-12-06 16:24 | 0.8.4 | `d00a583` | v0.8.4: Longer songs | FRAMEWORK.md, index.html |
