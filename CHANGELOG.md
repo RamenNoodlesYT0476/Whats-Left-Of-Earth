@@ -6,6 +6,13 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.9.1 · The fifth note (2026-12-06)
+
+- 26 new lore logs, two on every map (64 in all). They follow the four notes, the empty ships, Vael's last night in the Spire and what really happened at the Chrome Market.
+- New in the Archive: a TIMELINE from 2039 to 2100, and POWERS, with where every power came from.
+- Seven new entries in THE WORLD and seven new people, including the two who speak for each side in 2100. Logs are now listed by the year of the place they are hidden in.
+- Recover every log to open one last entry in THE WORLD.
+
 ### v0.9.0 · Thirteen moments (2026-12-06)
 
 - Every map is rebuilt from the ground up as a moment in the story, with a new layout, new scenery and the sky that was over it. The date shows on the loading screen, and the Archive lists the maps in order.
@@ -219,7 +226,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-06 19:29 | 0.9.0 | this update | v0.9.0: Thirteen moments | FRAMEWORK.md, index.html |
+| 2026-12-06 19:37 | 0.9.1 | this update | v0.9.1: The fifth note | FRAMEWORK.md, index.html |
+| 2026-12-06 19:29 | 0.9.0 | `f4ad554` | v0.9.0: Thirteen moments | FRAMEWORK.md, index.html |
 | 2026-12-06 16:33 | 0.8.5 | `190d59e` | v0.8.5: New arrangements | FRAMEWORK.md, index.html |
 | 2026-12-06 16:24 | 0.8.4 | `d00a583` | v0.8.4: Longer songs | FRAMEWORK.md, index.html |
 | 2026-12-06 16:19 | 0.8.3 | `f2a2580` | v0.8.3: Overgrown | FRAMEWORK.md, index.html |

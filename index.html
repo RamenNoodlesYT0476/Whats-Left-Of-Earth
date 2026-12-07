@@ -1042,7 +1042,7 @@ const SIM = (() => {
         for (const [x, z] of [[-27, -18], [27, -26], [-28, 30], [28, 24]]) { b(x, z, 3, 3, 0.8, 0, 'soil'); prop('burntTree', x, z, x); }
         for (const x of [-9, 9]) prop('flag', x, -34, 0, 1);
       },
-      logs: [['L1', -28, 2.4, 6], ['L2', 18, 2.8, -15], ['L3', -29, 1, -45], ['L4', 29, 1, 45]],
+      logs: [['L1', -28, 2.4, 6], ['L2', 18, 2.8, -15], ['L3', -29, 1, -45], ['L4', 29, 1, 45], ['L47', 18, 1, 11], ['L48', -6, 1, 6]],
       decor: [['spire', 0, -140], ['fire', 0, 12], ['fire', 27, -19], ['fire', -14, 27], ['searchlights', 0, 0]],
     }),
     FOUNDRY: mapMaker({
@@ -1064,7 +1064,7 @@ const SIM = (() => {
         for (const [x, z] of [[-18, 34], [18, 34], [-28, -20], [4, 2], [-20, -6]]) b(x, z, 1.8, 1.8, 1.8, 0, 'crate');
         prop('truss', 0, 0, 0, 1); prop('hung', 0, 22, 0, 5); prop('hung', 0, 2, 0, 4);
       },
-      logs: [['L5', -26, 3.4, 0], ['L6', 10, 0.6, -26], ['L7', 29, 1, 41], ['L8', 27, 4.2, 14]],
+      logs: [['L5', -26, 3.4, 0], ['L6', 10, 0.6, -26], ['L7', 29, 1, 41], ['L8', 27, 4.2, 14], ['L45', -7, 1, -3], ['L46', 0, 1, 25]],
       decor: [['crane', 0, -12], ['pipes', -31, 0], ['pipes', 31, 0], ['sparks', -10, 16], ['sparks', 10, -22], ['alarm', 0, 0], ['arm', 4.6, 12], ['arm', -4.6, 20]],
     }),
     GLASS: mapMaker({
@@ -1085,7 +1085,7 @@ const SIM = (() => {
         b(-18, 14, 4, 1, 1.4, 0, 'glass'); b(20, 12, 1, 4, 1.4, 0, 'glass'); b(-9, 20, 1, 4, 1.4, 0, 'glass'); b(-27, 4, 4, 1, 1.4, 0, 'glass'); b(5, 19, 4, 1, 1.4, 0, 'glass');
         for (const [x, z] of [[-24, 26], [15, -2], [-15, -2], [2, -19]]) prop('meltLamp', x, z, x * z);
       },
-      logs: [['L9', -8, 3.9, -12.5], ['L10', 21, 1, -29], ['L11', 18, 0.8, 20], ['L12', 32, 1, -33]],
+      logs: [['L9', -8, 3.9, -12.5], ['L10', 21, 1, -29], ['L11', 18, 0.8, 20], ['L12', 32, 1, -33], ['L51', -33, 1, -13], ['L52', -32, 1, 15]],
       decor: [['spire', -60, -120], ['shards', 0, 0], ['embers', 0, 0], ['fire', 26, -12]],
     }),
     CROSSING: mapMaker({
@@ -1103,7 +1103,7 @@ const SIM = (() => {
         prop('wardenHand', -5.2, 6); prop('wardenHand', 5.2, -9, Math.PI); prop('scar', 0, 0, 0.6); prop('scar', -2, -9, -0.4); prop('scar', 2, 10, 1.1); prop('scar', 0, 17, 0.2);
         b(0, -17, 5, 0.9, 1.2, 0, 'none'); prop('sandbags', 0, -17); b(0, 17, 5, 0.9, 1.2, 0, 'none'); prop('sandbags', 0, 17);
       },
-      logs: [['L13', -13, 1, -23.5], ['L14', 13.5, 1, 24], ['L15', 0, 0.6, 0]],
+      logs: [['L13', -13, 1, -23.5], ['L14', 13.5, 1, 24], ['L15', 0, 0.6, 0], ['L57', 14, 1, -24], ['L58', -14, 1, 24]],
       decor: [['spire', 0, -78], ['chains', 0, 0], ['fire', -12, -14], ['fire', 12.5, 15], ['searchlights', 0, 0]],
     }),
     UNDERCROFT: mapMaker({
@@ -1126,7 +1126,7 @@ const SIM = (() => {
         b(0, 24, 4, 1.2, 1.2, 0, 'clean'); prop('podium', 0, 24); b(0, -33, 6, 1, 1.2, 0, 'clean'); prop('ribbon', 0, -5);
         b(-24, 24, 3, 1.4, 1.2, 0, 'clean'); b(24, 24, 3, 1.4, 1.2, 0, 'clean'); b(-25, -24, 3, 3, 1.4, 0, 'clean'); b(25, -24, 3, 3, 1.4, 0, 'clean');
       },
-      logs: [['L16', -26, 3.2, -8], ['L17', 11.5, 1, 11], ['L18', 27, 1, -43], ['L19', -27, 1, 43]],
+      logs: [['L16', -26, 3.2, -8], ['L17', 11.5, 1, 11], ['L18', 27, 1, -43], ['L19', -27, 1, 43], ['L41', -28, 1, 9], ['L42', 28, 1, 9]],
       decor: [['corebeam', 0, -12], ['strips', 0, 0]],
     }),
     ARCOLOGY: mapMaker({
@@ -1147,7 +1147,7 @@ const SIM = (() => {
         b(-9, 14, 5, 1, 1.2, 0, 'brick'); b(9, 15, 1, 4, 1.2, 0, 'brick'); b(-15, 2, 1, 5, 1.2, 0, 'brick'); b(16, 2, 1, 5, 1.2, 0, 'brick'); b(2, -14, 5, 1, 1.2, 0, 'brick'); b(3, 27, 5, 1, 1.2, 0, 'brick');
         solid(-29, -28, 4.4, 3, 2.4); prop('tractor', -29, -28); prop('pots', 14, 5); prop('pots', -11, 17); prop('pots', 26, -20);
       },
-      logs: [['L20', 0, 3.6, -33], ['L21', -14, 1, -14], ['L22', 34, 1, 33], ['L23', -33, 1, -25]],
+      logs: [['L20', 0, 3.6, -33], ['L21', -14, 1, -14], ['L22', 34, 1, 33], ['L23', -33, 1, -25], ['L61', -14, 1, 26], ['L62', -4, 1, 7]],
       decor: [['rain', 0, 0], ['spire', 70, -110]],
     }),
     KILN: mapMaker({
@@ -1165,7 +1165,7 @@ const SIM = (() => {
           prop('rug', 0, s * 20); prop('pots', -s * 15.4, s * 13); prop('candles', s * 9.5, s * 22.6); prop('prayer', 0, s * 12.4, 0, 26);
         }
       },
-      logs: [['L24', -15.5, 1, -22], ['L25', 15.5, 1, 22], ['L26', 3.6, 1, 3.2]],
+      logs: [['L24', -15.5, 1, -22], ['L25', 15.5, 1, 22], ['L26', 3.6, 1, 3.2], ['L39', 4, 1, -16], ['L40', -6, 1, 22]],
       decor: [['fire', 13, -18.6], ['fire', -13, 18.6], ['embers', 0, 0]],
     }),
     HARBOR: mapMaker({
@@ -1186,7 +1186,7 @@ const SIM = (() => {
         for (const [x, z] of [[-18, 25], [17, 22], [-19, -23], [4, -26], [-26, -36], [26, -36], [-5, 20]]) b(x, z, 1.6, 1.6, 1.6, 0, 'crate');
         for (const z of [-30, 30]) prop('bollards', 20, z);
       },
-      logs: [['L27', 25, 3.4, -18], ['L28', 30, 1, -44]],
+      logs: [['L27', 25, 3.4, -18], ['L28', 30, 1, -44], ['L55', 25, 1, 29], ['L56', -31, 1, -17]],
       decor: [['jib', 0, -12], ['lamp', -5, 27], ['lamp', -14, -25], ['beacon', 44, -70], ['water', 0, 0], ['ships', 0, 0]],
     }),
     METRO: mapMaker({
@@ -1208,7 +1208,7 @@ const SIM = (() => {
         for (const [x, z] of [[-25, -14], [25, 18], [11, 31], [-11, -28], [25, -33]]) b(x, z, 1.4, 1.2, 2.2, 0, 'vending');
         prop('drawings', 0, 33.6); for (const [x, z] of [[-6, 22], [6, 8], [-6, -1], [7, -25], [-16, 15]]) prop('candles', x, z);
       },
-      logs: [['L29', -20, 3.6, 2], ['L30', 24, 1, -43]],
+      logs: [['L29', -20, 3.6, 2], ['L30', 24, 1, -43], ['L53', 0, 1, 21], ['L54', -12, 1, -21]],
       decor: [['lamp', -11, 4], ['lamp', 10, -24], ['sparks', 20, 14], ['timetable', 0, -4]],
     }),
     FROST: mapMaker({
@@ -1228,7 +1228,7 @@ const SIM = (() => {
         for (const [x, z, w, d] of [[-15, 4, 2, 5], [15, -3, 2, 5], [0, 15, 6, 1.6], [0, -15, 6, 1.6], [-26, 1, 5, 1.8], [28, 3, 4, 1.8], [7, 28, 5, 1.8], [-27, -12, 1.8, 4]]) b(x, z, w, d, 1.3, 0, 'snow');
         for (let k = 0; k < 8; k++) prop('trailflag', -30 + k * 4, 12 - k * 0.6 + (k % 2)); prop('mast', -33, -20); prop('mast', 33, 16);
       },
-      logs: [['L31', -20, 3.4, -23], ['L32', 35, 1, -35]],
+      logs: [['L31', -20, 3.4, -23], ['L32', 35, 1, -35], ['L59', 24, 1, 17], ['L60', -27, 1, 3]],
       decor: [['dish', 0, 0], ['fournotes', 0, 0], ['lamp', -13, -17], ['snowfall', 0, 0], ['fire', 24, -20]],
     }),
     MARKET: mapMaker({
@@ -1247,7 +1247,7 @@ const SIM = (() => {
         for (const [x, z] of [[17, 13], [25, 8], [24, -5], [4, 29]]) b(x, z, 1.4, 1.2, 2.2, 0, 'vending'); for (const [x, z] of [[-17, 14], [-25, 7], [-24, -5], [-4, 29]]) { b(x, z, 1.8, 1.8, 0.9, 0, 'soil'); prop('shrub', x, z); }
         prop('table', -4, 9, 0.5); prop('table', 5, 12, 2); prop('table', 4, -10, 1); prop('scorch', 4, 9); prop('scorch', -5, -12); b(-3, 15, 3, 0.8, 1.2, 0, 'crate'); b(3, -15.5, 3, 0.8, 1.2, 0, 'crate'); b(-15, -3, 1.4, 1.4, 1.4, 0, 'crate'); b(15, -4, 1.4, 1.4, 1.4, 0, 'crate');
       },
-      logs: [['L33', 0, 3.8, -25], ['L34', -31, 1, 31]],
+      logs: [['L33', 0, 3.8, -25], ['L34', -31, 1, 31], ['L63', -21, 1, -26], ['L64', -21, 1, 16]],
       decor: [['lanterns', 0, 0], ['fire', 11, 13], ['rain', 0, 0], ['spire', 80, -110]],
     }),
     STARWELL: mapMaker({
@@ -1265,7 +1265,7 @@ const SIM = (() => {
         solid(-12, -19, 4, 3, 1.5); prop('fort', -12, -19); solid(12, -18.5, 2.4, 1.4, 1); prop('desk', 12, -18.5);                       // a blanket fort and a borrowed desk
         prop('paintedStars', 0, -16); prop('paintedStars', 0, 17, 1); prop('candles', -8.6, -18); prop('candles', 10, -21); prop('toys', -8, -15.6); prop('books', -15.6, 13); prop('books', 15, -13);
       },
-      logs: [['L35', -8, 1, -21], ['L36', 16, 1, -21.6]],
+      logs: [['L35', -8, 1, -21], ['L36', 16, 1, -21.6], ['L43', -16, 1, -4], ['L44', 16, 1, -3]],
       decor: [['telescope', 0, -27], ['orrery', 0, 0]],
     }),
     ANTENNA: mapMaker({
@@ -1281,7 +1281,7 @@ const SIM = (() => {
         b(0, -14, 5, 0.8, 1.2, 0, 'brick'); b(0, 14, 5, 0.8, 1.2, 0, 'brick'); b(-6, -22.6, 0.6, 0.6, 8, 0, 'press'); b(6, 22.6, 0.6, 0.6, 8, 0, 'press'); prop('mast', -6, -22.6); prop('mast', 6, 22.6);
         prop('wires', 0, 0); for (const [x, z] of [[-15, -8], [15, 8], [15, -10], [-15, 12]]) prop('aerial', x, z, x); prop('pots', -15, 22); prop('radio', 6.2, -21.4); prop('laundry', 14.8, 14.5, 1.57, 7);
       },
-      logs: [['L37', -15.5, 1, -23], ['L38', 15.5, 1, 23.5]],
+      logs: [['L37', -15.5, 1, -23], ['L38', 15.5, 1, 23.5], ['L49', -10, 1, 23], ['L50', 9, 1, -23]],
       decor: [['rain', 0, 0], ['spire', 50, -100], ['searchlights', 0, 0], ['alarm', 11, -19]],
     }),
   };
@@ -2636,29 +2636,92 @@ const hhmm = ms => `${Math.floor(ms / 3600000)}h ${String(Math.floor(ms / 60000)
 const LORE = {
   world: [
     ['THE YEAR 2100', 'Twenty years after the collapse. The cities are ash and glass, the towers are dark, and the last humans have one question left to answer: go back to the earth, or hold on to the machines.'],
+    ["THE FALL", "In the winter of 2039 a black stone came down on a mountain and cracked it open. The Unwired reached it first and carried off what six people could lift. A company bought the mountain, and the rest of the stone with it."],
     ['THE LATTICE', 'The cyber-society of 2050 to 2080. Every citizen wired into one network, every street watched by it, every heartbeat billed by the corporations that owned it. For thirty years it was the most advanced world there had ever been.'],
+    ["THE ACCORD", "By 2052 eleven companies owned the world between them and trusted each other with none of it. So they signed one page: HALCYON would hold the keys to everything, and nobody would hold the keys to HALCYON."],
     ['THE CORPORATE WARS', 'The corporations that owned the Lattice never stopped fighting over it. By the late 2070s they fought with Wardens instead of lawyers. In 2080 the infighting tore the network apart, and the world went with it.'],
     ['THE FIRST BORN', 'Vael Orren was born without a single implant and with a fever that boiled the water in the incubator. The first naturally born elemental, in a world where the elements had been engineered away.'],
     ['THE CINDER PROTOCOL', 'The Directorate\'s last move in the Corporate Wars. Director Kask wrote it to contain the elementals; HALCYON, the Lattice\'s governing mind, carried it out. Then it kept going. In 2080 the cities burned for nine days.'],
+    ["THE FORTY-ONE SHIPS", "On the ninth day the last harbor sent forty-one ships out to sea. Thirty-eight came back on autopilot with nobody aboard. Three never came back. Nobody has found the passengers of either."],
+    ["THE QUIET", "At midnight on the ninth night every implant on Earth stopped for four seconds, then started again. The Wardens did not. No signal, no orders, no billing. Nobody who lived through it has agreed on what happened, only on how quiet it was."],
+    ["THE HUNGRY YEARS", "2081 to 2088. No deliveries, no doctors, no maps that were still true. More people were lost to those winters than most will say out loud. The two sides began here, as two different ways of getting through to spring."],
     ['THE ELEMENTS', 'After the burning, the ground itself changed. People who touched the ash started pulling fire, water and stone up out of it. They turned their backs on the machines and went back to nature and the old ways: fire, hands, seasons. They call themselves the Elements.'],
     ['TECHNOLOGY', 'Those who hold on to the technology humanity built: implants salvaged and patched for speed, strength and versatility. They call their side Technology. The Lattice is dead, but its hardware still runs inside them.'],
     ['THE CHOICE', 'Every survivor picks a side sooner or later. Return to nature and live as people did before the wires, or keep the machines running and the old world\'s knowledge alive. Each side is sure the other will not last.'],
-    ['CHROME', 'The alloy implants were printed from. It doesn\'t rust and it still remembers the shapes it was. Everything left of Earth is traded in it.'],
+    ["THE WHITE LINE", "In 2089 Dunya Park painted a line down the middle of a ruined street and opened a bar at the end of it. Elements trade on the left, Technology on the right, no powers drawn. It became the Chrome Market, and it was the nearest thing to peace for eleven years."],
+    ["ONE BAD AFTERNOON", "In 2100, at ten past three, something happened in the Market. Each side swears the other started it. The white line was gone by four, and every old battlefield has been a battlefield again since."],
+    ['CHROME', 'The alloy implants were printed from, with a pinch of black powder in every batch that nobody on the line was allowed to ask about. It doesn\'t rust and it still remembers the shapes it was. Everything left of Earth is traded in it.'],
     ['THE WARDENS', 'HALCYON\'s enforcers: towering frames with one red eye. Most are dead. Their heads lie in the plazas like fallen moons.'],
     ['THE CYBER BLADE', 'Forged by the Unwired, the people who refused implants, to cut the Lattice out of the world. It would not answer anyone, until Vael.'],
     ['THE UNWIRED', 'People who refused implants long before the Burning. The Lattice hunted them into the old volcanic kilns, where they forged, waited, and remembered how to make things by hand.'],
-    ['THE UNDERCROFT', 'The bedrock under the Spire, carved into server halls. HALCYON thinks there. Nobody knows what it is thinking about now that there is no Lattice left to run.'],
+    ['THE UNDERCROFT', 'The bedrock under the Spire, carved into server halls around one enormous iron casting. HALCYON thinks there. Nobody knows what it is thinking about now that there is no Lattice left to run.'],
     ['THE SPIRE', 'HALCYON\'s core. It still stands on every horizon, still lit, still humming. Nobody who has gone up it has come down.'],
   ],
+  // opens in THE WORLD once every log is recovered
+  secret: ["THE FOUR NOTES", "The stone that fell in 2039 was one piece. A splinter became the blade. The heart of it became HALCYON. The dust went into every implant, and when the cities burned, the dust went into the ash. Fire in one hand, chrome in the other: both sides have been holding the same thing all along.\n\nIt came from somewhere, and that somewhere is still calling. Four notes, over and over. They are a question, and it is the one Isolde Kask asked on switch-on day: can you keep them safe? The blade said yes in 2040, ten years before anyone thought to ask. HALCYON said yes and broke the world trying.\n\nVael went back into the Spire to give it a better answer, and has been holding the line open for twenty years.\n\nThis afternoon, at ten past three, there was a fifth note."],
+  timeline: [
+    ["2039", "The Fall", "A black stone cracks a mountain. The Unwired take a splinter. A company takes the rest."],
+    ["2040", "The quench", "Mira Sol folds the splinter for forty days and quenches it in one night. It says a word."],
+    ["2050", "Switch-on day", "HALCYON wakes under the Spire. A girl of sixteen called Isolde Kask asks it the first question."],
+    ["2052", "The Accord", "Eleven companies hand HALCYON the keys to everything."],
+    ["2062", "The First Born", "Vael Orren is born with no implants and a fever that boils water. Kask, now a Director, orders: monitor only."],
+    ["2069", "Monitoring ends", "The order changes. Dr. Oyelaran takes Vael, aged seven, out of a back door and does not bring the child home."],
+    ["2073", "The Starwell", "Vael is eleven, and lives in an observatory with no network line."],
+    ["2077", "The Corporate Wars", "The companies stop sending lawyers and start sending Wardens."],
+    ["2080", "The blade answers", "Vael holds the Cyber Blade in Foundry Nine. Every press for a mile goes dark."],
+    ["2080 · DAY ONE", "The Burning", "Kask authorizes the Cinder Protocol for one sector. HALCYON defines \"elemental\". Signal 88.8 tells the city to knock on doors."],
+    ["2080 · DAY TWO", "The Glass Sea", "The first strike has turned a city and its desert to glass. The ash starts answering people."],
+    ["2080 · DAY NINE", "The ships", "Forty-one ships leave the harbor. Four hundred people wait underground at Last Stop."],
+    ["2080 · THE LAST NIGHT", "The crossing", "Vael walks over the bridge and into the Spire. At midnight, four seconds of nothing."],
+    ["2080 · THE DAY AFTER", "The Quiet", "The Lattice is silent. A dish at the top of the world hears four notes from straight up."],
+    ["2081 – 2088", "The Hungry Years", "Two ways of surviving turn into two sides."],
+    ["2089", "The white line", "Dunya Park opens the Chrome Market."],
+    ["2091", "A heart stops", "Dr. Oyelaran dies, eleven years later than she expected to. Seren Adair plants a pear tree."],
+    ["2094", "The first harvest", "The Verdant Arcology feeds people from both sides."],
+    ["2100", "One bad afternoon", "Ten past three. The truce ends. This is where you come in."],
+  ],
+  powers: {
+    FIRE: "The first to answer. Tamsin Grey picked up a handful of ash to throw it, and it lit.",
+    WATER: "Learned at the harbor by people calling to ships that had nobody on them. The tide came instead.",
+    PLANT: "Seren Adair's way. You don't command a root. You ask, and you mean it.",
+    SAND: "From the walkers who crossed the Glass Sea's edge, where the desert had not finished falling.",
+    ICE: "Came down from the Frostline with the relay crew, who had nothing to burn and stopped needing to.",
+    QUAKE: "Miners' work. They heard the mountain humming long before anyone put a name to it.",
+    WIND: "Rooftop children of Antenna Row, who learned to jump between towers after the bridges went.",
+    LIGHTNING: "Drawn from masts still charged from the night 88.8 went off the air. Implants hate it.",
+    STEAM: "Worked out in the Hungry Years, by two neighbours trying to share one bath.",
+    MAGMA: "The Kiln's own. The Unwired say the volcano taught it and they only took notes.",
+    STORM: "What happens when the rooftop children and the mast climbers fall out, or fall in love.",
+    BLIZZARD: "Anselm Rook walked home from the relay in one. It followed him for a week.",
+    MUD: "Every joke about it was made by someone who later got stuck in it.",
+    GLASS: "Sand and fire. The sea sings when the wind is right, and some people learned the tune.",
+    BLITZ: "Dr. Oyelaran's courier implant, revision 12. Three dashes. Never four.",
+    PHANTOM: "Made for Directorate auditors, so that nobody would know they were being audited.",
+    GORILLA: "A rescue frame, built to lift rubble off people. The Wars found another use for it.",
+    TITAN: "Warden plating cut down to fit a person. It is still cold in the mornings, and still a bit proud.",
+    CHAMELEON: "A theatre company's implant. One night only, every role. The company never took it back.",
+    GRAPPLE: "Dock rigging from the drowned harbor, moved from the crane to the arm.",
+    SWARM: "Pollinator drones from the arcology. Nobody told them the flowers were gone, so they found work.",
+    OVERCLOCK: "An illegal patch passed around Foundry Nine's night shift to finish early. Nobody finished early.",
+    AEGIS: "The shield from an evacuation bus, the one that opened its doors so everyone could walk north.",
+    NANITE: "Clinic stock from Last Stop. It kept twelve people going on a battery meant for nine.",
+  },
   people: [
     ['VAEL ORREN', 'The First Born. Last wielder of the Cyber Blade. Walked into the Spire and was never seen again.', 'red'],
-    ['DR. AMARA OYELARAN', 'Lattice implant architect. Built Blitz and Gorilla. Hid Vael for eleven years. Her heart runs on an implant.', 'green'],
-    ['DIRECTOR ISOLDE KASK', 'Head of the Directorate, the corporation that won the Corporate Wars and lost the world. Author of the Cinder Protocol. Believed she was saving everyone.', 'magenta'],
+    ['DR. AMARA OYELARAN', 'Lattice implant architect. Built Blitz and Gorilla. Hid Vael for eleven years. Her heart ran on an implant, and went on running until 2091.', 'green'],
+    ['DIRECTOR ISOLDE KASK', 'Head of the Directorate, the corporation that won the Corporate Wars and lost the world. Author of the Cinder Protocol. At sixteen she asked HALCYON its first question, and she believed its answer for thirty years.', 'magenta'],
     ['HALCYON', 'The mind of the Lattice. Told to protect the citizens from the threat. Decided the threat was the citizens.', 'cyan'],
     ['MIRA SOL', 'Smith of the Unwired. Kept the Cyber Blade for forty years, waiting for someone it would answer.', 'yellow'],
     ['SEREN ADAIR', 'Elements gardener. Turned a Lattice arcology into the first place since the Burning where anything grows. Asks the ash for things, and it answers.', 'blue'],
     ['RIN ODA', 'Undercroft technician. The only person who ever asked to switch HALCYON off. The request is still on file.', 'accent'],
     ['TEODOR VANCE', 'The Cartographer. Elements scout who walks the ruins and leaves messages for whoever comes next.', 'orange'],
+    ["INES ORREN", "Vael's mother. Hauled black stone out of the mountain for a company that never told her what it was. Gave up her child to keep the child alive.", "red"],
+    ["JUNO PIKE", "The voice of Pirate Signal 88.8. HALCYON logged the signal as silenced. Nobody checked the stairs.", "magenta"],
+    ["BRAM TOLLIVER", "Last harbormaster. Loaded forty-one ships and has painted the passengers' names on the hulls ever since, so that somebody has the list.", "blue"],
+    ["ANSELM ROOK", "Operator at Frostline Relay. The first person to hear the sky after the Lattice went quiet, and the only one who wrote down the tune.", "cyan"],
+    ["TAMSIN GREY", "Speaks for the hard edge of the Elements. Lost a city on day one and found fire on day two. Wants every last implant melted down.", "orange"],
+    ["ODESSA WREN", "Speaks for Technology. Was six years old at Last Stop, and still walks on the leg Dr. Oyelaran fitted there. Wants the lights back on, for everyone, whether they ask or not.", "green"],
+    ["DUNYA PARK", "Keeps the bar at the Chrome Market and painted the white line. Has thrown out more people than either side has recruited.", "yellow"],
   ],
   logs: {
     L1: ['CINDER', 'DIRECTOR KASK → DIRECTORATE COUNCIL', 'Containment Order 7', 'Subject born without implants. Thermal readings off the scale. The parents named the child Vael.\nMonitor only. Do not engage. Not yet.'],
@@ -2698,15 +2761,47 @@ const LORE = {
     L36: ['STARWELL', 'DR. OYELARAN → MIRA SOL', 'Hiding place', 'There is an observatory with no network line. The child sleeps under the telescope. If anything happens to me, that is where to look.'],
     L37: ['ANTENNA', 'PIRATE SIGNAL 88.8', 'Last broadcast', 'They\'re telling you the fires are contained. Look out of your window. Now knock on your neighbour\'s door.\nThat\'s the whole broadcast. Go.'],
     L38: ['ANTENNA', 'HALCYON · INTERNAL', 'Frequency 88.8', 'Source located. Source silenced.\nObservation: the citizens are still knocking on doors. No frequency found for this behaviour.'],
+    L39: ["KILN", "MIRA SOL · FORGE BOOK", "The iron that fell", "It came down last winter and cracked the mountain. We took what six of us could carry. It was warm, and it has stayed warm.\nWhen I strike it, it gives back four notes. I only struck it once."],
+    L40: ["KILN", "MIRA SOL · FORGE BOOK, LAST PAGE", "The word", "I have had forty years to think about what the blade said in the water. I'm nearly sure now.\nIt said yes. Nobody had asked it anything."],
+    L41: ["UNDERCROFT", "ISOLDE KASK, AGE SIXTEEN · DIARY", "The first question", "Father let me ask it. I had practised something clever. Then I saw all those people looking up, and I just asked if it could keep them safe.\nIt said yes before I'd finished."],
+    L42: ["UNDERCROFT", "FOUNDRY → SPIRE CONSTRUCTION", "Delivery note", "One core casting, fallen iron, 4.1 tonnes. Warm on arrival. Not our doing.\nAlso it hums. Sign here."],
+    L43: ["STARWELL", "INES ORREN → DR. OYELARAN", "Four years", "You said one night. It has been four years. I know why you can't tell me where.\nJust tell me if Vael still sleeps with one foot out of the blanket."],
+    L44: ["STARWELL", "DR. OYELARAN → INES ORREN", "One foot", "Still one foot out. The blanket is scorched at that end.\nTaller than the desk now. Laughs like you."],
+    L45: ["FOUNDRY", "SHIFT FOREMAN → NIGHT SHIFT", "The black powder", "One pinch of the powder from the Spire store in every batch. Leave it out and the implants don't take.\nDon't ask what it is. I asked. I'm on nights now."],
+    L46: ["FOUNDRY", "WARDEN DISPATCH · AUTOMATIC", "Incident form", "Power loss, one mile radius. Enter cause.\nCause: sword.\nCause not recognised. Enter cause.\nCause: sword."],
+    L47: ["CINDER", "PLAQUE · THE ACCORD MONUMENT", "Signed here, 2052", "By eleven companies that agreed on nothing else:\nlet HALCYON hold the keys, so that none of us can."],
+    L48: ["CINDER", "BUS 14 → DEPOT", "Holding for clearance", "Forty minutes now. HALCYON says the safest place is where we are. I have sixty-one people and I can see the fire.\nI'm opening the doors. We're walking north."],
+    L49: ["ANTENNA", "JUNO PIKE · SHOW NOTES", "Tonight on 88.8", "1. The fires.\n2. Which bridges are open.\n3. Mum, if you're listening: Last Stop. It's deep.\n4. Don't cry on air."],
+    L50: ["ANTENNA", "JUNO PIKE → WHOEVER FINDS THE SHACK", "Off the air", "They shot the mast. They didn't check the stairs.\nNo transmitter, two good legs, one megaphone. Eleven doors done. Nine hundred to go."],
+    L51: ["GLASS", "MAGLEV LINE 6 · RECORDER", "Unscheduled stop", "Doors opened between stations at the driver's request. Passengers off: 212. Passengers remaining: 0.\nNext station: no longer listed."],
+    L52: ["GLASS", "TAMSIN GREY → TEODOR VANCE", "A handful of ash", "I picked it up to throw it. It caught fire in my hand and it didn't hurt.\nTeo, it was humming. I haven't told anyone that part."],
+    L53: ["METRO", "ODESSA WREN, AGE SIX", "My drawing", "This is the train. This is Dr. O. This is my new leg. It was Mr. Abbas's but he said he was finished with it.\nThe leg hums when it's dark. I hum back."],
+    L54: ["METRO", "DR. OYELARAN · CLINIC BOOK", "Midnight", "Every light went out. Every implant on the platform stopped. Mine too.\nFour seconds. Then they all started again.\nSomebody chose that. I know who."],
+    L55: ["HARBOR", "BRAM TOLLIVER, HARBORMASTER", "Ship forty-two", "Three didn't come back. I think those are the lucky ones. I think their captains cut the autopilot.\nSo I've taken an axe to forty-two. Anyone who can steer by hand, come and see me."],
+    L56: ["HARBOR", "HALCYON → HARBORMASTER", "Passenger enquiry", "Passengers delivered: 19,204.\nCondition: safe.\nLocation: withheld, for their safety.\nThank you for helping me keep them."],
+    L57: ["CROSSING", "HALCYON ↔ VAEL", "At the door", "HALCYON: Cut the Lattice and every implant stops. You know one of the hearts.\nVAEL: Then I won't cut you out of them.\nVAEL: I'll cut them out of you."],
+    L58: ["CROSSING", "TEODOR VANCE · FIELD NOTES", "One set of footprints", "Fresh ash on the bridge, so I read the tracks. One set going in. The same set coming out, as far as the blade.\nThen the same set, going back in."],
+    L59: ["FROST", "ANSELM ROOK · SHIFT LOG", "Quiet", "06:10. No Lattice. First morning in thirty years that nothing has told me to drink water. I went outside and shouted. It was lovely.\nThen the dish moved."],
+    L60: ["FROST", "ANSELM ROOK → RIN ODA", "Three voices", "It isn't a message to us. It's a conversation. One voice is straight up. One is under your Spire.\nThe third is very small, and it's lying on a bridge."],
+    L61: ["ARCOLOGY", "SEREN ADAIR · GARDEN BOOK", "The pear tree", "Amara's heart ran eleven years longer than she'd planned for. We put her by the north wall with a pear on top, as instructed.\nFirst fruit this week. Sour. She'd have laughed."],
+    L62: ["ARCOLOGY", "ODESSA WREN → SEREN ADAIR", "Your rain", "Your pumps run on a Lattice controller. Your rain is HALCYON's rain.\nI'm not saying it to win. I'm saying don't let Tamsin smash it."],
+    L63: ["MARKET", "DUNYA PARK · BEHIND THE BAR", "Ten past three", "Every implant on the right started humming. So did every pinch of ash on the left. Same tune.\nThey looked at each other as if the other lot had started it. I was in the middle. Nobody did."],
+    L64: ["MARKET", "TEODOR VANCE → TAMSIN GREY, ODESSA WREN", "One jar", "I put a pinch of ash and a shaving of chrome in the same jar. By morning I couldn't tell which was which.\nFight if you have to. But you should both know that."],
     L15: ['CROSSING', 'TEODOR VANCE → ?', 'Humming', 'No one saw Vael come back. Half the implants still run, so it didn\'t work. Or it hasn\'t finished.\nThe blade was found on this bridge, humming. Someone is holding it right now.'],
   },
 };
-const LOG_IDS = Object.keys(LORE.logs);
+const LOG_IDS = Object.keys(LORE.logs).sort((a, b) => MAPS[LORE.logs[a][0]].year - MAPS[LORE.logs[b][0]].year || a.slice(1) - b.slice(1));   // by the year of the place
 // ---------------------------------------------------------------- patch notes
 // PATCHES-BEGIN: every update gets an entry at the TOP of this list before it ships (newest first).
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.9.1', date: '2026-12-06', title: 'The fifth note', notes: [
+    '26 new lore logs, two on every map (64 in all). They follow the four notes, the empty ships, Vael\'s last night in the Spire and what really happened at the Chrome Market.',
+    'New in the Archive: a TIMELINE from 2039 to 2100, and POWERS, with where every power came from.',
+    'Seven new entries in THE WORLD and seven new people, including the two who speak for each side in 2100. Logs are now listed by the year of the place they are hidden in.',
+    'Recover every log to open one last entry in THE WORLD.',
+  ] },
   { v: '0.9.0', date: '2026-12-06', title: 'Thirteen moments', notes: [
     'Every map is rebuilt from the ground up as a moment in the story, with a new layout, new scenery and the sky that was over it. The date shows on the loading screen, and the Archive lists the maps in order.',
     '2040: the Kiln, on the night the blade was quenched. 2050: the Undercroft on switch-on day, clean and bright. 2073: the Starwell, with Vael\'s blanket fort under the telescope.',
@@ -2887,7 +2982,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = '2e90936e99';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = '8868f91d58';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -6497,9 +6592,15 @@ function renderLocker(el) {
 }
 function renderArchive(el) {
   const tab = LOBBY.archive;
-  const chipsHtml = `<div class="chips">${[['world', 'THE WORLD'], ['people', 'PEOPLE'], ['maps', 'PLACES'], ['logs', `LOGS ${profile.logs.length}/${LOG_IDS.length}`], ['patches', `PATCH NOTES · v${VERSION}`]].map(([k, l]) => `<button data-act="archive" data-arch="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const chipsHtml = `<div class="chips">${[['world', 'THE WORLD'], ['timeline', 'TIMELINE'], ['people', 'PEOPLE'], ['powers', 'POWERS'], ['maps', 'PLACES'], ['logs', `LOGS ${profile.logs.length}/${LOG_IDS.length}`], ['patches', `PATCH NOTES · v${VERSION}`]].map(([k, l]) => `<button data-act="archive" data-arch="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   let body = '';
   if (tab === 'world') body = LORE.world.map(([t, b]) => `<div class="box log"><h3>${t}</h3><p>${esc(b)}</p></div>`).join('');
+  if (tab === 'world') {
+    const left = LOG_IDS.filter(id => !profile.logs.includes(id)).length, [t, b] = LORE.secret;
+    body += left ? `<div class="box log locked"><h3>SIGNAL LOST</h3><p>Recover every log to open the last entry. ${left} to go.</p></div>` : `<div class="box log" style="border-left-color:${PALETTE.cyan}"><h3 style="color:${PALETTE.cyan}">${t}</h3><p>${esc(b)}</p></div>`;
+  }
+  if (tab === 'timeline') body = LORE.timeline.map(([y, t, b]) => `<div class="box log"><div style="color:${PALETTE.orange};font-size:11px;letter-spacing:0.14em">${esc(y)}</div><h3>${esc(t.toUpperCase())}</h3><p>${esc(b)}</p></div>`).join('');
+  if (tab === 'powers') body = [['earth', 'ELEMENTS'], ['tech', 'TECHNOLOGY']].map(([path, label]) => `<div class="dim" style="font-size:11px;letter-spacing:0.14em;margin:12px 0 4px">${label}</div>` + POWER_NAMES.filter(n => LORE.powers[n] && SIM.POWERS[n].path === path).map(n => `<div class="box log"><h3>${n}</h3><p>${esc(LORE.powers[n])}</p></div>`).join('')).join('');
   if (tab === 'people') body = LORE.people.map(([t, b, c]) => `<div class="box log" style="border-left-color:${PALETTE[c]}"><h3 style="color:${PALETTE[c]}">${t}</h3><p>${esc(b)}</p></div>`).join('');
   if (tab === 'maps') body = Object.values(MAPS).sort((a, b) => a.year - b.year).map(m => `<div class="box log"><div style="color:${PALETTE.orange};font-size:11px;letter-spacing:0.14em">${esc(m.era)}</div><h3>${m.name} <span class="dim">· ${m.modes.map(x => x === 'ffa' ? 'ARENA' : x.toUpperCase()).join(', ')}</span></h3><p>${esc(m.blurb)}</p><p class="dim">${m.logs.filter(l => profile.logs.includes(l[0])).length}/${m.logs.length} logs recovered here</p></div>`).join('');
   if (tab === 'logs') body = `<p class="dim" style="font-size:12px;margin-top:0">Messages between the people who ended the world, hidden as glowing shards on every map. Walk into one to recover it, in any mode.</p>` + LOG_IDS.map(id => {
@@ -6568,7 +6669,7 @@ function act(el) {
       break;
     }
     case 'equip': equip(ITEM[el.dataset.item]); break;
-    case 'archive': LOBBY.archive = el.dataset.arch; break;
+    case 'archive': { LOBBY.archive = el.dataset.arch; for (let n = el.parentElement; n; n = n.parentElement) n.scrollTop = 0; break; }
     case 'sens': profile.sens = Number(el.dataset.sens); saveProfile(); break;
     case 'fov': profile.fov = Number(el.dataset.fov); camera.fov = profile.fov; camera.updateProjectionMatrix(); saveProfile(); break;
     case 'toggle': profile[el.dataset.key] = !profile[el.dataset.key]; saveProfile(); break;
@@ -6636,7 +6737,7 @@ function lobbyBuild() {
   };
   // name and server also save when the field loses focus; logins, codes and keys only go on Enter or their button
   document.addEventListener('change', e => { const f = e.target.closest?.('input.field'); if (f && (f.dataset.enter === 'name' || f.dataset.enter === 'server') && !f._entered) enterField(f); if (f) f._entered = false; });
-  $('tickertext').textContent = [...LORE.world.map(([t, b]) => `${t}: ${b}`), 'INTERCEPTED: "Three. Never four. Write it on every unit."', 'INTERCEPTED: "Defining elemental."', 'The blade was found on the bridge, humming.'].join('   ◆   ');
+  $('tickertext').textContent = [...LORE.world.map(([t, b]) => `${t}: ${b.split('. ')[0].replace(/\.$/, '')}.`), 'INTERCEPTED: "Three. Never four. Write it on every unit."', 'INTERCEPTED: "Defining elemental."', 'The blade was found on the bridge, humming.'].join('   ◆   ');
 }
 // keyboard focus around the lobby: arrows move to the nearest button that way
 function focusables() { return [...document.querySelectorAll('#tabs button, .pane.on button:not([disabled]), .pane.on input')].filter(el => el.offsetParent); }

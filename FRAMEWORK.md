@@ -50,7 +50,7 @@ colours only from `PALETTE`, `random()` from the frame, three.js from `../three.
    - `class Match`: the authoritative fight. `add`, `fillBots`, `step(dt)`, `snapshot()`, `botThink`, events via `emit`.
      Persistent (online) rooms roll into a new match and rotate to the next map of their mode.
 4. **Client data**: ability skins, `SHOP_CATS` + `ITEMS` (everything Chrome buys), `questsFor` (5 per power),
-   daily `CONTRACTS`, `LORE` (world, people, logs L1–L26), `MILESTONES`, **`PATCHES`** (the patch notes; `VERSION` = top entry).
+   daily `CONTRACTS`, `LORE` (world, secret, timeline, powers, people, logs L1–L64), `MILESTONES`, **`PATCHES`** (the patch notes; `VERSION` = top entry).
 5. **The profile**: `loadProfile`, `saveProfile`, account sync (`pushProgress`, three-way `mergeProgress`,
    `adoptProgress`). Synced keys are `PROGRESS_KEYS`; anything new that should follow the account must be added
    there **and** given a merge rule in `mergeProgress`.
@@ -117,6 +117,12 @@ elemental. Director Kask wrote the Cinder Protocol to contain elementals; HALCYO
 After the Burning, the Elements pull elements from the ash, the Technology side lives on salvaged implants, and
 Chrome is currency. Vael took the Cyber Blade into the Spire and never came back. Key people: Dr. Amara Oyelaran,
 Mira Sol, Teodor Vance, Seren Adair, Rin Oda. Logs reveal the story map by map; keep new lore consistent with `LORE`.
+
+The spine under it: the stone that fell in 2039 is one thing. A splinter is the blade, the heart of it is HALCYON's core,
+its dust is in every implant and so in the ash, so both sides draw on the same source. The four notes are its question
+("can you keep them safe?"). Vael (born 2062, hidden 2069 to 2080) cut HALCYON off from people but left implants running,
+then went back into the Spire. `LORE.secret` says so outright and opens once every log is found. Left open on purpose:
+where the 19,204 ship passengers are, who is calling, and what the fifth note means.
 
 ## Live updates
 
