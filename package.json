@@ -3,6 +3,11 @@
   "version": "1.0.0",
   "description": "Online server for Whats Left of Earth: serves the game and runs duels, rooms and arenas.",
   "main": "server.mjs",
-  "scripts": { "start": "node server.mjs" },
-  "engines": { "node": ">=18" }
+  "scripts": {
+    "start": "node server.mjs",
+    "build": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
 }
