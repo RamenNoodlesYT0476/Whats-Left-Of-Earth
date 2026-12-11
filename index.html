@@ -332,6 +332,7 @@
   }
 </style>
 <script src="../three.min.js"></script>
+<script>/* Served from elsewhere (e.g. a Next.js app's public/ashfall/), the shared copy one folder up is missing: use the one beside this file. */ if (!window.THREE) document.write('<script src="three.min.js"><\/script>');</script>
 </head>
 <body>
 <div id="boot"><div class="ld-wrap"><div class="logo" id="bootlogo"></div>
@@ -3172,7 +3173,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = 'c1d8848c2c';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = 'c79bf28b49';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
