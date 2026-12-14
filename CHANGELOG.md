@@ -6,6 +6,12 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.11.1 · Back on your feet (2026-12-13)
+
+- Story: when you are knocked out you get back up on the ground you have already taken nearest the fight, not back at the start of the chapter.
+- Story: while you are down, allies standing on a spot you are holding keep the timer going at half speed.
+- The button on a finished chapter now says NEXT CHAPTER (or FINISH after an ending) instead of AGAIN.
+
 ### v0.11.0 · Pick a side (2026-12-13)
 
 - The story now begins on a rooftop in Sector Nine, the night the Market broke, with a choice: Technology or Elements. The side you pick is the story you get, and the ending. You fight with that side's power.
@@ -288,7 +294,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-13 19:56 | 0.11.0 | this update | v0.11.0: Pick a side | FRAMEWORK.md, check.mjs, index.html |
+| 2026-12-13 20:22 | 0.11.1 | this update | v0.11.1: Back on your feet | index.html |
+| 2026-12-13 19:56 | 0.11.0 | `999d4b1` | v0.11.0: Pick a side | FRAMEWORK.md, check.mjs, index.html |
 | 2026-12-13 19:34 | 0.10.0 | `8973b7b` | v0.10.0: The fifth note | FRAMEWORK.md, check.mjs, index.html, server.mjs |
 | 2026-12-13 18:51 | 0.9.8 | `49e4aac` | v0.9.8 follow-up: index.html, server.mjs | index.html, server.mjs |
 | 2026-12-11 11:29 |  | `6d297b0` | Hotfix: run on Bloom's Next.js egg | host.json, package.json |
