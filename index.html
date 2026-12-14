@@ -3173,7 +3173,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = 'c79bf28b49';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = 'caf583a329';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -3292,6 +3292,21 @@ function myKit() {
   for (const k of Object.keys(look)) if (!profile.owned.has(look[k])) look[k] = DEFAULT_EQUIP[k];
   return cleanKit({ ...profile.kit, mastery: profile.mastery, look, skins: profile.skins }, profile.dev && isDev());
 }
+// developer accounts: everything unlocked — every power and weapon at mastery 5 with its quests done, every shop item
+// (skins included), every archive log and milestone, and a deep Chrome balance. Runs on every sign-in as a developer.
+function maxOutDev() {
+  if (!isDev()) return false;
+  for (const n of [...POWER_NAMES, ...WEAPON_NAMES]) {
+    profile.mastery[n] = MASTERY.length - 1;
+    const st = questState(n); questsFor(n).forEach((q, i) => { st[i] = Math.max(st[i] ?? 0, q.goal); });
+  }
+  for (const it of ITEMS) profile.owned.add(it.id);
+  for (const id of LOG_IDS) if (!profile.logs.includes(id)) profile.logs.push(id);
+  for (const [id] of MILESTONES) if (!profile.milestones.includes(id)) profile.milestones.push(id);
+  profile.chrome = Math.max(profile.chrome, 999999);
+  return true;
+}
+if (maxOutDev()) saveProfile();   // a developer account remembered on this device
 function questState(n) { const s = profile.quests[n] ??= [0, 0, 0, 0, 0]; while (s.length < QN) s.push(0); return s; }
 function questsDone(n) { const q = questsFor(n), s = questState(n); return q.filter((x, i) => s[i] >= x.goal).length; }
 
@@ -6679,6 +6694,7 @@ function netMessage(m) {
         else { adoptProgress(m.profile); setSyncBase(m.rev, m.profile); }
       }
       if (!m.dev) profile.dev = false;
+      maxOutDev();
       saveProfile();
       renderAll(); syncKit();
       if (fresh) toast(`Signed in as ${m.user}${m.dev ? ' · DEVELOPER' : ''}`);

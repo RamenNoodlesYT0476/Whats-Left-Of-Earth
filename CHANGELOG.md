@@ -272,7 +272,9 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-11 11:17 | 0.9.8 | this update | v0.9.8 follow-up: index.html, nextjs/AshfallGame.tsx, nextjs/app/ashfall/page.tsx, nextjs/sync-to-next.sh | index.html, nextjs/AshfallGame.tsx, nextjs/app/ashfall/page.tsx, nextjs/sync-to-next.sh |
+| 2026-12-13 18:51 | 0.9.8 | this update | v0.9.8 follow-up: index.html, server.mjs | index.html, server.mjs |
+| 2026-12-11 11:29 |  | `6d297b0` | Hotfix: run on Bloom's Next.js egg | host.json, package.json |
+| 2026-12-11 11:17 | 0.9.8 | `e039806` | v0.9.8 follow-up: index.html, nextjs/AshfallGame.tsx, nextjs/app/ashfall/page.tsx, nextjs/sync-to-next.sh | index.html, nextjs/AshfallGame.tsx, nextjs/app/ashfall/page.tsx, nextjs/sync-to-next.sh |
 | 2026-12-06 21:18 | 0.9.8 | `aa858b2` | v0.9.8: The Tenfold | FRAMEWORK.md, index.html |
 | 2026-12-06 20:50 | 0.9.7 | `9d38a10` | v0.9.7: Everyone was special | FRAMEWORK.md, index.html |
 | 2026-12-06 20:43 | 0.9.6 | `7b3eb24` | v0.9.6: A lake has a bottom | FRAMEWORK.md, index.html |

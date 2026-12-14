@@ -75,6 +75,7 @@ function newCode() {
 function kitFor(kit, c) {
   if (c) c.rawKit = kit;
   const out = SIM.cleanKit(kit, DEV || !!c?.dev);
+  if (c?.dev) return out;                                            // developer accounts are maxed out: their mastery counts in full
   for (const n of Object.keys(out.mastery)) {
     const cap = c?.account ? SIM.masteryByMinutes((c.account.vplay?.[n] ?? 0) / 60) : 0;
     if (out.mastery[n] > cap) { if (cap) out.mastery[n] = cap; else delete out.mastery[n]; }
