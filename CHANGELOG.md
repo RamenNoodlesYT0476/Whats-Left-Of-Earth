@@ -6,6 +6,14 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.10.0 · The fifth note (2026-12-13)
+
+- STORY: four chapters set in October 2100, from the night the Chrome Market broke to the morning the white line is painted again. Fight beside Teodor Vance, Seren Adair, Tamsin Grey and Odessa Wren in the Market, Verdant, the Frostline Relay and the Starwell.
+- Each chapter is a run of objectives (get somewhere, stop a fight, hold a spot, face whoever leads them), told over the radio. You and your allies get back up; the people you stop stay down.
+- OPEN WORLD: every old battlefield is now a district you can walk, online with everyone else or alone. Raiders hold every district and attack on sight. People can only fight each other inside the red ring.
+- The lore logs have moved to the Open World. They are no longer in Siege, Duel or Arena matches.
+- New players start with the story. Finishing chapter 1 opens the Open World; finishing the story opens Siege, Duel and the Arena. If you had already played a match before this update, everything stays open for you.
+
 ### v0.9.8 · The Tenfold (2026-12-06)
 
 - The Cyber Blade vanished the night Vael died. Somebody hid it, and nobody knows who has it now.
@@ -272,7 +280,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-13 18:51 | 0.9.8 | this update | v0.9.8 follow-up: index.html, server.mjs | index.html, server.mjs |
+| 2026-12-13 19:34 | 0.10.0 | this update | v0.10.0: The fifth note | FRAMEWORK.md, check.mjs, index.html, server.mjs |
+| 2026-12-13 18:51 | 0.9.8 | `49e4aac` | v0.9.8 follow-up: index.html, server.mjs | index.html, server.mjs |
 | 2026-12-11 11:29 |  | `6d297b0` | Hotfix: run on Bloom's Next.js egg | host.json, package.json |
 | 2026-12-11 11:17 | 0.9.8 | `e039806` | v0.9.8 follow-up: index.html, nextjs/AshfallGame.tsx, nextjs/app/ashfall/page.tsx, nextjs/sync-to-next.sh | index.html, nextjs/AshfallGame.tsx, nextjs/app/ashfall/page.tsx, nextjs/sync-to-next.sh |
 | 2026-12-06 21:18 | 0.9.8 | `aa858b2` | v0.9.8: The Tenfold | FRAMEWORK.md, index.html |

@@ -294,6 +294,9 @@
   #objmark { position: absolute; transform: translate(-50%, -50%); font-size: 11px; font-weight: bold; text-align: center; letter-spacing: 0.1em; }
   #objmark b { display: block; width: 18px; height: 18px; margin: 0 auto 2px; transform: rotate(45deg); border: 2px solid currentColor; }
   #spec { position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%); font-size: 13px; letter-spacing: 0.1em; }
+  #radio { position: absolute; left: 24px; bottom: 150px; max-width: 420px; padding: 10px 14px; background: color-mix(in srgb, var(--background) 90%, transparent); border-left: 3px solid var(--green); font-size: 13px; display: none; }
+  #radio .who { color: var(--green); font-size: 11px; letter-spacing: 0.14em; }
+  .locked { opacity: 0.7; border-style: dashed; }
   #logfound { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); max-width: 520px; padding: 12px 18px; background: color-mix(in srgb, var(--background) 92%, transparent); border-left: 3px solid var(--cyan); font-size: 13px; display: none; }
   #veil { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s; z-index: 1; background: radial-gradient(ellipse at center, transparent 45%, color-mix(in srgb, var(--magenta) 40%, transparent) 100%); }
   #limitveil { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 1; transition: opacity 0.3s; }
@@ -391,6 +394,7 @@ document.getElementById('bootlogo').innerHTML = logoSvg();
   <div id="spec" hidden></div>
   <div id="lockhint" hidden>Click to aim with the mouse · arrows also turn</div>
   <div id="logfound"></div>
+  <div id="radio"></div>
   <div id="board"></div>
 </div>
 
@@ -1387,20 +1391,78 @@ const SIM = (() => {
     siege: { cap: 10, rounds: 3, pick: 8, roundTime: 120, capture: 8, secure: 30, map: 'CINDER' },
     duel: { cap: 2, rounds: 3, pick: 4, roundTime: 90, map: 'CROSSING' },
     ffa: { cap: 12, time: 300, target: 60, respawn: 3, hillTime: 40, minFighters: 6, map: 'GLASS' },
+    // the open world: a district nobody wins, with raiders to fight and lore logs to find. People only fight people inside the ring.
+    world: { cap: 16, respawn: 3, foeRespawn: 14, raiders: 5, ring: 7, aggro: 20, map: 'MARKET' },
+    // the story: you and your allies against scripted stages (see STORY), offline
+    story: { cap: 1, respawn: 4, foeRespawn: 7, map: 'MARKET' },
   };
+  const RAIDER_NAMES = ['SCAVVER', 'CINDERJACK', 'HOLLOW', 'RUSTFANG', 'ASHWOLF', 'GRIEF', 'SPLINTER', 'MAW', 'TINDER', 'SLAG'];
+  const SIDE_NAMES = { earth: ['HARDLINER', 'EMBERHAND', 'ASHCALLER', 'ROOTGUARD', 'CINDERKIN'], tech: ['WIRECREW', 'SPARKJACK', 'CHROMEHEAD', 'LINEBREAKER', 'BOLTCUTTER'] };
+
+  // ------------------------------------------------------------------------------------------------
+  // THE STORY: October 2100, from the night the Market broke to the morning the white line is painted again.
+  // A chapter is one place and its stages: reach a spot, clear the fighters there, hold a spot while they keep
+  // coming, or face whoever leads them (a boss). Allies fight beside you; nobody stays down for good on your side.
+  // `say` lines play as radio when a stage starts. Finishing the last chapter opens Siege, Duel and the Arena.
+  // ------------------------------------------------------------------------------------------------
+  const STORY = [
+    { id: 'line', title: 'THE WHITE LINE', when: '9 OCTOBER 2100 · NIGHT', map: 'MARKET', start: [0, 29], reward: 300,
+      intro: 'Six hours ago, at ten past three, every implant and every pinch of ash in the Chrome Market started humming the same tune. Each side thought the other had done it. The white line was gone by four. Teodor Vance has been pulling the hurt out ever since, and he has run out of hands.',
+      allies: [['TEODOR VANCE', 'WIND']],
+      stages: [
+        { kind: 'reach', at: [0, 8], r: 4, text: 'Get to the weighing fountain', say: [['TEODOR VANCE', "You came. Good. Stay off the white line, it's where they're aiming. Fountain first."]] },
+        { kind: 'clear', foes: ['FIRE', 'BLITZ', 'SAND'], from: [[-20, -16], [18, -16], [-8, -21]], text: 'Stop the fighting at the stalls', say: [['TEODOR VANCE', "Three of them still at it by the stalls. Don't hurt them more than you have to. Down is enough."]] },
+        { kind: 'hold', at: [0, 0], r: 4.5, time: 30, foes: ['PHANTOM', 'WATER', 'GORILLA'], text: 'Hold the fountain while Teodor gets the wounded out', say: [['TEODOR VANCE', 'Hold the fountain. Anyone who wants a fight has to come through you, and I need thirty seconds.']] },
+        { kind: 'reach', at: [0, -20], r: 3.5, text: 'Meet Teodor under the bar', say: [['TEODOR VANCE', "That's the last of them. Under the bar. I want to show you something."]] },
+      ],
+      outro: 'Teodor puts a jar on the table: a pinch of ash and a shaving of Chrome, shaken together back in June. You cannot tell which is which. "Both sides heard the same song this afternoon," he says, "because it is the same stuff. I wrote to Tamsin Grey and Odessa Wren. Neither of them opened the letter. Tomorrow we go and make them."' },
+    { id: 'garden', title: 'WHOSE RAIN', when: '10 OCTOBER 2100 · MORNING', map: 'ARCOLOGY', start: [0, 31], reward: 400,
+      intro: "Verdant fed both sides for six winters, and Tamsin Grey grew up in this garden. This morning her hardliners have come to tear out the old Lattice pumps, and Odessa Wren's crew has come to wire the garden speaker back up. The rain is still on schedule.",
+      allies: [['TEODOR VANCE', 'WIND'], ['SEREN ADAIR', 'PLANT']],
+      stages: [
+        { kind: 'hold', at: [21, 15], r: 4.5, time: 25, foes: ['MAGMA', 'FIRE', 'MUD'], text: 'Keep the pumps running by the tomato beds', say: [['SEREN ADAIR', 'Those pumps are the only reason anything grows in here. Keep them out of the beds.']] },
+        { kind: 'clear', foes: ['SWARM', 'TITAN', 'NANITE'], from: [[-23, -10], [-13, 6], [0, -25]], text: "Stop Odessa's crew taking the speaker", say: [['TEODOR VANCE', 'Now the other lot. They want the old garden speaker back on. The one that talks.']] },
+        { kind: 'boss', foes: ['FIRE'], boss: { name: 'TAMSIN GREY', power: 'FIRE', hp: 2.6 }, from: [[0, -25], [-9, -20]], text: 'Face Tamsin Grey', say: [['TAMSIN GREY', "You're guarding their machines in my garden? Fine. Show me why."]] },
+        { kind: 'reach', at: [0, 7], r: 4, text: 'Talk under the great tree', say: [['SEREN ADAIR', 'Enough. Both of you, under the tree. Tamsin, sit down.']] },
+      ],
+      outro: 'Under the great tree Tamsin sits on the swing she broke when she was nine. "It hummed in my hands," she says. "The same tune as theirs. I thought they had done it to us." Seren says nothing for a long time. Then: "Odessa told me whose rain it was, the summer you two mended the pumps. Go and ask her what she heard."' },
+    { id: 'relay', title: 'FOUR NOTES', when: '12 OCTOBER 2100', map: 'FROST', start: [0, 31], reward: 500,
+      intro: 'Odessa Wren has taken her crew up to the Frostline Relay. The dish has heard four notes since the first day of 2080, and she means to answer them. Tamsin has come with you. She has not said a word all the way up.',
+      allies: [['TAMSIN GREY', 'FIRE']],
+      stages: [
+        { kind: 'clear', foes: ['AEGIS', 'GRAPPLE', 'CHAMELEON', 'BLITZ'], from: [[-21, -18], [27, 12], [-22, 25], [21, -9]], text: "Get past Odessa's guards", say: [['TAMSIN GREY', "Her people are by the hut and the radome. Don't burn anything. I mean it. I'm trying something new."]] },
+        { kind: 'boss', foes: ['NANITE'], boss: { name: 'ODESSA WREN', power: 'OVERCLOCK', hp: 2.8 }, from: [[0, -31], [-8, -29]], text: 'Face Odessa Wren at the dish', say: [['ODESSA WREN', "It's asking a question, Tamsin. Twenty years and nobody has answered. Somebody has to."]] },
+        { kind: 'hold', at: [0, 0], r: 5.5, time: 30, foes: ['ICE', 'BLIZZARD', 'TITAN'], text: 'Hold the dish while they listen together', say: [['ODESSA WREN', 'Wait. Listen, both of you. Keep the rest off us for a minute.'], ['TAMSIN GREY', "...that's not four notes. That's five."]] },
+      ],
+      outro: 'Five notes. Odessa writes them down; Tamsin hums them back. Neither of them knows where the fifth came from. Teodor comes over the radio from the valley: "Ines Orren will. She is at the Starwell. She has been waiting twenty-five years for somebody to ask."' },
+    { id: 'well', title: 'THE FIFTH NOTE', when: '14 OCTOBER 2100 · DAWN', map: 'STARWELL', start: [0, 19], reward: 800,
+      intro: 'Vael Orren is buried at the Starwell, under the stars he painted back on. Ines Orren keeps the grave. Tamsin and Odessa have come to hear the tune he used to hum. So have the people on both sides who liked things better when there was a war.',
+      allies: [['TAMSIN GREY', 'FIRE'], ['ODESSA WREN', 'OVERCLOCK']],
+      stages: [
+        { kind: 'hold', at: [0, 15], r: 4.5, time: 35, foes: ['MAGMA', 'PHANTOM', 'STORM', 'SWARM'], text: 'Hold the Starwell while Ines sings', say: [['INES ORREN', 'Come in, all of you. He always added one at the end. Let me find it.'], ['ODESSA WREN', 'They followed us. Both lots. Together, for once.']] },
+        { kind: 'boss', foes: ['LIGHTNING', 'BLITZ'], boss: { name: 'THE LAST WARLORD', power: 'GLASS', hp: 3 }, from: [[0, -19], [-6, -19], [6, -19]], text: 'Stop the last of the war', say: [['TAMSIN GREY', "That one has sold fire to both sides for ten years. He doesn't want this to end."]] },
+        { kind: 'reach', at: [0, -14], r: 3, text: 'Stand at the grave', say: [['INES ORREN', "There. Five notes. Now you've heard the question, and how he answered it. Can you keep them safe?"]] },
+      ],
+      outro: '"Yes," says Tamsin. "Yes," says Odessa, at the same moment, and they both laugh, which nobody has heard either of them do in three years. On Saturday the Chrome Market opens again. The white line is painted back down the middle, wider this time, so there is room to stand on it. Somewhere, in somebody\'s keeping, a blade is humming along.' },
+  ];
   const BOT_NAMES = ['SENTINEL', 'WARDEN', 'CINDER', 'RELIC', 'ASHBORN', 'HALCYON', 'GRIT', 'MOTH', 'VESTIGE', 'RUST', 'EMBER', 'HUSK', 'TALLOW', 'KESTREL'];
 
   class Match {
-    constructor(mode, { rand = Math.random, dev = false, map = null, persistent = false, bots = true } = {}) {
+    constructor(mode, { rand = Math.random, dev = false, map = null, persistent = false, bots = true, chapter = 0 } = {}) {
       this.mode = mode;
       this.cfg = MODES[mode];
+      this.open = mode === 'world' || mode === 'story';            // respawning modes nobody wins by score
+      this.story = mode === 'story' ? STORY[chapter] ?? STORY[0] : null;
+      this.chapter = this.story ? STORY.indexOf(this.story) : -1;
       this.rand = rand;
       this.dev = dev;
       this.persistent = persistent;
       this.bots = bots;
       this.cap = this.cfg.cap;
-      this.mapName = MAPS[map] && MAPS[map].modes.includes(mode) ? map : this.cfg.map;
+      this.mapName = this.story ? this.story.map : mode === 'world' ? (MAPS[map] ? map : this.cfg.map) : MAPS[map] && MAPS[map].modes.includes(mode) ? map : this.cfg.map;
       this.map = MAPS[this.mapName];
+      // the open world's ring, where people may fight people: the map's first hill, or its point, or the middle
+      if (mode === 'world') this.ring = [...(this.map.hills?.[0] ?? (this.map.point ? [this.map.point.x, this.map.point.z] : [0, 0])), this.cfg.ring];
       this.players = [];
       this.proj = []; this.walls = []; this.zones = []; this.turrets = []; this.traps = [];
       this.ev = [];
@@ -1414,7 +1476,18 @@ const SIM = (() => {
     humans() { return this.players.filter(p => !p.bot).length; }
     full() { return this.humans() >= this.cap; }
     teamOf(p) { return p.team; }
-    enemy(a, b) { return a !== b && (this.mode === 'ffa' ? true : a.team !== b.team); }
+    enemy(a, b) {
+      if (a === b) return false;
+      if (this.mode === 'ffa') return true;
+      if (this.mode === 'world') {
+        if (a.bot && b.bot) return false;                 // raiders never fight each other
+        if (a.bot || b.bot) return true;
+        return this.inRing(a) && this.inRing(b);          // people only fight people inside the ring
+      }
+      return a.team !== b.team;
+    }
+    inRing(p) { return !!this.ring && Math.hypot(p.x - this.ring[0], p.z - this.ring[1]) < this.ring[2]; }
+    get stage() { return this.story?.stages[this.si] ?? null; }
     solids() { return this._solids ??= [...(this.broken?.size ? this.map.boxes.filter(b => !this.broken.has(b.i)) : this.map.boxes), ...this.walls]; }
     emit(...e) { this.ev.push(e); }
 
@@ -1433,8 +1506,13 @@ const SIM = (() => {
       this.hill = 0; this.hillT = this.cfg.hillTime ?? 0; this.hillOwner = 0;
       for (const p of this.players) { p.kills = 0; p.deaths = 0; p.score = 0; p.streak = 0; p.hillTime = 0; p.dmgDone = 0; p.roundsWon = 0; p.ult = 0; p.cloakBonus = 0; }
       this.proj = []; this.walls = []; this.zones = []; this.turrets = []; this.traps = []; this.broken = new Map(); this._solids = null;
-      if (this.mode === 'ffa') { this.phase = 'fight'; for (const p of this.players) this.spawn(p); }
+      if (this.mode === 'ffa' || this.open) { this.phase = 'fight'; for (const p of this.players) this.spawn(p); }
       else this.newRound();
+      if (this.story) {
+        this.si = -1; this.prog = 0; this.npcN = 0;
+        for (const [name, power] of this.story.allies ?? []) this.addNpc(name, power, 'A', { skill: 0.7 });
+        this.nextStage();
+      }
     }
     newRound() {
       this.round++;
@@ -1453,6 +1531,8 @@ const SIM = (() => {
     add(c) {
       c.kit = cleanKit(c.kit, this.dev || c.dev);
       if (this.mode === 'ffa') c.team = 'F' + c.id;
+      else if (this.mode === 'world') c.team = c.bot ? 'R' : 'F' + c.id;
+      else if (this.story) c.team = c.team ?? 'A';
       else {
         const n = t => this.players.filter(p => p.team === t).length, nh = t => this.players.filter(p => p.team === t && !p.bot).length;
         // people balance by people (then by size); bots just fill the smaller side
@@ -1463,7 +1543,7 @@ const SIM = (() => {
       }
       Object.assign(c, { kills: 0, deaths: 0, score: 0, streak: 0, hillTime: 0, dmgDone: 0, roundsWon: 0, color: this.colorFor(c), input: c.input ?? {} });
       this.players.push(c);
-      if (this.mode === 'ffa' || this.phase === 'pick') this.spawn(c);
+      if (this.mode === 'ffa' || this.open || this.phase === 'pick') this.spawn(c);
       else this.makeDead(c, 0);
       this.checkElimination();
       this.onRoster();
@@ -1490,15 +1570,16 @@ const SIM = (() => {
       this.onRoster();
     }
     fillBots() {
-      if (!this.bots) return;
-      const want = this.mode === 'ffa' ? Math.max(this.cfg.minFighters, this.humans()) : this.cap;
+      if (!this.bots || this.story) return;
+      const world = this.mode === 'world';
+      const want = this.mode === 'ffa' ? Math.max(this.cfg.minFighters, this.humans()) : world ? this.humans() + this.cfg.raiders : this.cap;
       for (let guard = 0; this.players.length < want && guard < 64; guard++) {
         const id = 100000 + Math.floor(this.rand() * 899999);
         if (this.players.some(p => p.id === id)) continue;
-        const name = BOT_NAMES[this.players.filter(p => p.bot).length % BOT_NAMES.length];
-        this.add({ id, name, bot: true, skill: 0.45 + this.rand() * 0.4, kit: randomKit(this.rand) });
+        const n = this.players.filter(p => p.bot).length, name = world ? RAIDER_NAMES[n % RAIDER_NAMES.length] : BOT_NAMES[n % BOT_NAMES.length];
+        this.add({ id, name, bot: true, skill: world ? 0.35 + this.rand() * 0.3 : 0.45 + this.rand() * 0.4, kit: randomKit(this.rand) });
       }
-      while (this.mode === 'ffa' && this.players.length > want) { const bot = this.players.find(p => p.bot); if (!bot) break; this.removeRaw(bot); }
+      while ((this.mode === 'ffa' || world) && this.players.length > want) { const bot = this.players.find(p => p.bot); if (!bot) break; this.removeRaw(bot); }
       this.onRoster();
     }
 
@@ -1506,15 +1587,20 @@ const SIM = (() => {
       p.power = this.powerFor(p);
       const pw = POWERS[p.power], mods = pw.passive;
       p.mastery = p.kit.mastery[p.power] ?? 0;
-      p.maxHp = HP + (pw.hp ?? 0) + (mods.hp ?? 0);
+      p.maxHp = Math.round((HP + (pw.hp ?? 0) + (mods.hp ?? 0)) * (p.hpMul ?? 1));
       p.cd = [0, 0, 0, 0];
       const dash = pw.abilities.find(a => a.charges);
       p.charges = dash ? dash.charges : 0;
       p.chargeT = 0;
     }
     spawnPoint(p) {
-      const sp = this.mode === 'ffa' ? this.map.spawns.ffa : this.map.spawns[p.team];
-      if (this.mode === 'ffa') {   // the spawn farthest from anyone
+      if (this.story) {
+        if (p.team === 'A') { const i = this.players.filter(q => q.team === 'A').indexOf(p); return [this.story.start[0] + [0, -1.6, 1.6, -3.2][Math.max(0, i) % 4], this.story.start[1]]; }
+        return p.at ?? this.story.start;
+      }
+      const ffaLike = this.mode === 'ffa' || this.mode === 'world';
+      const sp = ffaLike ? this.map.spawns.ffa ?? [...(this.map.spawns.A ?? []), ...(this.map.spawns.B ?? [])] : this.map.spawns[p.team];
+      if (ffaLike) {   // the spawn farthest from anyone
         let best = sp[0], bestD = -1;
         for (const s of sp) { const d = Math.min(...this.players.filter(q => q.alive && q !== p).map(q => Math.hypot(q.x - s[0], q.z - s[1])), 99) + this.rand() * 4; if (d > bestD) { bestD = d; best = s; } }
         return best;
@@ -1525,10 +1611,10 @@ const SIM = (() => {
     spawn(p) {
       this.applyPower(p);
       const [x, z] = this.spawnPoint(p);
-      const face = this.mode === 'ffa' ? Math.atan2(x, z) : (z > 0 ? 0 : Math.PI);
+      const face = this.mode === 'ffa' || this.open ? Math.atan2(x, z) : (z > 0 ? 0 : Math.PI);
       Object.assign(p, {
         x, y: 0, z, vx: 0, vy: 0, vz: 0, yaw: face, pitch: 0, ay: face, ap: 0, ground: true,
-        hp: p.maxHp, shield: 0, shieldT: 0, alive: true, resp: 0, ult: this.mode === 'ffa' ? 20 : (p.ult ?? 0) * 0.5,
+        hp: p.maxHp, shield: 0, shieldT: 0, alive: true, resp: 0, ult: this.mode === 'ffa' ? 20 : this.open ? p.ult ?? 0 : (p.ult ?? 0) * 0.5,
         burn: 0, burnBy: null, soak: 0, slow: 0, slowMul: 1, root: 0, stun: 0, freeze: 0, emp: 0, mark: 0, knockT: 0,
         dashT: 0, dashDir: null, dashAb: null, dashHit: null, glide: 0, grapple: null, slam: null, buffs: [], invis: 0,
         lastHitT: 9, lastBy: null, cloakBonus: 0, form: 0, copy: 0, charge: 0, drawn: false, wcd: 0, castT: 0, castSlot: -1, dilated: 0, guard: 0, spawnT: 0.8, jumped: false,
@@ -1536,7 +1622,7 @@ const SIM = (() => {
       if (p.bot) Object.assign(p, { thinkT: 0, target: null, strafe: this.rand() < 0.5 ? 1 : -1, stuckT: 0, lastX: x, lastZ: z, sideT: 0, wander: null });
     }
     makeDead(p, resp) {
-      const sp = this.mode === 'ffa' ? null : this.map.spawns[p.team]?.[0];
+      const sp = this.mode === 'ffa' || this.open ? null : this.map.spawns[p.team]?.[0];
       Object.assign(p, { alive: false, hp: 0, resp, x: p.x ?? sp?.[0] ?? 0, y: p.y ?? 0, z: p.z ?? sp?.[1] ?? 0, vx: 0, vy: 0, vz: 0, buffs: [], cd: p.cd ?? [0, 0, 0, 0],
         yaw: p.yaw ?? 0, pitch: p.pitch ?? 0, ay: p.ay ?? 0, ap: p.ap ?? 0, shield: 0, ult: p.ult ?? 0, form: 0, copy: 0, charges: p.charges ?? 0, castSlot: -1, ground: true, grapple: null, invis: 0 });
       p.power ??= this.powerFor(p);
@@ -1652,9 +1738,12 @@ const SIM = (() => {
         if (lim) { lim.until += 2; killer.hp = Math.min(killer.maxHp, killer.hp + 20); this.emit('limit', killer.id); }
       }
       this.emit('ko', t.id, killer?.id ?? 0, killer && ab && !ab.weapon ? POWER_NAMES.indexOf(killer.power) * 4 + ab.slot : weaponCode(ab, killer), Math.round(t.x * 10) / 10, Math.round(t.y * 10) / 10, Math.round(t.z * 10) / 10);
-      t.resp = this.mode === 'ffa' ? this.cfg.respawn : 0;
+      t.resp = this.mode === 'ffa' ? this.cfg.respawn
+        : this.mode === 'world' ? (t.bot ? this.cfg.foeRespawn : this.cfg.respawn)
+        : this.story ? (t.team === 'A' ? this.cfg.respawn : t.stage === this.si && this.stage?.kind === 'hold' ? this.cfg.foeRespawn : 0)   // story foes stay down, except while you hold a spot
+        : 0;
       t.vx = t.vz = 0;
-      if (this.mode !== 'ffa') this.checkElimination();
+      if (this.mode !== 'ffa' && !this.open) this.checkElimination();
     }
 
     // ---- abilities
@@ -1833,7 +1922,7 @@ const SIM = (() => {
       this.emit('nova', p.id, code, Math.round(x * 10) / 10, Math.round(y * 10) / 10, Math.round(z * 10) / 10, ab.radius);
     }
     wreck(x, z, r, dmg, src) {
-      for (const w of this.walls) if (w.team !== src.team || this.mode === 'ffa') {
+      for (const w of this.walls) if (w.team !== src.team || this.mode === 'ffa' || this.mode === 'world') {
         const cx = (w.x0 + w.x1) / 2, cz = (w.z0 + w.z1) / 2;
         if (Math.hypot(cx - x, cz - z) < r + Math.max(w.x1 - w.x0, w.z1 - w.z0) / 2) w.hp -= dmg;
       }
@@ -1865,7 +1954,7 @@ const SIM = (() => {
       if (this.walls.length !== before) this._solids = null;
       this.traps = this.traps.filter(t => (t.life -= dt) > 0);
       // the arena never resets between rounds, so its smashed cover comes back (once nobody is standing in it)
-      if (this.mode === 'ffa') for (const [i, at] of this.broken) {
+      if (this.mode === 'ffa' || this.open) for (const [i, at] of this.broken) {
         const b = this.map.boxes[i];
         if (at > this.time || this.players.some(p => p.alive && p.x + R > b.x0 && p.x - R < b.x1 && p.z + R > b.z0 && p.z - R < b.z1 && p.y < b.y1)) continue;
         this.broken.delete(i); this._solids = null;
@@ -1877,6 +1966,11 @@ const SIM = (() => {
       if (this.phase === 'over') { if (this.persistent && (this.phaseT -= dt) <= 0) { this.newMatch(); this.onRoster(); } return; }
       if (this.phase === 'roundEnd') {
         if ((this.phaseT -= dt) <= 0) this.newRound();
+        return;
+      }
+      if (this.open) {
+        for (const p of this.players) if (!p.alive && p.resp > 0 && (p.resp -= dt) <= 0) this.spawn(p);
+        if (this.story) this.stepStory(dt);
         return;
       }
       if (this.phase === 'pick') {
@@ -1932,7 +2026,7 @@ const SIM = (() => {
       for (const p of this.players) if (p.alive && p.y < -12) { p.lastHitT = 0; this.ko(p, p.lastBy, null); this.emit('fell', p.id); }
     }
     checkElimination() {
-      if (this.phase !== 'fight' || this.mode === 'ffa') return;
+      if (this.phase !== 'fight' || this.mode === 'ffa' || this.open) return;
       const alive = t => this.players.some(p => p.team === t && p.alive);
       if (!alive('A') && !alive('B')) return this.endRound(this.mode === 'duel' ? null : 'B', 'draw');   // siege: a wipe-out on both sides is a hold
       if (!alive('A')) return this.endRound('B', 'eliminated');
@@ -1941,6 +2035,43 @@ const SIM = (() => {
         // siege: the attackers still have to establish the point
         this.emit('lastStand');
       }
+    }
+    // ---- the story: one stage at a time
+    stepStory(dt) {
+      const st = this.stage;
+      if (!st) return;
+      const near = (x, z, r) => this.players.some(p => !p.bot && p.alive && Math.hypot(p.x - x, p.z - z) < r);
+      this.left = this.players.filter(p => p.team === 'B' && p.stage === this.si && p.alive).length;
+      if (st.kind === 'reach' ? near(st.at[0], st.at[1], st.r)
+        : st.kind === 'hold' ? (near(st.at[0], st.at[1], st.r) && (this.prog += dt), this.prog >= st.time)
+        : !this.left) this.nextStage();
+    }
+    nextStage() {
+      // whoever was still fighting stands down
+      for (const p of this.players.filter(q => q.team === 'B')) {
+        this.removeRaw(p);
+        this.zones = this.zones.filter(z => z.owner !== p && z.follow !== p); this.turrets = this.turrets.filter(t => t.owner !== p);
+        this.traps = this.traps.filter(t => t.owner !== p); this.walls = this.walls.filter(w => w.owner !== p); this._solids = null;
+      }
+      this.si++; this.prog = 0;
+      const st = this.stage;
+      if (!st) { this.finish('A'); return; }
+      // where they come from: the stage says, or the spawns farthest from the spot you hold
+      const all = this.map.spawns.ffa ?? [...(this.map.spawns.A ?? []), ...(this.map.spawns.B ?? [])];
+      const far = st.at ? [...all].sort((a, b) => Math.hypot(b[0] - st.at[0], b[1] - st.at[1]) - Math.hypot(a[0] - st.at[0], a[1] - st.at[1])).slice(0, 4) : all;
+      const from = st.from ?? far;
+      if (st.boss) this.addNpc(st.boss.name, st.boss.power, 'B', { at: from[0], hp: st.boss.hp, skill: 0.75, boss: true });
+      (st.foes ?? []).forEach((power, i) => this.addNpc(null, power, 'B', { at: from[(i + (st.boss ? 1 : 0)) % from.length], skill: 0.4 + this.rand() * 0.2 }));
+      this.left = this.players.filter(p => p.team === 'B').length;
+      this.emit('stage', this.si);
+      this.onRoster();
+    }
+    addNpc(name, power, team, { at = null, hp = 1, skill = 0.5, boss = false } = {}) {
+      const kit = randomKit(this.rand), path = POWERS[power].path;
+      kit.main = power; kit[path] = power;
+      const side = SIDE_NAMES[path];
+      name ??= side[this.npcN % side.length];
+      this.add({ id: 200000 + ++this.npcN, name, bot: true, npc: true, boss, skill, kit, team, hpMul: hp, at, stage: this.si });
     }
     endRound(team, why) {
       this.phase = 'roundEnd';
@@ -2042,7 +2173,7 @@ const SIM = (() => {
       }
       if (!wasGround && p.ground) p.glide = 0;
       if (p.weaponT > 0) p.weaponT -= dt;
-      if (p.y < -12 && this.mode === 'ffa') { this.ko(p, p.lastBy, null); this.emit('fell', p.id); }
+      if (p.y < -12 && (this.mode === 'ffa' || this.open)) { this.ko(p, p.lastBy, null); this.emit('fell', p.id); }
     }
     baseDash(p) {   // everyone's dodge, on Shift
       if ((p.dashCd ?? 0) > this.time) return;
@@ -2300,7 +2431,8 @@ const SIM = (() => {
       const inp = p.input = { mx: 0, mz: 0 };
       if ((p.thinkT -= dt) <= 0) {
         p.thinkT = 0.25 + this.rand() * 0.15;
-        const cands = this.players.filter(q => q.alive && this.enemy(p, q) && q.invis <= 0 && q.form !== 1 && Math.hypot(q.x - p.x, q.z - p.z) < 42);
+        const range = this.mode === 'world' ? this.cfg.aggro : 42;
+        const cands = this.players.filter(q => q.alive && this.enemy(p, q) && q.invis <= 0 && q.form !== 1 && Math.hypot(q.x - p.x, q.z - p.z) < range);
         cands.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
         p.target = cands.find(q => this.los(p, q)) ?? null;
         p.seen = p.target ? 0 : (p.seen ?? 0) + 0.3;
@@ -2317,6 +2449,21 @@ const SIM = (() => {
       } else if (this.mode === 'ffa') {
         const [hx, hz] = this.map.hills[this.hill];
         if (t && Math.hypot(t.x - p.x, t.z - p.z) < 16) { gx = t.x; gz = t.z; } else { gx = hx; gz = hz; }
+      } else if (this.story) {
+        // allies stay with you (or on the spot you hold); foes come for the spot, or for you
+        const st = this.stage, you = this.players.find(q => !q.bot && q.alive);
+        const spot = st?.kind === 'hold' ? st.at : null;
+        if (t && (p.team === 'B' || Math.hypot(t.x - p.x, t.z - p.z) < 18)) { gx = t.x; gz = t.z; }
+        else if (p.team === 'A') { const o = spot ?? (you ? [you.x, you.z] : null); if (o) { const a = (p.id % 5) / 5 * TAU; gx = o[0] + Math.cos(a) * 2.5; gz = o[1] + Math.sin(a) * 2.5; } }
+        else { const o = spot ?? (you ? [you.x, you.z] : null); if (o) { gx = o[0]; gz = o[1]; } }
+      } else if (this.mode === 'world') {
+        // raiders keep to their patch until someone comes close
+        if (t) { gx = t.x; gz = t.z; }
+        else {
+          p.home ??= [p.x, p.z];
+          if (!p.roam || Math.hypot(p.roam[0] - p.x, p.roam[1] - p.z) < 2 || (p.roamT -= dt) <= 0) { const a = this.rand() * TAU, d = 3 + this.rand() * 8; p.roam = [p.home[0] + Math.cos(a) * d, p.home[1] + Math.sin(a) * d]; p.roamT = 6; }
+          [gx, gz] = p.roam;
+        }
       } else if (t) { gx = t.x; gz = t.z; }
       else { const foe = this.players.find(q => q.alive && this.enemy(p, q)); if (foe) { gx = foe.x; gz = foe.z; } }
       const dist = t ? Math.hypot(t.x - p.x, t.z - p.z) : 0;
@@ -2414,6 +2561,8 @@ const SIM = (() => {
         ph: this.phase, tl: Math.round(this.phase === 'pick' || this.phase === 'roundEnd' || this.phase === 'over' ? this.phaseT : this.timeLeft), rd: this.round, sc: [this.score.A, this.score.B], cat: [this.cat.A, this.cat.B],
         cap: this.mode === 'siege' ? [r2(this.capture), this.established ? 1 : 0, Math.ceil(this.secureT), this.atkOn ?? 0, this.defOn ?? 0] : null,
         hill: this.mode === 'ffa' ? [this.hill, this.hillOwner, Math.ceil(this.hillT)] : null,
+        obj: this.story ? [this.si, r1(this.prog), this.left ?? 0, this.chapter] : null,
+        ring: this.mode === 'world' ? this.ring : null,
         p: this.players.map(p => [p.id, r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), r2(p.pitch), Math.ceil(p.hp), p.maxHp, Math.ceil(p.shield), flags(p), p.kills, p.deaths, Math.floor(p.ult),
           ...p.cd.map(r1), Math.ceil(p.resp ?? 0), p.form ?? 0, p.copy ?? 0, p.charges ?? 0, p.score, r1(p.hillTime ?? 0), POWER_NAMES.indexOf(p.power), Math.round(this.buffVal(p, 'size') * 10) / 10, p.castSlot ?? -1, p.input?.seq ?? 0, r2(p.vx ?? 0), r2(p.vy ?? 0), r2(p.vz ?? 0), Math.floor(p.charge ?? 0), p.drawn ? 1 : 0]),
         br: [...this.broken.keys()],
@@ -2427,7 +2576,7 @@ const SIM = (() => {
     }
   }
 
-  return { mapMaker, R, H, EYE, GRAV, JUMP, SPEED, HP, POWERS, POWER_NAMES, WEAPONS, KEYS, MAPS, MAP_NAMES, MODES, DEFAULT_KIT, LOOK_KEYS, names, counter, cleanKit, randomKit, MASTERY, masteryByMinutes, Match, moveBody, rayBox, aimDir, onFloor, clamp };
+  return { mapMaker, R, H, EYE, GRAV, JUMP, SPEED, HP, POWERS, POWER_NAMES, WEAPONS, KEYS, MAPS, MAP_NAMES, MODES, DEFAULT_KIT, LOOK_KEYS, names, counter, cleanKit, randomKit, MASTERY, masteryByMinutes, Match, STORY, moveBody, rayBox, aimDir, onFloor, clamp };
 })();
 // SIM-END
 
@@ -2436,7 +2585,7 @@ const SIM = (() => {
 //   build() once · reset() before every match · update(dt) each fixed step · draw(dt) every frame
 //   screenInput(code) on the lobby and end screens · endRound() when a match is over
 // =============================================================================
-const { POWERS, POWER_NAMES, WEAPONS, KEYS, MAPS, MODES, Match, cleanKit, names, counter } = SIM;
+const { POWERS, POWER_NAMES, WEAPONS, KEYS, MAPS, MODES, Match, STORY, cleanKit, names, counter } = SIM;
 let composer = null;
 const C = c => new THREE.Color(c);
 const mix = (a, b, t) => C(a).lerp(C(b), t);
@@ -2948,6 +3097,13 @@ const LOG_IDS = Object.keys(LORE.logs).sort((a, b) => MAPS[LORE.logs[a][0]].year
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.10.0', date: '2026-12-13', title: 'The fifth note', notes: [
+    'STORY: four chapters set in October 2100, from the night the Chrome Market broke to the morning the white line is painted again. Fight beside Teodor Vance, Seren Adair, Tamsin Grey and Odessa Wren in the Market, Verdant, the Frostline Relay and the Starwell.',
+    'Each chapter is a run of objectives (get somewhere, stop a fight, hold a spot, face whoever leads them), told over the radio. You and your allies get back up; the people you stop stay down.',
+    'OPEN WORLD: every old battlefield is now a district you can walk, online with everyone else or alone. Raiders hold every district and attack on sight. People can only fight each other inside the red ring.',
+    'The lore logs have moved to the Open World. They are no longer in Siege, Duel or Arena matches.',
+    'New players start with the story. Finishing chapter 1 opens the Open World; finishing the story opens Siege, Duel and the Arena. If you had already played a match before this update, everything stays open for you.',
+  ] },
   { v: '0.9.8', date: '2026-12-06', title: 'The Tenfold', notes: [
     'The Cyber Blade vanished the night Vael died. Somebody hid it, and nobody knows who has it now.',
     'Meet the crew that ended the Lattice without it. In 2077 Imani Holt steals the Devastator, the most powerful implant ever created, and goes on a run that brings together Quake, String, Storm, Ice, Root, Fire, Phantom, Chameleon and Nanite.',
@@ -3173,7 +3329,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = 'caf583a329';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = '0c4345b605';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -3194,6 +3350,7 @@ const MILESTONES = [
 
 // ---------------------------------------------------------------- the profile: everything this player has
 const rand4 = () => String(1000 + Math.floor(Math.random() * 9000));
+const fixStory = s => ({ done: Array.isArray(s?.done) ? s.done.filter(x => typeof x === 'string') : [], complete: !!s?.complete });
 // older saves kept 'owned' as an array, or as {} when a Set was saved straight to JSON
 const ownedList = o => Array.isArray(o) ? o.filter(x => typeof x === 'string') : o && typeof o === 'object' ? Object.keys(o) : [];
 const fixStats = s => { const d = { matches: 0, wins: 0, kills: 0, deaths: 0, chromeEarned: 0, dmg: 0, hill: 0, bestStreak: 0, siege: 0, siegeWins: 0, duel: 0, duelWins: 0, ffa: 0, ffaWins: 0, rounds: 0 }; for (const k in d) if (Number.isFinite(s?.[k])) d[k] = s[k]; return d; };
@@ -3215,6 +3372,8 @@ function loadProfile() {
   if (!Array.isArray(p.milestones)) p.milestones = [];
   if (!Array.isArray(p.outfits)) p.outfits = [null, null, null];
   p.dev = !!p.dev;
+  // saves from before the story existed already fought in Siege, Duel or the Arena: they keep them open
+  p.story = p.story === undefined ? { done: [], complete: (p.stats?.matches ?? 0) > 0 } : fixStory(p.story);
   p.fov = [60, 68, 76, 84, 92].includes(p.fov) ? p.fov : 68;
   p.shakeOn ??= true; p.bloomOn ??= true;
   p.stats = fixStats(p.stats);
@@ -3223,7 +3382,7 @@ function loadProfile() {
   return p;
 }
 const profile = loadProfile();
-const PROGRESS_KEYS = ['chrome', 'owned', 'equip', 'skins', 'kit', 'mastery', 'play', 'quests', 'logs', 'stats', 'daily', 'milestones', 'outfits', 'dev', 'updatedAt'];
+const PROGRESS_KEYS = ['chrome', 'owned', 'equip', 'skins', 'kit', 'mastery', 'play', 'quests', 'logs', 'stats', 'daily', 'milestones', 'outfits', 'story', 'dev', 'updatedAt'];
 const serialProfile = () => ({ ...profile, owned: [...profile.owned] });
 let syncT = null;
 function saveProfile() {
@@ -3258,6 +3417,7 @@ function mergeProgress(S, L, B) {
     milestones: [...new Set([...(Array.isArray(S.milestones) ? S.milestones : []), ...(Array.isArray(L.milestones) ? L.milestones : [])])],
     outfits: Array.isArray(L.outfits) ? L.outfits : Array.isArray(S.outfits) ? S.outfits : [null, null, null],
     logs: [...new Set([...(Array.isArray(S.logs) ? S.logs : []), ...(Array.isArray(L.logs) ? L.logs : [])])],
+    story: { done: [...new Set([...fixStory(S.story).done, ...fixStory(L.story).done])], complete: fixStory(S.story).complete || fixStory(L.story).complete },
     stats: { ...per(S.stats, L.stats, B?.stats, add), bestStreak: Math.max(num0(S.stats?.bestStreak), num0(L.stats?.bestStreak)) },
     updatedAt: Date.now(),
   };
@@ -3270,6 +3430,7 @@ function adoptProgress(p) {
   p = migrate(p);
   for (const k of PROGRESS_KEYS) if (p[k] !== undefined && p[k] !== null) profile[k] = k === 'owned' ? new Set([...ownedList(p.owned), ...ITEMS.filter(i => i.price === 0).map(i => i.id)]) : p[k];
   profile.stats = fixStats(profile.stats);
+  profile.story = fixStory(profile.story);
   if (!Number.isFinite(profile.chrome) || profile.chrome < 0) profile.chrome = 0;
   for (const k of ['skins', 'mastery', 'play', 'quests']) if (!profile[k] || typeof profile[k] !== 'object') profile[k] = {};
   if (!Array.isArray(profile.logs)) profile.logs = [];
@@ -3280,12 +3441,16 @@ function adoptProgress(p) {
 }
 // signing out puts back the progress this device had before signing in (or a fresh start)
 function restoreGuest() {
-  const fresh = { chrome: 300, owned: [], equip: { ...DEFAULT_EQUIP }, skins: {}, kit: { ...SIM.DEFAULT_KIT }, mastery: {}, play: {}, quests: {}, logs: [], stats: fixStats(null), daily: null, milestones: [], outfits: [null, null, null], dev: false };
+  const fresh = { chrome: 300, owned: [], equip: { ...DEFAULT_EQUIP }, skins: {}, kit: { ...SIM.DEFAULT_KIT }, mastery: {}, play: {}, quests: {}, logs: [], stats: fixStats(null), daily: null, milestones: [], outfits: [null, null, null], story: { done: [], complete: false }, dev: false };
   adoptProgress(fresh);
   adoptProgress(saved.get('guest', null));
   profile.dev = false;
 }
 const isDev = () => !!profile.account?.dev;
+// the story gates the rest: chapter one opens the world, the last chapter opens Siege, Duel and the Arena
+const storyDone = () => profile.story.complete;
+const worldOpen = () => storyDone() || profile.story.done.includes(STORY[0].id);
+const nextChapter = () => { const i = STORY.findIndex(c => !profile.story.done.includes(c.id)); return i < 0 ? STORY.length - 1 : i; };
 const devOn = () => profile.dev && isDev();
 function myKit() {
   const look = { ...profile.equip };
@@ -3303,6 +3468,7 @@ function maxOutDev() {
   for (const it of ITEMS) profile.owned.add(it.id);
   for (const id of LOG_IDS) if (!profile.logs.includes(id)) profile.logs.push(id);
   for (const [id] of MILESTONES) if (!profile.milestones.includes(id)) profile.milestones.push(id);
+  profile.story = { done: STORY.map(c => c.id), complete: true };
   profile.chrome = Math.max(profile.chrome, 999999);
   return true;
 }
@@ -5186,10 +5352,12 @@ function teamColor(team) { return team === 'A' ? PALETTE.orange : team === 'B' ?
 function colorFor(r) {
   if (!r) return PALETTE.foreground;
   if (V.mode === 'ffa') return r.id === V.you ? PALETTE.accent : PALETTE[NET_COLORS[r.color % 12]];
+  if (V.mode === 'world') return r.id === V.you ? PALETTE.accent : r.team === 'R' ? PALETTE.red : PALETTE[NET_COLORS[r.color % 12]];
+  if (V.mode === 'story') return r.id === V.you ? PALETTE.accent : r.team === 'A' ? PALETTE.green : PALETTE.red;
   return teamColor(r.team);
 }
 const myTeam = () => V.roster.get(V.you)?.team;
-const isEnemy = r => r && r.id !== V.you && (V.mode === 'ffa' || r.team !== myTeam());
+const isEnemy = r => r && r.id !== V.you && (V.mode === 'ffa' || (V.mode === 'world' ? r.team === 'R' : r.team !== myTeam()));
 
 // ---------------------------------------------------------------- reading a snapshot
 function parseSnap(m) {
@@ -5362,7 +5530,7 @@ function reconcile(s) {
 function reset() {
   clearMatchView();
   if (!cfg.started) return;           // first load: nothing to play yet
-  V.ended = false; V.earned = []; V.kills = 0; V.started = performance.now(); V.fought = 0; V.playSaveT = 30; V.spectate = 0; V.rewardLog = [];
+  V.ended = false; V.earned = []; V.kills = 0; V.holdT = 0; V.stageLater = null; V.started = performance.now(); V.fought = 0; V.playSaveT = 30; V.spectate = 0; V.rewardLog = [];
   look.pitch = -0.08;
   $('hud').classList.add('show');
   if (cfg.online) {
@@ -5371,15 +5539,24 @@ function reset() {
     if (NET.matchMsg) netApplyMatch(NET.matchMsg);
     return;
   }
-  local = new Match(cfg.mode, { rand: random, dev: devOn(), bots: true, map: cfg.map });
+  local = new Match(cfg.mode, { rand: random, dev: devOn(), bots: true, map: cfg.map, chapter: cfg.chapter ?? 0 });
+  V.holdT = cfg.mode === 'story' ? STORY_INTRO / 1000 : 0;
   meLocal = { id: 1, name: profile.name, bot: false, kit: myKit(), input: {} };
   buildMap(local.mapName);
   local.onRoster = () => setRoster(local.players.map(rosterOf), local.mode, 1, { cat: local.cat });
-  local.onFinish = r => { acceptSnap(local.snapshot()); matchOver({ team: r.team, mvp: r.mvp?.id, forfeit: r.forfeit, stats: local.players.map(statOf), mode: local.mode }); };   // the final blow and round land before the results
+  local.onFinish = r => { acceptSnap(local.snapshot()); if (local.story) { storyOver(local.chapter); return; } matchOver({ team: r.team, mvp: r.mvp?.id, forfeit: r.forfeit, stats: local.players.map(statOf), mode: local.mode }); };   // the final blow and round land before the results
   local.add(meLocal);
   local.fillBots();
   const me = local.players.find(p => p.id === 1);
   look.yaw = me.yaw;
+  dressForMode();
+}
+// what a map shows depends on the mode: lore logs only in the open world; the point and hill only where they count
+function dressForMode() {
+  const mode = V.mode ?? cfg.mode;
+  for (const m of logMeshes) m.visible = mode === 'world' && !profile.logs.includes(m.userData.id);
+  if (pointMarker) pointMarker.visible = mode === 'siege';
+  if (hillMarker) hillMarker.visible = mode === 'ffa';
 }
 const statOf = p => ({ id: p.id, name: p.name, team: p.team, kills: p.kills, deaths: p.deaths, score: p.score, dmg: Math.round(p.dmgDone ?? 0), power: p.power, bot: !!p.bot });
 function clearMatchView() {
@@ -5393,6 +5570,8 @@ function clearMatchView() {
   for (const r of V.rings) scene.remove(r.mesh);
   for (const m of V.scorch) { scene.remove(m.mesh); m.mesh.material.dispose(); }
   V.storms = []; V.scorch = []; V.bladeFull = false; if (mapGroup) syncBroken([]);
+  if (spotMarker) spotMarker.visible = false;
+  clearRadio();
   V.beams = []; V.rings = []; V.snap = null; V.snaps = []; V.roster = new Map();
   for (const [, l] of grappleLines) scene.remove(l.mesh);
   grappleLines.clear();
@@ -5405,7 +5584,7 @@ function clearMatchView() {
 function update(dt) {
   if (!cfg.started) return;
   const meS = mySnapState();
-  if (meS && !meS.alive && V.mode !== 'ffa' && (wasPressed('fire') || wasClicked(0))) { V.spectate++; edges.e0 = false; }   // down: next teammate to watch
+  if (meS && !meS.alive && !['ffa', 'world', 'story'].includes(V.mode) && (wasPressed('fire') || wasClicked(0))) { V.spectate++; edges.e0 = false; }   // down: next teammate to watch
   const inp = readInput(dt);
   if (local) {
     const me = meLocal;
@@ -5413,7 +5592,9 @@ function update(dt) {
     const e = takeEdges();
     if (e.e0) me.want0 = true; if (e.e1) me.want1 = true; if (e.e2) me.want2 = true; if (e.e3) me.want3 = true;
     if (e.dash) me.wantDash = true; if (e.weapon) me.wantWeapon = true; if (e.jump) me.wantJump = true;
-    local.step(dt);
+    if ((V.holdT -= dt) <= 0) local.step(dt);
+    if (V.holdT <= 0 && V.stageLater != null) { const i = V.stageLater; V.stageLater = null; onEvent(['stage', i]); }
+    if (V.holdT <= 0) stepRadio(dt);
   } else if (NET.ws && NET.inMatch) {
     if (meS) { const h = { seq: PRED.seq + 1, dt, inp }; PRED.hist.push(h); if (PRED.hist.length > 240) PRED.hist.shift(); predStep(dt, inp, meS); }
     if ((PRED.sendT -= dt) <= 0) {
@@ -5572,7 +5753,7 @@ function placeTag(body, ps, r, enemyView) {
   const copy = ps.form === 2 && enemyView ? V.roster.get(ps.copy) : null;
   const who = copy ?? r;
   tag.style.color = enemyView && V.mode !== 'ffa' ? PALETTE.red : colorFor(who);
-  tag.firstChild.textContent = who.name + (who.bot ? ' ·cpu' : '');
+  tag.firstChild.textContent = who.name + (who.bot && V.mode !== 'story' ? ' ·cpu' : '');   // the story's people are people
   tag.querySelector('u').style.width = `${clamp(ps.hp / ps.maxHp, 0, 1) * 100}%`;
 }
 const grappleLines = new Map();
@@ -5736,7 +5917,32 @@ function drawEntities(s, dt, k) {
     scene.add(g); return { mesh: g };
   }, (o, e) => o.mesh.position.set(e[1], e[2] + 0.06, e[3]));
 }
+let spotMarker = null;
+function makeSpotMarker() {
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 64), new THREE.MeshBasicMaterial({ color: PALETTE.green, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08;
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 30, 48, 1, true), new THREE.MeshBasicMaterial({ color: PALETTE.green, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false }));
+  beam.position.y = 15;
+  g.add(ring, beam); g.userData = { ring, beam };
+  scene.add(g);
+  return g;
+}
+function drawSpot(s, t) {
+  let spot = null;
+  if (V.mode === 'story' && s.obj) { const st = STORY[s.obj[3]]?.stages[s.obj[0]]; if (st?.at) spot = [st.at[0], st.at[1], st.r, PALETTE.green]; }
+  if (V.mode === 'world' && s.ring) spot = [s.ring[0], s.ring[1], s.ring[2], PALETTE.red];
+  if (!spot) { if (spotMarker) spotMarker.visible = false; return; }
+  spotMarker ??= makeSpotMarker();
+  const [x, z, r, col] = spot;
+  spotMarker.visible = true;
+  spotMarker.position.set(x, 0, z); spotMarker.scale.set(r, 1, r);
+  spotMarker.userData.ring.material.color.set(col); spotMarker.userData.beam.material.color.set(col);
+  spotMarker.userData.beam.material.opacity = 0.05 + Math.sin(t * 2.5) * 0.02;
+  if (Math.random() < 0.3) { const a = Math.random() * 6.28; emit(x + Math.cos(a) * r, 0.2, z + Math.sin(a) * r, col, 0, 2.5, 0, 1); }
+}
 function drawObjective(s, t) {
+  drawSpot(s, t);
   if (pointMarker && s.cap) {
     const [cap, est, , aOn, dOn] = s.cap;
     const u = pointMarker.userData;
@@ -5762,7 +5968,7 @@ function cameraFollow(dt) {
   let target = V.bodies.get(V.you)?.s;
   const meS = mySnapState();
   $('spec').hidden = true;
-  if (meS && !meS.alive && V.mode !== 'ffa') {
+  if (meS && !meS.alive && !['ffa', 'world', 'story'].includes(V.mode)) {
     const mates = [...V.bodies.values()].filter(b => b.s?.alive && b.r.team === myTeam());
     if (mates.length) {
       const m = mates[V.spectate % mates.length];
@@ -5869,6 +6075,15 @@ function onEvent([kind, ...a]) {
       break;
     }
     case 'heal': { const s = P3(a[0]); if (s) burst(s.x, s.y + 1, s.z, PALETTE.green, 10, 1.5, 1, 0.6, -1); break; }
+    case 'stage': {
+      if (V.holdT > 0) { V.stageLater = a[0]; break; }      // still reading the intro: the radio waits for the fight
+      const ch = STORY[V.snap?.obj?.[3] ?? cfg.chapter ?? 0], st = ch?.stages[a[0]];
+      if (!st) break;
+      banner(st.text.toUpperCase(), PALETTE.green, 2.4, `${ch.title} · ${a[0] + 1} / ${ch.stages.length}`);
+      sound(392, 0.3, 'triangle', 587, 0.06);
+      radio(st.say ?? []);
+      break;
+    }
     case 'ko': {
       const [tid, kid, code, x, y, z] = a;
       const kr = V.roster.get(kid), tr = V.roster.get(tid);
@@ -5878,7 +6093,7 @@ function onEvent([kind, ...a]) {
       killFx(kr?.kit?.look?.killfx, x, y, z, tc);
       noise(0.35, 0.18, 700);
       if (kid === me && tid !== me) { reward(10, 'KO'); V.kills++; profile.stats.kills++; contractTick('ko'); questTick('ko', null, P3(me)?.power ?? mySnapState()?.power); weaponKO(code); banner('KO', PALETTE.accent, 0.8, `${nameOf(tid)}`); }
-      if (tid === me) { profile.stats.deaths++; banner(V.mode === 'ffa' ? 'KNOCKED OUT' : 'ELIMINATED', PALETTE.red, 1.6, kid ? `by ${nameOf(kid)}` : ''); }
+      if (tid === me) { profile.stats.deaths++; banner(['ffa', 'world', 'story'].includes(V.mode) ? 'KNOCKED OUT' : 'ELIMINATED', PALETTE.red, 1.6, kid ? `by ${nameOf(kid)}` : ''); }
       break;
     }
     case 'streak': {
@@ -6147,6 +6362,18 @@ function drawHud(dt) {
       const fill = est ? PALETTE.orange : PALETTE.orange;
       html += `<div id="capbar"><i style="width:${cap * 100}%;background:${fill}"></i></div><div id="capline">${est ? `ESTABLISHED · SECURED IN <b>${sec}s</b>${dOn && !aOn ? ' · <span style="color:' + PALETTE.blue + '">DEFENDERS RETAKING</span>' : aOn && dOn ? ' · CONTESTED' : ''}` : aOn && dOn ? 'CONTESTED' : aOn ? `CAPTURING ${Math.round(cap * 100)}%` : dOn && cap > 0 ? 'DEFENDERS PUSHING BACK' : myTeam() === 'A' ? 'CAPTURE THE POINT' : 'DEFEND THE POINT'}</div>`;
     }
+  } else if (V.mode === 'story' && s.obj) {
+    const [si, prog, left, ci] = s.obj, ch = STORY[ci], st = ch?.stages[si];
+    if (st) {
+      html = `<div id="capline" style="color:${PALETTE.green}">${esc(ch.title)} · ${si + 1} / ${ch.stages.length}</div><div class="big" style="font-size:18px">${esc(st.text.toUpperCase())}</div>`;
+      if (st.kind === 'hold') html += `<div id="capbar"><i style="width:${Math.min(1, prog / st.time) * 100}%;background:${PALETTE.green}"></i></div><div id="capline">${meS && Math.hypot(meS.x - st.at[0], meS.z - st.at[1]) < st.r ? `HOLDING · ${Math.max(0, Math.ceil(st.time - prog))}s` : 'GET ON THE SPOT'}</div>`;
+      else if (st.kind !== 'reach') html += `<div id="capline">${left} LEFT TO STOP${st.boss ? ` · <b style="color:${PALETTE.red}">${esc(st.boss.name)}</b>` : ''}</div>`;
+    }
+  } else if (V.mode === 'world') {
+    const here = MAPS[mapName]?.logs ?? [], got = here.filter(l => profile.logs.includes(l[0])).length;
+    const inRing = s.ring && meS && Math.hypot(meS.x - s.ring[0], meS.z - s.ring[1]) < s.ring[2];
+    html = `<div id="capline">OPEN WORLD · ${esc(MAPS[mapName]?.name ?? '')} · LOGS HERE <b>${got}/${here.length}</b> · ALL <b>${profile.logs.length}/${LOG_IDS.length}</b></div>
+      <div id="capline" style="color:${inRing ? PALETTE.red : PALETTE.foreground}">${inRing ? 'IN THE RING · ANYONE CAN FIGHT YOU HERE' : 'Raiders attack on sight · people can only fight inside the red ring'}</div>`;
   } else if (V.mode === 'ffa') {
     const ranked = [...s.players.values()].sort((a, b) => b.score - a.score);
     const place = ranked.findIndex(p => p.id === V.you) + 1;
@@ -6159,6 +6386,14 @@ function drawHud(dt) {
   let ox = null, oz = null, label = '';
   if (V.mode === 'siege' && MAPS[mapName]?.point) { ({ x: ox, z: oz } = MAPS[mapName].point); label = 'POINT'; }
   if (V.mode === 'ffa' && s.hill) { [ox, oz] = MAPS[mapName].hills[s.hill[0]]; label = 'HILL'; }
+  if (V.mode === 'story' && s.obj && meS) {
+    const st = STORY[s.obj[3]]?.stages[s.obj[0]];
+    if (st?.at) { [ox, oz] = st.at; label = st.kind === 'hold' ? 'HOLD' : 'GO'; }
+    else {                                                  // the nearest of whoever is left
+      let best = 1e9;
+      for (const [id, q] of s.players) if (q.alive && V.roster.get(id)?.team === 'B') { const d = Math.hypot(q.x - meS.x, q.z - meS.z); if (d < best) { best = d; ox = q.x; oz = q.z; label = V.roster.get(id).name; } }
+    }
+  }
   if (ox !== null && meS) {
     _v.set(ox, 2, oz).project(camera);
     const behind = _v.z > 1;
@@ -6167,7 +6402,7 @@ function drawHud(dt) {
     sx = clamp(sx, 40, innerWidth - 40); sy = clamp(sy, 90, innerHeight - 120);
     om.hidden = false;
     om.style.left = `${sx}px`; om.style.top = `${sy}px`;
-    om.style.color = V.mode === 'siege' ? (s.cap?.[1] ? PALETTE.orange : PALETTE.foreground) : PALETTE.yellow;
+    om.style.color = V.mode === 'siege' ? (s.cap?.[1] ? PALETTE.orange : PALETTE.foreground) : V.mode === 'story' ? (label === 'GO' || label === 'HOLD' ? PALETTE.green : PALETTE.red) : PALETTE.yellow;
     om.querySelector('span').textContent = `${label} ${Math.round(Math.hypot(ox - meS.x, oz - meS.z))}m`;
   } else om.hidden = true;
   // the scoreboard while Tab is held
@@ -6198,9 +6433,52 @@ function drawHud(dt) {
   if (!$('touch').hidden) { $('tweapon').hidden = !V.roster.get(V.you)?.kit?.weapon; }
 }
 
+// ---------------------------------------------------------------- the story's radio: one line at a time
+const RADIO = { q: [], t: 0 };
+function radio(lines) { RADIO.q.push(...lines); if (RADIO.t <= 0) nextRadio(); }
+function nextRadio() {
+  const el = $('radio'), line = RADIO.q.shift();
+  if (!line) { el.style.display = 'none'; RADIO.t = 0; return; }
+  const [who, text] = line;
+  el.innerHTML = `<div class="who">${esc(who)}</div>${esc(text)}`;
+  el.style.display = 'block';
+  RADIO.t = 2.5 + text.length * 0.05;
+  sound(1200, 0.05, 'square', 900, 0.03);
+}
+function stepRadio(dt) { if (RADIO.t > 0 && (RADIO.t -= dt) <= 0) nextRadio(); }
+function clearRadio() { RADIO.q = []; RADIO.t = 0; $('radio').style.display = 'none'; }
+
+// ---------------------------------------------------------------- the story: a chapter finished
+const STORY_INTRO = 7000;           // how long a chapter's intro stays up (the fight waits for it)
+function storyOver(i) {
+  if (V.ended) return;
+  V.ended = true;
+  clearRadio();
+  const ch = STORY[i], first = !profile.story.done.includes(ch.id), wasDone = storyDone();
+  if (first) { profile.story.done.push(ch.id); reward(ch.reward, 'chapter complete'); }
+  else reward(Math.round(ch.reward / 5), 'chapter replayed');
+  if (STORY.every(c => profile.story.done.includes(c.id))) profile.story.complete = true;
+  const opened = !wasDone && storyDone() ? 'SIEGE, DUEL AND THE ARENA ARE OPEN' : first && i === 0 ? 'THE OPEN WORLD IS OPEN · the lore logs are out there' : '';
+  saveProfile();
+  const total = V.earned.reduce((n, [, a]) => n + a, 0);
+  score = total;
+  $('over-stats').innerHTML = `<p style="max-width:560px;margin:10px auto;text-align:left;line-height:1.5">${esc(ch.outro)}</p>${opened ? `<p class="key" style="color:${PALETTE.green}">${opened}</p>` : ''}`;
+  $('over-rewards').innerHTML = `<p><span class="diamond"></span><b>+${total} CHROME</b> <span class="dim">· ${V.earned.map(([w, n]) => `${esc(w)} ${n}`).join(' · ')}</span></p>`;
+  // Space goes on to the next chapter, or back to the lobby after the last
+  const next = i + 1 < STORY.length ? i + 1 : -1;
+  cfg.storyEnd = next < 0;
+  if (next >= 0) { cfg.chapter = next; cfg.map = STORY[next].map; }
+  $('overkeys').innerHTML = next >= 0 ? `<span class="key">Space</span> chapter ${next + 1}: ${esc(STORY[next].title)} · <span class="key">Backspace</span> lobby` : '<span class="key">Space</span> / <span class="key">Backspace</span> lobby';
+  $('overbtns').querySelector('[data-tap="Space"]').hidden = false;
+  winFx(V.bodies.get(V.you)?.s, V.roster.get(V.you)?.kit?.look?.winfx);
+  document.exitPointerLock?.();
+  endRound(true, { title: `CHAPTER ${i + 1} · ${ch.title}`, detail: next < 0 ? 'THE END OF THE STORY · FOR NOW' : ch.when });
+  $('over-best').textContent = '';
+}
+
 // ---------------------------------------------------------------- lore logs: walk into them
 function checkLogs(me) {
-  if (!me?.alive) return;
+  if (!me?.alive || V.mode !== 'world') return;
   for (const m of logMeshes) {
     if (!m.visible) continue;
     if (Math.hypot(m.position.x - me.x, m.position.z - me.z) < 1.6 && Math.abs(m.position.y - (me.y + 1)) < 1.8) {
@@ -6706,6 +6984,7 @@ function netApplyMatch(m) {
   buildMap(m.map);
   const first = !V.roster.size;
   setRoster(m.players, m.mode, m.you, { cat: m.cat ?? V.cat, room: m.room });
+  dressForMode();
   $('pauseroom').innerHTML = m.room?.code ? `ROOM <b class="key">${m.room.code}</b> · ${esc(m.room.name)} · invite: ${esc(inviteLink(m.room))}` : '';
   if (first) { const sp = m.players.find(p => p.id === m.you); if (sp) look.yaw = sp.team === 'B' ? Math.PI : 0; }
 }
@@ -6729,6 +7008,12 @@ addEventListener('keydown', e => { if (state === 'paused' && e.code === 'KeyX') 
 
 // ---------------------------------------------------------------- starting things
 function practice(mode) { NET.want = false; cfg = { online: false, mode, map: LOBBY.maps[mode], started: true }; hideSearch(); startRound(); }
+function playStory(i) { NET.want = false; i = clamp(i | 0, 0, STORY.length - 1); cfg = { online: false, mode: 'story', chapter: i, map: STORY[i].map, started: true }; hideSearch(); startRound(); }
+function exploreSolo() { NET.want = false; cfg = { online: false, mode: 'world', map: LOBBY.district, started: true }; hideSearch(); startRound(); }
+function joinWorld() {
+  NET.want = true;
+  netConnect(() => { netSend({ t: 'quick', mode: 'world', map: LOBBY.district }); showSearch(`ENTERING ${MAPS[LOBBY.district].name}…`, false); });
+}
 function playOnline(mode) {
   NET.want = true;
   netConnect(() => {
@@ -6741,7 +7026,7 @@ function joinRoom(code) { code = String(code ?? '').toUpperCase().replace(/[^A-Z
 function syncKit() { saveProfile(); if (NET.ws?.readyState === 1) netSend({ t: 'kit', kit: myKit() }); refreshShowroom(); }
 
 // ---------------------------------------------------------------- the lobby
-const LOBBY = { tab: 'play', path: 'earth', sel: profile.kit.main, shopCat: 'killfx', lockerCat: 'hair', archive: 'world', maps: { siege: 'CINDER', duel: 'CROSSING', ffa: 'GLASS' }, host: { public: true, bots: true }, focus: null };
+const LOBBY = { tab: 'play', path: 'earth', sel: profile.kit.main, shopCat: 'killfx', lockerCat: 'hair', archive: 'world', maps: { siege: 'CINDER', duel: 'CROSSING', ffa: 'GLASS' }, district: 'MARKET', chapter: null, host: { public: true, bots: true }, focus: null };
 const TABS = ['play', 'loadout', 'quests', 'shop', 'locker', 'archive', 'controls'];
 function pane(name) { return document.querySelector(`[data-pane="${name}"]`); }
 // each menu has its own colour, camera and track; moving between them is a short scene change
@@ -6793,13 +7078,38 @@ function modeCard(mode, title, sub, text, color, feature = false) {
     <div class="row" style="margin-bottom:8px">${maps.map(m => `<span class="tag" style="${MAPS[mapKey] === m ? `border-color:${PALETTE[color]};color:${PALETTE[color]}` : ''}">${m.name}</span>`).join('')}${maps.length > 1 ? `<button class="btn small" data-act="map" data-mode="${mode}">MAP ›</button>` : ''}</div>
     <div class="row"><button class="btn primary" data-act="online" data-mode="${mode}">PLAY ONLINE</button><button class="btn" data-act="practice" data-mode="${mode}">PRACTICE VS BOTS</button></div></div>`;
 }
+function storyCard(feature) {
+  const done = profile.story.done, next = nextChapter();
+  const i = LOBBY.chapter ?? next, ch = STORY[i], finished = done.includes(ch.id);
+  const chips = STORY.map((c, k) => { const ok = done.includes(c.id) || k <= next; return `<button class="${k === i ? 'on' : ''}" data-act="storych" data-ch="${k}" ${ok ? '' : 'disabled'}>${done.includes(c.id) ? '✓ ' : ok ? '' : '🔒 '}${k + 1} · ${esc(c.title)}</button>`; }).join('');
+  return `<div class="box modecard ${feature ? 'feature' : ''}" style="--mc:${PALETTE.green}">
+    <h2>STORY <small>OCTOBER 2100 · ${STORY.filter(c => done.includes(c.id)).length} / ${STORY.length} CHAPTERS</small></h2>
+    <p>Twenty years after the Burning, the white line in the Chrome Market is gone and every old battlefield is a battlefield again. You are twenty. Help Tamsin Grey and Odessa Wren find out what they both heard, and turn a war back into a market.</p>
+    <div class="chips">${chips}</div>
+    <p style="margin-top:8px"><span style="color:${PALETTE.orange};font-size:11px;letter-spacing:0.14em">${esc(ch.when)} · ${esc(MAPS[ch.map].name)}</span><br>${esc(ch.intro)}</p>
+    <div class="row"><button class="btn primary" data-act="story" data-ch="${i}">${finished ? 'REPLAY' : done.length ? 'CONTINUE' : 'BEGIN'} · CHAPTER ${i + 1}</button></div></div>`;
+}
+function worldCard() {
+  if (!worldOpen()) return `<div class="box modecard locked" style="--mc:${PALETTE.cyan}"><h2>🔒 OPEN WORLD <small>FINISH CHAPTER 1</small></h2><p>Walk the old battlefields as they are now, find the lore logs hidden there, and meet everyone else who is out walking them. Opens when you finish the first chapter of the story.</p></div>`;
+  const d = LOBBY.district, list = Object.keys(MAPS).sort((a, b) => MAPS[a].year - MAPS[b].year);
+  const chips = list.map(k => { const logs = MAPS[k].logs ?? [], got = logs.filter(l => profile.logs.includes(l[0])).length; return `<button class="${k === d ? 'on' : ''}" data-act="district" data-map="${k}">${esc(MAPS[k].name)} <span class="dim">${got}/${logs.length}</span></button>`; }).join('');
+  return `<div class="box modecard" style="--mc:${PALETTE.cyan}">
+    <h2>OPEN WORLD <small>EXPLORE · RAIDERS · LORE LOGS ${profile.logs.length}/${LOG_IDS.length}</small></h2>
+    <p>Every old battlefield is a district you can walk. Raiders hold them and attack on sight; the lore logs are hidden out here, and only here. Other people walk the same streets: you can only fight each other inside the red ring.</p>
+    <div class="chips">${chips}</div>
+    <div class="row" style="margin-top:8px"><button class="btn primary" data-act="world">JOIN ONLINE</button><button class="btn" data-act="worldsolo">EXPLORE ALONE</button></div></div>`;
+}
 function renderPlay(el) {
-  el.innerHTML = `<div class="ph">CHOOSE YOUR FIGHT</div>
+  const fights = storyDone() ? `<div class="ph">CHOOSE YOUR FIGHT</div>
     ${modeCard('siege', 'SIEGE', '5 V 5 · ATTACK / DEFEND', 'Attackers capture the point, then hold it until it is secured. Defenders stop them, retake it, or wipe them out. Every match, one side gets the <b>elements</b> and the other the <b>implants</b>, at random. Best of five rounds, no respawns.', 'orange', true)}
     <div class="modes2">
       ${modeCard('duel', 'DUEL', '1 V 1', 'Any power against any power, no restrictions. First to three rounds. Mind the edge.', 'magenta')}
       ${modeCard('ffa', 'ARENA', 'FREE FOR ALL', 'Everyone for themselves. Chain KOs into streaks and hold the moving hill alone to earn Chrome.', 'yellow')}
-    </div>
+    </div>` : `<div class="box locked"><b>🔒 SIEGE · DUEL · ARENA</b><p class="dim" style="margin:6px 0 0">The fights between players open when you finish the story: ${STORY.filter(c => profile.story.done.includes(c.id)).length} of ${STORY.length} chapters done.</p></div>`;
+  el.innerHTML = storyDone()
+    ? `${fights}<div class="ph" style="margin-top:14px">OPEN WORLD</div>${worldCard()}<div class="ph" style="margin-top:14px">STORY</div>${storyCard(false)}`
+    : `<div class="ph">STORY</div>${storyCard(true)}<div class="ph" style="margin-top:14px">OPEN WORLD</div>${worldCard()}<div class="ph" style="margin-top:14px">PLAYER FIGHTS</div>${fights}`;
+  el.innerHTML += `
     <div class="ph" style="margin-top:14px">ACCOUNT</div>
     <div class="box">${profile.account ? `<div class="row"><span>Signed in as <b>${esc(profile.account.user)}</b>${profile.account.dev ? ` <span class="tag" style="color:${PALETTE.yellow};border-color:${PALETTE.yellow}">DEVELOPER</span>` : ''}</span><button class="btn small" data-act="logout">LOG OUT</button></div>
         <div class="dim" style="font-size:11px;margin-top:6px">Your Chrome, items, mastery, quests and logs are saved to your account on the server${NET.id ? '' : ' (they sync when you connect)'}.</div>
@@ -6811,8 +7121,8 @@ function renderPlay(el) {
     <div class="box">
       <div class="row"><span class="dim">NAME</span> <input class="field" id="namefield" maxlength="14" value="${esc(profile.name)}" data-enter="name"> ${servedHere() ? `<span class="dim">server: ${esc(location.host)}</span>` : `<span class="dim">SERVER</span> <input class="field" id="serverfield" style="width:210px;text-transform:none" value="${esc(profile.server || DEFAULT_SERVER)}" data-enter="server">`}</div>
       <div class="row" style="margin-top:8px"><span class="dim">JOIN</span> <input class="field" id="codefield" maxlength="4" placeholder="CODE" style="width:80px" data-enter="join"> <button class="btn" data-act="join">JOIN ROOM</button> <span class="dim" id="netline">${NET.id ? `${NET.lobby?.online ?? 0} online · ${NET.lobby?.playing ?? 0} fighting` : 'not connected'}</span></div>
-      <div class="row" style="margin-top:8px"><span class="dim">HOST</span> <button class="btn small" data-act="host" data-mode="siege">SIEGE ROOM</button><button class="btn small" data-act="host" data-mode="duel">DUEL ROOM</button><button class="btn small" data-act="host" data-mode="ffa">ARENA ROOM</button>
-        <button class="btn small" data-act="hostpub">${LOBBY.host.public ? 'PUBLIC' : 'PRIVATE'}</button><button class="btn small" data-act="hostbots">${LOBBY.host.bots ? 'BOTS FILL' : 'NO BOTS'}</button></div>
+      ${storyDone() ? `<div class="row" style="margin-top:8px"><span class="dim">HOST</span> <button class="btn small" data-act="host" data-mode="siege">SIEGE ROOM</button><button class="btn small" data-act="host" data-mode="duel">DUEL ROOM</button><button class="btn small" data-act="host" data-mode="ffa">ARENA ROOM</button>
+        <button class="btn small" data-act="hostpub">${LOBBY.host.public ? 'PUBLIC' : 'PRIVATE'}</button><button class="btn small" data-act="hostbots">${LOBBY.host.bots ? 'BOTS FILL' : 'NO BOTS'}</button></div>` : ''}
       <div id="roomlist"></div>
     </div>`;
   renderRooms();
@@ -6987,14 +7297,19 @@ function act(el) {
   const a = el.dataset.act;
   sound(700, 0.04, 'square', 900, 0.03);
   switch (a) {
-    case 'practice': practice(el.dataset.mode); return;
-    case 'online': playOnline(el.dataset.mode); return;
+    case 'practice': if (storyDone()) practice(el.dataset.mode); return;
+    case 'story': playStory(+el.dataset.ch); return;
+    case 'storych': LOBBY.chapter = +el.dataset.ch; renderPane(); return;
+    case 'district': LOBBY.district = MAPS[el.dataset.map] ? el.dataset.map : 'MARKET'; renderPane(); return;
+    case 'world': if (worldOpen()) joinWorld(); return;
+    case 'worldsolo': if (worldOpen()) exploreSolo(); return;
+    case 'online': if (storyDone()) playOnline(el.dataset.mode); return;
     case 'map': { const list = Object.keys(MAPS).filter(k => MAPS[k].modes.includes(el.dataset.mode)); LOBBY.maps[el.dataset.mode] = list[(list.indexOf(LOBBY.maps[el.dataset.mode]) + 1) % list.length]; break; }
-    case 'host': hostRoom(el.dataset.mode); return;
+    case 'host': if (storyDone()) hostRoom(el.dataset.mode); return;
     case 'hostpub': LOBBY.host.public = !LOBBY.host.public; break;
     case 'hostbots': LOBBY.host.bots = !LOBBY.host.bots; break;
     case 'join': joinRoom($('codefield')?.value); return;
-    case 'joincode': joinRoom(el.dataset.code); return;
+    case 'joincode': { const r = NET.lobby?.rooms?.find(x => x.code === el.dataset.code); if (r && (r.kind === 'world' ? !worldOpen() : !storyDone())) { toast(r.kind === 'world' ? 'Finish chapter 1 of the story to open the world.' : 'Finish the story to open the fights between players.'); return; } joinRoom(el.dataset.code); return; }
     case 'cancel': NET.want = false; netSend({ t: 'cancel' }); hideSearch(); return;
     case 'path': LOBBY.path = el.dataset.path; LOBBY.sel = profile.kit[LOBBY.path]; break;
     case 'sel': LOBBY.sel = el.dataset.power; break;
@@ -7148,6 +7463,7 @@ function screenInput(code) {
   if (state === 'over' || state === 'won') {
     if (code === 'Backspace') { toLobby(); return true; }
     if (code === 'Space' || code === 'Enter') {
+      if (cfg.mode === 'story' && cfg.storyEnd) { toLobby(); return true; }
       if (!cfg.online) return false;                                   // practice: the frame starts it again
       if (!NET.room?.persistent) { const mode = cfg.mode; toLobby(); playOnline(mode); }
       return true;
@@ -7218,7 +7534,9 @@ function build() {
   if (room) setTimeout(() => joinRoom(room), 300);
   if (MAPS[launchParam('map')]) for (const m of MAPS[launchParam('map')].modes) LOBBY.maps[m] = launchParam('map');   // #practice=ffa&map=FROST (testing)
   const pr = launchParam('practice');                 // #practice=siege|duel|ffa jumps straight into a match (testing)
-  if (MODES[pr]) setTimeout(() => practice(pr), 100);
+  if (pr === 'story') setTimeout(() => playStory(+launchParam('chapter') || 0), 100);   // #practice=story&chapter=2
+  else if (pr === 'world') { if (MAPS[launchParam('map')]) LOBBY.district = launchParam('map'); setTimeout(exploreSolo, 100); }
+  else if (MODES[pr]) setTimeout(() => practice(pr), 100);
 }
 function resized() { composer?.setSize(innerWidth, innerHeight); }
 // PIXELS: draw the world at a lower resolution and scale it up with hard edges; the HUD stays sharp
@@ -7326,7 +7644,7 @@ const TIPS = [
   'Siege: you fight with your element or your implant, whichever your side was given. K switches between rounds.',
   'Holding the hill alone in the Arena earns Chrome every second.',
   'Shift dodges. A dodge at the right moment beats any shield.',
-  'Lore logs are hidden on every map. Each one pays Chrome.',
+  'Lore logs are hidden in the Open World, a few in every district. Each one pays Chrome.',
   'Mastery adds 3% damage and faster cooldowns per level, and unlocks skins.',
   'The Cyber Blade overloads implants: Technology fighters take double from it.',
   'Daily contracts reset at midnight. Three a day, the same for everyone.',
@@ -7334,9 +7652,19 @@ const TIPS = [
   '"Three. Never four. Write it on every unit." Oyelaran, on Blitz.',
 ];
 const tip = () => TIPS[Math.floor(Math.random() * TIPS.length)];
-const MODE_LABEL = { siege: ['SIEGE', '5 V 5 · ATTACK / DEFEND'], duel: ['DUEL', '1 V 1 · FIRST TO THREE'], ffa: ['ARENA', 'FREE FOR ALL · HOLD THE HILL'] };
+const MODE_LABEL = { siege: ['SIEGE', '5 V 5 · ATTACK / DEFEND'], duel: ['DUEL', '1 V 1 · FIRST TO THREE'], ffa: ['ARENA', 'FREE FOR ALL · HOLD THE HILL'], world: ['OPEN WORLD', 'RAIDERS · LORE LOGS · THE RING'] };
 const LOAD = { t: null };
 function showLoading() {
+  if (cfg.mode === 'story') {
+    const i = cfg.chapter ?? 0, ch = STORY[i];
+    $('ldwrap').innerHTML = `<div class="ld-sub">STORY · CHAPTER ${i + 1} OF ${STORY.length}</div><div class="ld-title">${esc(ch.title)}</div><div class="ld-sub">${esc(MAPS[ch.map].name)}</div>
+      <div class="ld-sub" style="color:${PALETTE.orange}">${esc(ch.when)}</div><div class="ld-blurb">${esc(ch.intro)}</div><div class="ld-bar"><i id="ldbar"></i></div>`;
+    const el = $('loading');
+    el.classList.remove('gone'); el.classList.add('on');
+    clearTimeout(LOAD.t);
+    requestAnimationFrame(() => { $('ldbar').style.width = '35%'; });
+    return;
+  }
   const map = MAPS[cfg.map ?? MODES[cfg.mode].map] ?? MAPS[MODES[cfg.mode].map], [mode, sub] = MODE_LABEL[cfg.mode] ?? [String(cfg.mode).toUpperCase(), ''];
   let vs = '';
   if (cfg.mode === 'duel') {
@@ -7361,7 +7689,7 @@ function startRound() {
   showLoading();
   reset();
   if (cfg.mode === 'duel') showLoading();        // now the roster is known: fill in the VS card
-  hideLoading(cfg.mode === 'duel' ? 2200 : 1500);
+  hideLoading(cfg.mode === 'story' ? STORY_INTRO : cfg.mode === 'duel' ? 2200 : 1500);
   _stepPressed.clear();               // the key that started the round is not its first move
   _stepClicks.clear();
   show('playing');

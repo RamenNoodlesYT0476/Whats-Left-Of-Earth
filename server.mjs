@@ -201,7 +201,7 @@ async function handleAuth(c, msg) {
     signIn(c, acc);
   }
 }
-const MODE_NAME = { siege: 'SIEGE', duel: 'DUEL', ffa: 'ARENA' };
+const MODE_NAME = { siege: 'SIEGE', duel: 'DUEL', ffa: 'ARENA', world: 'WORLD' };
 
 // ---------------------------------------------------------------- a room: a Match with a code and a crowd
 // A queued duel is one match and gone; a hosted room and every public room is persistent: it keeps going
@@ -267,7 +267,7 @@ class Room extends SIM.Match {
 
 // ---------------------------------------------------------------- lobby
 function lobbyInfo() {
-  const order = { siege: 0, ffa: 1, duel: 2 };
+  const order = { world: 0, siege: 1, ffa: 2, duel: 3 };
   const list = [...rooms].filter(r => r.isPublic).sort((a, b) => order[a.mode] - order[b.mode] || b.humans() - a.humans()).slice(0, 14).map(r => r.info());
   return { t: 'lobby', build: BUILD_SLIM, online: clients.size, queue: duelQueue.length, lan: LAN, playing: [...rooms].reduce((n, r) => n + r.humans(), 0), rooms: list };
 }
@@ -279,6 +279,11 @@ function openPublic(mode, permanent = false) {
 function quickRoom(mode) {
   const open = [...rooms].filter(r => r.mode === mode && r.isPublic && r.persistent && !r.full()).sort((a, b) => b.humans() - a.humans());
   return open[0] ?? openPublic(mode);
+}
+// the open world: one public room per district, opened when the first person walks in and closed when the last leaves
+function worldRoom(map) {
+  const open = [...rooms].filter(r => r.mode === 'world' && r.mapName === map && !r.full()).sort((a, b) => b.humans() - a.humans());
+  return open[0] ?? new Room('world', { name: SIM.MAPS[map].name, isPublic: true, map });
 }
 openPublic('siege', true);
 openPublic('ffa', true);
@@ -329,6 +334,7 @@ function handle(c, msg) {
       send(c, lobbyInfo());
       break;
     case 'quick': {
+      if (msg.mode === 'world') { joinRoom(c, worldRoom(SIM.MAPS[msg.map] ? msg.map : 'MARKET')); break; }
       const mode = msg.mode === 'ffa' ? 'ffa' : 'siege';
       joinRoom(c, quickRoom(mode));
       break;
