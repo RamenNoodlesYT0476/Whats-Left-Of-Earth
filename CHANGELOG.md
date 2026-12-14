@@ -6,6 +6,14 @@ How the game is built: [FRAMEWORK.md](FRAMEWORK.md).
 
 ## Patch notes
 
+### v0.11.0 · Pick a side (2026-12-13)
+
+- The story now begins on a rooftop in Sector Nine, the night the Market broke, with a choice: Technology or Elements. The side you pick is the story you get, and the ending. You fight with that side's power.
+- TECHNOLOGY · THE ARC: five chapters with Odessa Wren, on foot through the dead cities (the Market, Cinder Plaza, the Undercroft, Last Stop, Drowned Harbor). Learn how the Lattice ran and why it fell, vow to build it again without anything that decides for people, and fight off the Elements' squadrons. It ends at sea, on a ship your crew builds: the Arc.
+- ELEMENTS · THE FIRST CITY: five chapters with Teodor Vance through the elemental havens (the Market, Verdant, the Frostline Listeners, the Starwell, the Glass Sea). Learn what was kept from before, find out why elementals exist at all, and unite the quarrelling havens to build the first city in decades.
+- New people: Kit Oyama of Last Stop, Captain Rhea Voss, Audra Kess the First Listener and Brand Okafor of the Ashborn. Bram Tolliver finally gets someone to steer ship forty-two.
+- Each ending gives a title you cannot buy: Captain of the Arc, or Founder of the First City. Reaching either ending opens Siege, Duel and the Arena. Each side keeps its own progress, so you can change sides and play the other story.
+
 ### v0.10.0 · The fifth note (2026-12-13)
 
 - STORY: four chapters set in October 2100, from the night the Chrome Market broke to the morning the white line is painted again. Fight beside Teodor Vance, Seren Adair, Tamsin Grey and Odessa Wren in the Market, Verdant, the Frostline Relay and the Starwell.
@@ -280,7 +288,8 @@ Every update pushed to GitHub (and from there to the live server), newest first.
 
 | When | Version | Commit | Update | Files |
 |---|---|---|---|---|
-| 2026-12-13 19:34 | 0.10.0 | this update | v0.10.0: The fifth note | FRAMEWORK.md, check.mjs, index.html, server.mjs |
+| 2026-12-13 19:56 | 0.11.0 | this update | v0.11.0: Pick a side | FRAMEWORK.md, check.mjs, index.html |
+| 2026-12-13 19:34 | 0.10.0 | `8973b7b` | v0.10.0: The fifth note | FRAMEWORK.md, check.mjs, index.html, server.mjs |
 | 2026-12-13 18:51 | 0.9.8 | `49e4aac` | v0.9.8 follow-up: index.html, server.mjs | index.html, server.mjs |
 | 2026-12-11 11:29 |  | `6d297b0` | Hotfix: run on Bloom's Next.js egg | host.json, package.json |
 | 2026-12-11 11:17 | 0.9.8 | `e039806` | v0.9.8 follow-up: index.html, nextjs/AshfallGame.tsx, nextjs/app/ashfall/page.tsx, nextjs/sync-to-next.sh | index.html, nextjs/AshfallGame.tsx, nextjs/app/ashfall/page.tsx, nextjs/sync-to-next.sh |

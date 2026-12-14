@@ -50,7 +50,7 @@ colours only from `PALETTE`, `random()` from the frame, three.js from `../three.
      Two respawning modes nobody wins by score (`match.open`): **world** (the Open World: one map as a district, raiders
      on team `R` who keep to their patch and attack people within `aggro`; people only hurt people inside `match.ring`,
      the map's first hill or point) and **story** (offline: a chapter from `STORY`, see below).
-   - `STORY`: the chapters, in order. Each has `map`, `start` (where your side spawns), `allies` (`[name, power]`), and
+   - `ROUTES` (tech: THE ARC, earth: THE FIRST CITY) and `STORY`: the chapters, in order within each `route`. Each has `map`, `start` (where your side spawns), `allies` (`[name, power]`), and
      `stages` of `kind` reach (`at`, `r`), clear (`foes`, `from`), hold (`at`, `r`, `time`, `foes` who respawn while you
      hold), boss (`boss: { name, power, hp }` × health). `say` lines play as radio when a stage starts. `nextStage` swaps the
      foes over; the last stage finishing is `finish('A')`. Snapshots carry `obj: [stage, progress, foes left, chapter]`
@@ -115,10 +115,10 @@ colours only from `PALETTE`, `random()` from the frame, three.js from `../three.
 - **A shop item**: `I(cat, id, name, price, colour, extra)` in `ITEMS`. Wearables also need drawing in `dressAvatar`;
   banners, titles, kill/win effects with existing patterns work as data alone.
 - **A lobby feature**: render it in that tab's `renderX`, give buttons `data-act`, handle them in `act()`.
-- **A story chapter**: add it to `STORY` (order matters: chapter 1 opens the world, the last opens Siege/Duel/Arena).
+- **A story chapter**: add it to `STORY` with its `route` (order within a route matters: a route's first chapter opens the world, its last is that route's ending, which opens Siege/Duel/Arena and gives `ENDING_TITLE[route]`). Chapter ids must be unique and never change (saves keep them).
   Keep the dates in October 2100 and the people consistent with `LORE`. Run `node check.mjs`: it rejects spots inside
   boxes or off the floor. `#practice=story&chapter=N` opens one; `#practice=world&map=KEY` walks a district alone.
-- **The gate**: `profile.story` (`done` chapter ids, `complete`) follows the account. `storyDone()` shows the player
+- **The gate**: `profile.story` (`route` the side picked, `done` chapter ids, `ended` routes finished, `complete`) follows the account. `storyDone()` shows the player
   fights in PLAY, `worldOpen()` the Open World. Saves from before 0.10.0 that had played a match start `complete`.
   The gate is client-side; the server does not enforce it. Lore logs only show and count in `world`.
 - **Saved progress**: add to the profile in `loadProfile`; if it should follow the account, add it to `PROGRESS_KEYS`

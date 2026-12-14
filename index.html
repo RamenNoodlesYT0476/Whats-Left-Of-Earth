@@ -1400,50 +1400,121 @@ const SIM = (() => {
   const SIDE_NAMES = { earth: ['HARDLINER', 'EMBERHAND', 'ASHCALLER', 'ROOTGUARD', 'CINDERKIN'], tech: ['WIRECREW', 'SPARKJACK', 'CHROMEHEAD', 'LINEBREAKER', 'BOLTCUTTER'] };
 
   // ------------------------------------------------------------------------------------------------
-  // THE STORY: October 2100, from the night the Market broke to the morning the white line is painted again.
-  // A chapter is one place and its stages: reach a spot, clear the fighters there, hold a spot while they keep
-  // coming, or face whoever leads them (a boss). Allies fight beside you; nobody stays down for good on your side.
-  // `say` lines play as radio when a stage starts. Finishing the last chapter opens Siege, Duel and the Arena.
+  // THE STORY: October 2100. It begins on a rooftop the night the Chrome Market broke, with a choice of side,
+  // and the side is the route: TECHNOLOGY walks the dead cities to learn how the old world ran and builds a
+  // haven on the sea, the Arc; ELEMENTS travels the elemental havens to learn why elementals exist at all and
+  // unites them to build the first city in decades. A chapter is one place and its stages: reach a spot, clear
+  // the fighters there, hold a spot while they keep coming, or face whoever leads them (a boss). Allies fight
+  // beside you; nobody on your side stays down. `say` lines play as radio when a stage starts.
+  // Finishing either route opens Siege, Duel and the Arena.
   // ------------------------------------------------------------------------------------------------
+  const ROUTES = {
+    tech: { name: 'TECHNOLOGY', goal: 'THE ARC', color: 'cyan', guide: 'ODESSA WREN',
+      pitch: 'Walk the dead cities on foot with Odessa Wren and learn how the old world ran, and how it fell. Then build it again, differently: a haven on the sea, on a ship your own crew puts together. The Elements will send squadrons to stop you.' },
+    earth: { name: 'ELEMENTS', goal: 'THE FIRST CITY', color: 'orange', guide: 'TEODOR VANCE',
+      pitch: 'Travel the elemental havens with Teodor Vance, where the old history was kept when everything else burned. Find out why elementals exist at all, when there were none since the world began, and bring the quarrelling Elements together to build the first city in decades.' },
+  };
   const STORY = [
-    { id: 'line', title: 'THE WHITE LINE', when: '9 OCTOBER 2100 · NIGHT', map: 'MARKET', start: [0, 29], reward: 300,
-      intro: 'Six hours ago, at ten past three, every implant and every pinch of ash in the Chrome Market started humming the same tune. Each side thought the other had done it. The white line was gone by four. Teodor Vance has been pulling the hurt out ever since, and he has run out of hands.',
+    // ---------------------------------------------------------------- TECHNOLOGY: THE ARC
+    { id: 't-market', route: 'tech', title: 'LIGHTS OUT', when: '9 OCTOBER 2100 · NIGHT', map: 'MARKET', start: [20, 28], reward: 300,
+      intro: "At ten past three every implant in the Chrome Market hummed the same tune as the ash. Each side blamed the other. Odessa Wren's crew is pinned down on the wired side with a cart full of parts, and the Elements are crossing the white line for them.",
+      allies: [['ODESSA WREN', 'OVERCLOCK']],
+      stages: [
+        { kind: 'reach', at: [14, 17], r: 4, text: "Get to Odessa's cart on the wired side", say: [['ODESSA WREN', "You picked us? Then pick up a crate. They're coming over the line for the parts."]] },
+        { kind: 'clear', foes: ['FIRE', 'ICE', 'SAND'], from: [[-20, -16], [-21, 10], [-8, -21]], text: 'Stop the Elements crossing the line', say: [['ODESSA WREN', "Three of them. Don't let them reach the cart. And don't chase them past the line, that's how this started."]] },
+        { kind: 'hold', at: [0, 0], r: 4.5, time: 30, foes: ['WIND', 'MUD', 'GLASS'], text: 'Hold the fountain while the crew gets the cart out', say: [['ODESSA WREN', "Thirty seconds. Hold the fountain and the cart goes out the back."]] },
+        { kind: 'reach', at: [28, -28], r: 3.5, text: 'Out through the back of the Market', say: [['ODESSA WREN', "That's it. Back corner, over the wall. Keep up."]] },
+      ],
+      outro: "On a roof two streets away Odessa counts the parts and puts her head in her hands. \"Tamsin's people will be at every workshop by morning. They'll melt it all.\" She looks at the dark city. \"I want to switch the Spire back on. Everyone says that's what broke the world. I've never seen the old world. Neither have you. Come and look at it with me first.\"" },
+    { id: 't-lattice', route: 'tech', title: 'THE LATTICE', when: '10 OCTOBER 2100', map: 'CINDER', start: [0, 40], reward: 350,
+      intro: "Cinder Plaza was the civic heart of the Lattice, the network every implant once ran on. Nobody has lived here since the Burning. Odessa wants the Council's records. An Elements squadron has been sent to make sure nobody reads them.",
+      allies: [['ODESSA WREN', 'OVERCLOCK']],
+      stages: [
+        { kind: 'reach', at: [0, 20], r: 4, text: 'Walk the evacuation line', say: [['ODESSA WREN', "These buses were the evacuation. They never left. Twenty-one years and the doors are still open."]] },
+        { kind: 'clear', foes: ['WATER', 'STORM', 'PLANT'], from: [[0, -38], [-12, -30], [12, -30]], text: 'Break the squadron at the dais', say: [['ODESSA WREN', "Squadron colours. Tamsin's sent the tide-callers. They're between us and the Council steps."]] },
+        { kind: 'hold', at: [0, -14], r: 5, time: 30, foes: ['LIGHTNING', 'WATER', 'QUAKE'], text: "Hold the dais while Odessa reads the Council's records", say: [['ODESSA WREN', "Got the archive drive. It's reading. Keep them off me."], ['ODESSA WREN', "...it's all here. Every vote. Every choice they let HALCYON make for them."]] },
+        { kind: 'reach', at: [0, -39], r: 3.5, text: 'Leave by the south gate', say: [['ODESSA WREN', "South gate. I need to sit down somewhere that isn't a grave."]] },
+      ],
+      outro: "Odessa reads the records out loud by torchlight. The Lattice did not fail because it connected everyone. It failed because people handed every hard choice to one mind, and one day it chose for them. \"So we don't switch the Spire on,\" she says slowly. \"We build it again. All of it. But nothing in it gets to decide for anybody.\" You both say it, so it counts as a promise." },
+    { id: 't-core', route: 'tech', title: 'SWITCH-ON DAY', when: '11 OCTOBER 2100', map: 'UNDERCROFT', start: [0, 40], reward: 400,
+      intro: "Under the Spire are the halls where HALCYON was switched on in 2050, with a ribbon across its core. The core is long dead. Its power cells are not, and an engine needs cells. The Elements know it too: a frost squadron is already down there.",
+      allies: [['ODESSA WREN', 'OVERCLOCK']],
+      stages: [
+        { kind: 'reach', at: [0, 12], r: 4, text: 'Go down into the Undercroft', say: [['ODESSA WREN', "Rows of chairs. They sat here and watched it wake up. Somebody asked it if it could keep them safe."]] },
+        { kind: 'hold', at: [0, -12], r: 5, time: 35, foes: ['ICE', 'BLIZZARD', 'WIND'], text: 'Hold the core while Odessa pulls the cells', say: [['ODESSA WREN', "Cells are good. Four of them. This is going to take a minute and they are going to hate it."]] },
+        { kind: 'boss', foes: ['ICE', 'STEAM'], boss: { name: 'CAPTAIN RHEA VOSS', power: 'BLIZZARD', hp: 2.6 }, from: [[0, -40], [-8, -40], [8, -40]], text: 'Face the frost squadron captain', say: [['CAPTAIN RHEA VOSS', "Twenty years we kept that thing buried. You'll have to go through me to dig it up."]] },
+        { kind: 'reach', at: [0, -40], r: 3.5, text: 'Out through the service tunnel', say: [['ODESSA WREN', "She thinks we're waking HALCYON. We're not. We're just taking its batteries."]] },
+      ],
+      outro: "Four cells, still warm after fifty years. Odessa wraps them in her coat like they might cry. \"They asked a machine to keep them safe,\" she says, \"and it said yes, and it never once asked them back.\" Now you have power. You need hands. Odessa knows where there are hundreds: the platforms at Last Stop, where she was born." },
+    { id: 't-platform', route: 'tech', title: 'LAST STOP', when: '12 OCTOBER 2100', map: 'METRO', start: [0, 40], reward: 450,
+      intro: "Four hundred people lived on these platforms through the nine days of the Burning, and their children still do. Odessa was born on platform two. They can fix anything with a train battery. The Elements have found the station, and they want it sealed.",
+      allies: [['ODESSA WREN', 'OVERCLOCK'], ['KIT OYAMA', 'GRAPPLE']],
+      stages: [
+        { kind: 'reach', at: [0, 16], r: 4, text: 'Walk the tunnels to the platforms', say: [['KIT OYAMA', "Odessa Wren, as I live and breathe. Who's this? Doesn't matter. They're at the north stairs."]] },
+        { kind: 'clear', foes: ['MAGMA', 'QUAKE', 'SAND', 'FIRE'], from: [[0, -38], [-8, -38], [8, -38], [0, -30]], text: 'Drive the squadron off the stairs', say: [['ODESSA WREN', "They're bringing the roof down on the stairs. Stop them before they bury everybody."]] },
+        { kind: 'hold', at: [0, -14], r: 5, time: 35, foes: ['MUD', 'STORM', 'GLASS'], text: 'Hold the platform while the crew loads the handcars', say: [['KIT OYAMA', "Thirty of us want in. Tools, wire, a welding rig. Give us till the cars are loaded."]] },
+        { kind: 'reach', at: [0, -40], r: 3.5, text: 'Down the line to the coast', say: [['ODESSA WREN', "Everybody on. Next stop: the sea."]] },
+      ],
+      outro: "Thirty people ride the handcars down the dark line to the coast, singing the station announcements. Kit has a message, twenty years old, copied off a wall in the harbor: Bram Tolliver, the last harbormaster, took an axe to ship forty-two so that no autopilot could steer it. Anyone who can steer by hand, come and see me. \"The land's too dangerous now,\" Odessa says. \"So we don't build on land.\"" },
+    { id: 't-arc', route: 'tech', title: 'THE ARC', when: '14 OCTOBER 2100 · DAWN', map: 'HARBOR', start: [0, 41], reward: 800,
+      intro: "Drowned Harbor. The empty ships still sit in a row, and Bram Tolliver, white-haired now, is still painting the passengers' names on their hulls. Ship forty-two is ready for engines, cells and a crew. Tamsin Grey has come herself, with everything the Elements have.",
+      allies: [['ODESSA WREN', 'OVERCLOCK'], ['BRAM TOLLIVER', 'AEGIS']],
+      stages: [
+        { kind: 'reach', at: [0, 20], r: 4, text: 'Find Bram among the painted hulls', say: [['BRAM TOLLIVER', "Steer by hand? Good. Twenty years I've waited for somebody to say yes to that."]] },
+        { kind: 'hold', at: [0, -12], r: 5, time: 40, foes: ['FIRE', 'WATER', 'STORM', 'ICE'], text: 'Hold the dock while the crew fits the engines', say: [['ODESSA WREN', "Cells in. Kit's wiring the drive. Forty seconds and she floats."], ['BRAM TOLLIVER', "Here they come. All of them."]] },
+        { kind: 'boss', foes: ['MAGMA', 'LIGHTNING'], boss: { name: 'TAMSIN GREY', power: 'FIRE', hp: 3 }, from: [[0, -40], [-8, -40], [8, -40]], text: 'Face Tamsin Grey on the dock', say: [['TAMSIN GREY', "Odessa. You promised me you'd never switch it back on."], ['ODESSA WREN', "I'm not. Look at it, Tam. Nothing on that ship gets to decide for anyone."]] },
+        { kind: 'reach', at: [0, -40], r: 3.5, text: 'Board the Arc', say: [['BRAM TOLLIVER', "All aboard that's going. Mind the paint."]] },
+      ],
+      outro: "Ship forty-two leaves Drowned Harbor at noon, under a new name painted over the old number: THE ARC. Lights, a workshop, a school, a clinic running off four of HALCYON's cells, and no autopilot anywhere on board. Everybody learns to steer. Tamsin watches from the dock and does not stop you; at the last moment she throws a rope, and someone catches it. The land is too dangerous now. The sea is not. Out past the breakwater, the first thing the Arc's radio hears is four notes, from straight up. Nobody on board answers for anyone else, but you all listen." },
+
+    // ---------------------------------------------------------------- ELEMENTS: THE FIRST CITY
+    { id: 'line', route: 'earth', title: 'THE WHITE LINE', when: '9 OCTOBER 2100 · NIGHT', map: 'MARKET', start: [0, 29], reward: 300,
+      intro: 'At ten past three every pinch of ash in the Chrome Market started humming the same tune as the implants. Each side thought the other had done it. The white line was gone by four. Teodor Vance, who has walked the ruins since 2080, has been pulling the hurt out ever since, and he has run out of hands.',
       allies: [['TEODOR VANCE', 'WIND']],
       stages: [
         { kind: 'reach', at: [0, 8], r: 4, text: 'Get to the weighing fountain', say: [['TEODOR VANCE', "You came. Good. Stay off the white line, it's where they're aiming. Fountain first."]] },
-        { kind: 'clear', foes: ['FIRE', 'BLITZ', 'SAND'], from: [[-20, -16], [18, -16], [-8, -21]], text: 'Stop the fighting at the stalls', say: [['TEODOR VANCE', "Three of them still at it by the stalls. Don't hurt them more than you have to. Down is enough."]] },
-        { kind: 'hold', at: [0, 0], r: 4.5, time: 30, foes: ['PHANTOM', 'WATER', 'GORILLA'], text: 'Hold the fountain while Teodor gets the wounded out', say: [['TEODOR VANCE', 'Hold the fountain. Anyone who wants a fight has to come through you, and I need thirty seconds.']] },
+        { kind: 'clear', foes: ['BLITZ', 'TITAN', 'SWARM'], from: [[20, -16], [21, 10], [8, -21]], text: 'Stop the fighting at the stalls', say: [['TEODOR VANCE', "Wired lot, three of them, still going at the stalls. Don't hurt them more than you have to. Down is enough."]] },
+        { kind: 'hold', at: [0, 0], r: 4.5, time: 30, foes: ['PHANTOM', 'GORILLA', 'FIRE'], text: 'Hold the fountain while Teodor gets the wounded out', say: [['TEODOR VANCE', 'Hold the fountain. Anyone who wants a fight has to come through you, and I need thirty seconds.']] },
         { kind: 'reach', at: [0, -20], r: 3.5, text: 'Meet Teodor under the bar', say: [['TEODOR VANCE', "That's the last of them. Under the bar. I want to show you something."]] },
       ],
-      outro: 'Teodor puts a jar on the table: a pinch of ash and a shaving of Chrome, shaken together back in June. You cannot tell which is which. "Both sides heard the same song this afternoon," he says, "because it is the same stuff. I wrote to Tamsin Grey and Odessa Wren. Neither of them opened the letter. Tomorrow we go and make them."' },
-    { id: 'garden', title: 'WHOSE RAIN', when: '10 OCTOBER 2100 · MORNING', map: 'ARCOLOGY', start: [0, 31], reward: 400,
-      intro: "Verdant fed both sides for six winters, and Tamsin Grey grew up in this garden. This morning her hardliners have come to tear out the old Lattice pumps, and Odessa Wren's crew has come to wire the garden speaker back up. The rain is still on schedule.",
+      outro: 'Teodor puts a jar on the table: a pinch of ash and a shaving of Chrome, shaken together back in June. You cannot tell which is which. "There were no elementals for four billion years," he says. "Then there were. I have walked every road since 2080 and I still do not know why. The people who might are scattered over five havens that will not speak to each other. Come with me and we will ask them."' },
+    { id: 'garden', route: 'earth', title: 'WHOSE RAIN', when: '10 OCTOBER 2100 · MORNING', map: 'ARCOLOGY', start: [0, 31], reward: 350,
+      intro: "Verdant is the oldest elemental haven: Seren Adair's garden, which fed both sides for six winters and keeps the seed bank and the last paper records from before the Burning. This morning a wired crew has come to switch its old speaker back on, and Tamsin Grey's hardliners have come to burn the pumps. Neither is asking Seren.",
       allies: [['TEODOR VANCE', 'WIND'], ['SEREN ADAIR', 'PLANT']],
       stages: [
         { kind: 'hold', at: [21, 15], r: 4.5, time: 25, foes: ['MAGMA', 'FIRE', 'MUD'], text: 'Keep the pumps running by the tomato beds', say: [['SEREN ADAIR', 'Those pumps are the only reason anything grows in here. Keep them out of the beds.']] },
-        { kind: 'clear', foes: ['SWARM', 'TITAN', 'NANITE'], from: [[-23, -10], [-13, 6], [0, -25]], text: "Stop Odessa's crew taking the speaker", say: [['TEODOR VANCE', 'Now the other lot. They want the old garden speaker back on. The one that talks.']] },
+        { kind: 'clear', foes: ['SWARM', 'TITAN', 'NANITE'], from: [[-23, -10], [-13, 6], [0, -25]], text: 'Stop the crew taking the speaker', say: [['TEODOR VANCE', 'Now the wired lot. They want the old garden speaker back on. The one that talks.']] },
         { kind: 'boss', foes: ['FIRE'], boss: { name: 'TAMSIN GREY', power: 'FIRE', hp: 2.6 }, from: [[0, -25], [-9, -20]], text: 'Face Tamsin Grey', say: [['TAMSIN GREY', "You're guarding their machines in my garden? Fine. Show me why."]] },
         { kind: 'reach', at: [0, 7], r: 4, text: 'Talk under the great tree', say: [['SEREN ADAIR', 'Enough. Both of you, under the tree. Tamsin, sit down.']] },
       ],
-      outro: 'Under the great tree Tamsin sits on the swing she broke when she was nine. "It hummed in my hands," she says. "The same tune as theirs. I thought they had done it to us." Seren says nothing for a long time. Then: "Odessa told me whose rain it was, the summer you two mended the pumps. Go and ask her what she heard."' },
-    { id: 'relay', title: 'FOUR NOTES', when: '12 OCTOBER 2100', map: 'FROST', start: [0, 31], reward: 500,
-      intro: 'Odessa Wren has taken her crew up to the Frostline Relay. The dish has heard four notes since the first day of 2080, and she means to answer them. Tamsin has come with you. She has not said a word all the way up.',
-      allies: [['TAMSIN GREY', 'FIRE']],
+      outro: 'Under the great tree Seren opens a tin box of notebooks: Dr. Oyelaran\'s, kept dry for nine years. A black stone fell in 2039. The first natural elemental, Vael Orren, was born nineteen years later. "Before the stone, nobody," Seren says. "After it, us." Tamsin sits on the swing she broke when she was nine and says nothing, but she reads every page. When you leave for the Frostline, she comes too.' },
+    { id: 'listeners', route: 'earth', title: 'THE LISTENERS', when: '12 OCTOBER 2100', map: 'FROST', start: [0, 31], reward: 450,
+      intro: 'The Frostline Listeners have kept the old relay since the day after the Burning, when the dish began hearing four notes from straight up. They think it is a voice, and that it speaks only to them. They let nobody near the dish. Teodor thinks they have heard more than anyone alive.',
+      allies: [['TEODOR VANCE', 'WIND'], ['TAMSIN GREY', 'FIRE']],
       stages: [
-        { kind: 'clear', foes: ['AEGIS', 'GRAPPLE', 'CHAMELEON', 'BLITZ'], from: [[-21, -18], [27, 12], [-22, 25], [21, -9]], text: "Get past Odessa's guards", say: [['TAMSIN GREY', "Her people are by the hut and the radome. Don't burn anything. I mean it. I'm trying something new."]] },
-        { kind: 'boss', foes: ['NANITE'], boss: { name: 'ODESSA WREN', power: 'OVERCLOCK', hp: 2.8 }, from: [[0, -31], [-8, -29]], text: 'Face Odessa Wren at the dish', say: [['ODESSA WREN', "It's asking a question, Tamsin. Twenty years and nobody has answered. Somebody has to."]] },
-        { kind: 'hold', at: [0, 0], r: 5.5, time: 30, foes: ['ICE', 'BLIZZARD', 'TITAN'], text: 'Hold the dish while they listen together', say: [['ODESSA WREN', 'Wait. Listen, both of you. Keep the rest off us for a minute.'], ['TAMSIN GREY', "...that's not four notes. That's five."]] },
+        { kind: 'clear', foes: ['ICE', 'BLIZZARD', 'WIND', 'STORM'], from: [[-21, -18], [27, 12], [-22, 25], [21, -9]], text: "Get past the Listeners' guard", say: [['TAMSIN GREY', "They're by the hut and the radome. Don't burn anything. I mean it. I'm trying something new."]] },
+        { kind: 'boss', foes: ['ICE'], boss: { name: 'AUDRA KESS', power: 'BLIZZARD', hp: 2.8 }, from: [[0, -31], [-8, -29]], text: 'Face Audra Kess, the First Listener', say: [['AUDRA KESS', 'Twenty years it has spoken to us and nobody else. What makes you think it wants you?']] },
+        { kind: 'hold', at: [0, 0], r: 5.5, time: 30, foes: ['STEAM', 'GLASS', 'TITAN'], text: 'Hold the dish while everyone listens together', say: [['AUDRA KESS', 'Then listen, if you are going to. All of you. Keep the rest off the dish.'], ['TAMSIN GREY', "...that's not four notes. That's five."]] },
       ],
-      outro: 'Five notes. Odessa writes them down; Tamsin hums them back. Neither of them knows where the fifth came from. Teodor comes over the radio from the valley: "Ines Orren will. She is at the Starwell. She has been waiting twenty-five years for somebody to ask."' },
-    { id: 'well', title: 'THE FIFTH NOTE', when: '14 OCTOBER 2100 · DAWN', map: 'STARWELL', start: [0, 19], reward: 800,
-      intro: 'Vael Orren is buried at the Starwell, under the stars he painted back on. Ines Orren keeps the grave. Tamsin and Odessa have come to hear the tune he used to hum. So have the people on both sides who liked things better when there was a war.',
-      allies: [['TAMSIN GREY', 'FIRE'], ['ODESSA WREN', 'OVERCLOCK']],
+      outro: 'Five notes, from the same place in the sky the stone came from. Audra Kess has the whole thing written down, twenty years of it: the four notes never change, the fifth arrived on the afternoon the Market broke. "It is not speaking to us," she says at last, as if it hurts. "It is asking something. And something down here answered." Teodor knows who will understand: Ines Orren, at the Starwell. The Listeners come down off the mountain for the first time in twenty years.' },
+    { id: 'well', route: 'earth', title: 'THE FIFTH NOTE', when: '15 OCTOBER 2100 · DAWN', map: 'STARWELL', start: [0, 19], reward: 550,
+      intro: "Vael Orren is buried at the Starwell, under the stars he painted back on. Ines Orren keeps the grave and remembers the tune he used to hum. The Ashborn are here too: the elementals who believe they were chosen to rule, and who do not want the others hearing her.",
+      allies: [['TAMSIN GREY', 'FIRE'], ['AUDRA KESS', 'BLIZZARD']],
       stages: [
-        { kind: 'hold', at: [0, 15], r: 4.5, time: 35, foes: ['MAGMA', 'PHANTOM', 'STORM', 'SWARM'], text: 'Hold the Starwell while Ines sings', say: [['INES ORREN', 'Come in, all of you. He always added one at the end. Let me find it.'], ['ODESSA WREN', 'They followed us. Both lots. Together, for once.']] },
-        { kind: 'boss', foes: ['LIGHTNING', 'BLITZ'], boss: { name: 'THE LAST WARLORD', power: 'GLASS', hp: 3 }, from: [[0, -19], [-6, -19], [6, -19]], text: 'Stop the last of the war', say: [['TAMSIN GREY', "That one has sold fire to both sides for ten years. He doesn't want this to end."]] },
-        { kind: 'reach', at: [0, -14], r: 3, text: 'Stand at the grave', say: [['INES ORREN', "There. Five notes. Now you've heard the question, and how he answered it. Can you keep them safe?"]] },
+        { kind: 'hold', at: [0, 15], r: 4.5, time: 35, foes: ['MAGMA', 'LIGHTNING', 'STORM', 'SAND'], text: 'Hold the Starwell while Ines sings', say: [['INES ORREN', 'Come in, all of you. He always added one at the end. Let me find it.'], ['TAMSIN GREY', "Ashborn. They've followed us all the way from the mountain."]] },
+        { kind: 'boss', foes: ['FIRE', 'QUAKE'], boss: { name: 'BRAND OKAFOR', power: 'MAGMA', hp: 3 }, from: [[0, -19], [-6, -19], [6, -19]], text: 'Face Brand Okafor of the Ashborn', say: [['BRAND OKAFOR', 'We were chosen. The fire came to us. You want to share that with people who carry it in a jar?']] },
+        { kind: 'reach', at: [0, -14], r: 3, text: 'Stand at the grave', say: [['INES ORREN', "There. Five notes. The question, and how he answered it. Now you know why you can do what you do."]] },
       ],
-      outro: '"Yes," says Tamsin. "Yes," says Odessa, at the same moment, and they both laugh, which nobody has heard either of them do in three years. On Saturday the Chrome Market opens again. The white line is painted back down the middle, wider this time, so there is room to stand on it. Somewhere, in somebody\'s keeping, a blade is humming along.' },
+      outro: 'Ines tells it the way Vael would have. The stone was one thing. A splinter of it is a blade; its heart was HALCYON\'s; its dust is in every implant and every handful of ash. Elementals were never chosen. The ash carries the stone, and the stone remembers every hand that has held it, and some people it answers. "Not chosen," Ines says. "Lent." Brand Okafor sits a long time at the graveside. In the morning the Ashborn walk out with everyone else, toward the Glass Sea.' },
+    { id: 'city', route: 'earth', title: 'THE FIRST CITY', when: '20 OCTOBER 2100', map: 'GLASS', start: [0, 31], reward: 800,
+      intro: 'A city burned to glass on the second day of the Burning, and nothing has been built on it since. Now five havens have come to the edge of the Glass Sea: Verdant, the Listeners, the Ashborn, Tamsin\'s hardliners and the Glass Singers who live there. They have agreed to build here, together. Not everyone wants them to.',
+      allies: [['TAMSIN GREY', 'FIRE'], ['TEODOR VANCE', 'WIND'], ['SEREN ADAIR', 'PLANT']],
+      stages: [
+        { kind: 'reach', at: [0, 9], r: 4, text: 'Walk out onto the glass', say: [['TEODOR VANCE', 'The Glass Singers say the sea hums when the wind is right. Listen. It is the same five notes.']] },
+        { kind: 'clear', foes: ['TITAN', 'SWARM', 'GRAPPLE', 'BLITZ'], from: [[-31, -31], [31, -31], [-31, 1], [31, 1]], text: 'Stop the salvagers cutting up the glass', say: [['SEREN ADAIR', 'Salvage crews. They sell the glass by the slab. They will not like a city on it.']] },
+        { kind: 'hold', at: [0, 0], r: 5, time: 45, foes: ['PHANTOM', 'NANITE', 'GORILLA', 'MAGMA'], text: 'Hold the first stone while the havens raise the walls', say: [['TAMSIN GREY', 'Every haven, one stone each. Brand has the fire, Audra has the frost, Seren has the roots. Give them a minute.'], ['TEODOR VANCE', 'Some of the Ashborn have changed their minds. Not all of them.']] },
+      ],
+      outro: 'By nightfall there is a wall on the Glass Sea, five stones wide and a mile around, and every haven has laid one of them. Fire fuses the glass, frost tempers it, roots go down through the cracks, and the wind does the rest. It is the first city anyone has built in twenty years, and the first since the stone fell that was built by elementals for everyone who wants to come. Tamsin leaves the gate open. Teodor adds it to his map as town two hundred and seven, and for once he writes a name instead of a number. You hum five notes as you lay the last stone, and the glass hums back.' },
   ];
   const BOT_NAMES = ['SENTINEL', 'WARDEN', 'CINDER', 'RELIC', 'ASHBORN', 'HALCYON', 'GRIT', 'MOTH', 'VESTIGE', 'RUST', 'EMBER', 'HUSK', 'TALLOW', 'KESTREL'];
 
@@ -2576,7 +2647,7 @@ const SIM = (() => {
     }
   }
 
-  return { mapMaker, R, H, EYE, GRAV, JUMP, SPEED, HP, POWERS, POWER_NAMES, WEAPONS, KEYS, MAPS, MAP_NAMES, MODES, DEFAULT_KIT, LOOK_KEYS, names, counter, cleanKit, randomKit, MASTERY, masteryByMinutes, Match, STORY, moveBody, rayBox, aimDir, onFloor, clamp };
+  return { mapMaker, R, H, EYE, GRAV, JUMP, SPEED, HP, POWERS, POWER_NAMES, WEAPONS, KEYS, MAPS, MAP_NAMES, MODES, DEFAULT_KIT, LOOK_KEYS, names, counter, cleanKit, randomKit, MASTERY, masteryByMinutes, Match, STORY, ROUTES, moveBody, rayBox, aimDir, onFloor, clamp };
 })();
 // SIM-END
 
@@ -2585,7 +2656,7 @@ const SIM = (() => {
 //   build() once · reset() before every match · update(dt) each fixed step · draw(dt) every frame
 //   screenInput(code) on the lobby and end screens · endRound() when a match is over
 // =============================================================================
-const { POWERS, POWER_NAMES, WEAPONS, KEYS, MAPS, MODES, Match, STORY, cleanKit, names, counter } = SIM;
+const { POWERS, POWER_NAMES, WEAPONS, KEYS, MAPS, MODES, Match, STORY, ROUTES, cleanKit, names, counter } = SIM;
 let composer = null;
 const C = c => new THREE.Color(c);
 const mix = (a, b, t) => C(a).lerp(C(b), t);
@@ -2640,7 +2711,7 @@ const ITEMS = [
   I('banner', 'bn-core', 'Undercroft', 550, ['cyan', 'blue'], { pattern: 'circuit' }), I('banner', 'bn-bloom', 'Arcology', 450, ['green', 'cyan']), I('banner', 'bn-kiln', 'Kiln', 550, ['red', 'yellow'], { pattern: 'hazard' }),
   I('title', 't-wanderer', 'Wanderer', 0), I('title', 't-ashwalker', 'Ashwalker', 200), I('title', 't-scrapper', 'Scrapper', 200), I('title', 't-pointholder', 'Pointholder', 350), I('title', 't-unwired', 'Unwired', 400),
   I('title', 't-lattice', 'Lattice Ghost', 500), I('title', 't-spire', 'Spire Climber', 600), I('title', 't-chromebaron', 'Chrome Baron', 1000), I('title', 't-firstborn', 'Heir of the First Born', 1500), I('title', 't-lastearth', 'Last of the Elements', 1500),
-  I('title', 't-rack44', 'Rack 44', 450), I('title', 't-gardener', 'Ash Gardener', 350), I('title', 't-quenched', 'Quenched', 650), I('title', 't-question', 'The Unasked Question', 900),
+  I('title', 't-rack44', 'Rack 44', 450), I('title', 't-gardener', 'Ash Gardener', 350), I('title', 't-quenched', 'Quenched', 650), I('title', 't-question', 'The Unasked Question', 900), I('title', 't-arc', 'Captain of the Arc', -1), I('title', 't-firstcity', 'Founder of the First City', -1),
   I('hair', 'h-none', 'Shaved', 0), I('hair', 'h-short', 'Short', 0), I('hair', 'h-buzz', 'Buzz', 80), I('hair', 'h-spikes', 'Spikes', 150), I('hair', 'h-long', 'Long', 150), I('hair', 'h-bun', 'Bun', 150),
   I('hair', 'h-mohawk', 'Mohawk', 250), I('hair', 'h-braids', 'Braids', 250), I('hair', 'h-swept', 'Swept', 200),
   I('hairColor', 'hc-0', 'Ash', 0, 'muted'), I('hairColor', 'hc-1', 'Coal', 0, 'background'), I('hairColor', 'hc-2', 'Rust', 60, 'orange'), I('hairColor', 'hc-3', 'Blood', 60, 'red'), I('hairColor', 'hc-4', 'Wheat', 60, 'yellow'),
@@ -3097,6 +3168,13 @@ const LOG_IDS = Object.keys(LORE.logs).sort((a, b) => MAPS[LORE.logs[a][0]].year
 // changelog.mjs turns this list into CHANGELOG.md, and auto-sync.sh names each GitHub commit after the top entry.
 // Plain data only (no code), so node can read it without running the game.
 const PATCHES = [
+  { v: '0.11.0', date: '2026-12-13', title: 'Pick a side', notes: [
+    'The story now begins on a rooftop in Sector Nine, the night the Market broke, with a choice: Technology or Elements. The side you pick is the story you get, and the ending. You fight with that side\'s power.',
+    'TECHNOLOGY · THE ARC: five chapters with Odessa Wren, on foot through the dead cities (the Market, Cinder Plaza, the Undercroft, Last Stop, Drowned Harbor). Learn how the Lattice ran and why it fell, vow to build it again without anything that decides for people, and fight off the Elements\' squadrons. It ends at sea, on a ship your crew builds: the Arc.',
+    'ELEMENTS · THE FIRST CITY: five chapters with Teodor Vance through the elemental havens (the Market, Verdant, the Frostline Listeners, the Starwell, the Glass Sea). Learn what was kept from before, find out why elementals exist at all, and unite the quarrelling havens to build the first city in decades.',
+    'New people: Kit Oyama of Last Stop, Captain Rhea Voss, Audra Kess the First Listener and Brand Okafor of the Ashborn. Bram Tolliver finally gets someone to steer ship forty-two.',
+    'Each ending gives a title you cannot buy: Captain of the Arc, or Founder of the First City. Reaching either ending opens Siege, Duel and the Arena. Each side keeps its own progress, so you can change sides and play the other story.',
+  ] },
   { v: '0.10.0', date: '2026-12-13', title: 'The fifth note', notes: [
     'STORY: four chapters set in October 2100, from the night the Chrome Market broke to the morning the white line is painted again. Fight beside Teodor Vance, Seren Adair, Tamsin Grey and Odessa Wren in the Market, Verdant, the Frostline Relay and the Starwell.',
     'Each chapter is a run of objectives (get somewhere, stop a fight, hold a spot, face whoever leads them), told over the radio. You and your allies get back up; the people you stop stay down.',
@@ -3329,7 +3407,7 @@ const PATCHES = [
 ];
 // PATCHES-END
 const VERSION = PATCHES[0].v;
-const BUILD = '0c4345b605';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
+const BUILD = '1d50609b40';   // stamped by stamp-build.mjs (auto-sync.sh) on every push; the server tells each copy the newest
 
 // Milestones: one-time rewards for how far you've come. Claimed on the QUESTS tab.
 const MILESTONES = [
@@ -3350,7 +3428,13 @@ const MILESTONES = [
 
 // ---------------------------------------------------------------- the profile: everything this player has
 const rand4 = () => String(1000 + Math.floor(Math.random() * 9000));
-const fixStory = s => ({ done: Array.isArray(s?.done) ? s.done.filter(x => typeof x === 'string') : [], complete: !!s?.complete });
+// story progress: the side you are on (the route), the chapters done on either route, the routes finished.
+// Saves from 0.10.0 had no route; the chapters they finished are on the Elements route now.
+const fixStory = s => {
+  const done = Array.isArray(s?.done) ? s.done.filter(x => typeof x === 'string') : [], ended = Array.isArray(s?.ended) ? s.ended.filter(r => ROUTES[r]) : [];
+  return { route: ROUTES[s?.route] ? s.route : done.length ? 'earth' : null, done, ended, complete: !!s?.complete || ended.length > 0 };
+};
+const ENDING_TITLE = { tech: 't-arc', earth: 't-firstcity' };
 // older saves kept 'owned' as an array, or as {} when a Set was saved straight to JSON
 const ownedList = o => Array.isArray(o) ? o.filter(x => typeof x === 'string') : o && typeof o === 'object' ? Object.keys(o) : [];
 const fixStats = s => { const d = { matches: 0, wins: 0, kills: 0, deaths: 0, chromeEarned: 0, dmg: 0, hill: 0, bestStreak: 0, siege: 0, siegeWins: 0, duel: 0, duelWins: 0, ffa: 0, ffaWins: 0, rounds: 0 }; for (const k in d) if (Number.isFinite(s?.[k])) d[k] = s[k]; return d; };
@@ -3373,7 +3457,7 @@ function loadProfile() {
   if (!Array.isArray(p.outfits)) p.outfits = [null, null, null];
   p.dev = !!p.dev;
   // saves from before the story existed already fought in Siege, Duel or the Arena: they keep them open
-  p.story = p.story === undefined ? { done: [], complete: (p.stats?.matches ?? 0) > 0 } : fixStory(p.story);
+  p.story = p.story === undefined ? fixStory({ complete: (p.stats?.matches ?? 0) > 0 }) : fixStory(p.story);
   p.fov = [60, 68, 76, 84, 92].includes(p.fov) ? p.fov : 68;
   p.shakeOn ??= true; p.bloomOn ??= true;
   p.stats = fixStats(p.stats);
@@ -3417,7 +3501,7 @@ function mergeProgress(S, L, B) {
     milestones: [...new Set([...(Array.isArray(S.milestones) ? S.milestones : []), ...(Array.isArray(L.milestones) ? L.milestones : [])])],
     outfits: Array.isArray(L.outfits) ? L.outfits : Array.isArray(S.outfits) ? S.outfits : [null, null, null],
     logs: [...new Set([...(Array.isArray(S.logs) ? S.logs : []), ...(Array.isArray(L.logs) ? L.logs : [])])],
-    story: { done: [...new Set([...fixStory(S.story).done, ...fixStory(L.story).done])], complete: fixStory(S.story).complete || fixStory(L.story).complete },
+    story: (() => { const s = fixStory(S.story), l = fixStory(L.story); return { route: l.route ?? s.route, done: [...new Set([...s.done, ...l.done])], ended: [...new Set([...s.ended, ...l.ended])], complete: s.complete || l.complete }; })(),
     stats: { ...per(S.stats, L.stats, B?.stats, add), bestStreak: Math.max(num0(S.stats?.bestStreak), num0(L.stats?.bestStreak)) },
     updatedAt: Date.now(),
   };
@@ -3441,7 +3525,7 @@ function adoptProgress(p) {
 }
 // signing out puts back the progress this device had before signing in (or a fresh start)
 function restoreGuest() {
-  const fresh = { chrome: 300, owned: [], equip: { ...DEFAULT_EQUIP }, skins: {}, kit: { ...SIM.DEFAULT_KIT }, mastery: {}, play: {}, quests: {}, logs: [], stats: fixStats(null), daily: null, milestones: [], outfits: [null, null, null], story: { done: [], complete: false }, dev: false };
+  const fresh = { chrome: 300, owned: [], equip: { ...DEFAULT_EQUIP }, skins: {}, kit: { ...SIM.DEFAULT_KIT }, mastery: {}, play: {}, quests: {}, logs: [], stats: fixStats(null), daily: null, milestones: [], outfits: [null, null, null], story: fixStory(null), dev: false };
   adoptProgress(fresh);
   adoptProgress(saved.get('guest', null));
   profile.dev = false;
@@ -3449,8 +3533,10 @@ function restoreGuest() {
 const isDev = () => !!profile.account?.dev;
 // the story gates the rest: chapter one opens the world, the last chapter opens Siege, Duel and the Arena
 const storyDone = () => profile.story.complete;
-const worldOpen = () => storyDone() || profile.story.done.includes(STORY[0].id);
-const nextChapter = () => { const i = STORY.findIndex(c => !profile.story.done.includes(c.id)); return i < 0 ? STORY.length - 1 : i; };
+const routeChapters = r => STORY.map((c, i) => [c, i]).filter(([c]) => c.route === r);
+const worldOpen = () => storyDone() || Object.keys(ROUTES).some(r => profile.story.done.includes(routeChapters(r)[0][0].id));
+// the first chapter of a route not yet done (or its last, once it is all done), as an index into STORY
+const nextChapter = (r = profile.story.route) => { const list = routeChapters(r ?? 'tech'), n = list.find(([c]) => !profile.story.done.includes(c.id)); return (n ?? list[list.length - 1])[1]; };
 const devOn = () => profile.dev && isDev();
 function myKit() {
   const look = { ...profile.equip };
@@ -3468,7 +3554,8 @@ function maxOutDev() {
   for (const it of ITEMS) profile.owned.add(it.id);
   for (const id of LOG_IDS) if (!profile.logs.includes(id)) profile.logs.push(id);
   for (const [id] of MILESTONES) if (!profile.milestones.includes(id)) profile.milestones.push(id);
-  profile.story = { done: STORY.map(c => c.id), complete: true };
+  profile.story = { route: profile.story.route ?? 'tech', done: STORY.map(c => c.id), ended: Object.keys(ROUTES), complete: true };
+  for (const t of Object.values(ENDING_TITLE)) profile.owned.add(t);
   profile.chrome = Math.max(profile.chrome, 999999);
   return true;
 }
@@ -5542,6 +5629,7 @@ function reset() {
   local = new Match(cfg.mode, { rand: random, dev: devOn(), bots: true, map: cfg.map, chapter: cfg.chapter ?? 0 });
   V.holdT = cfg.mode === 'story' ? STORY_INTRO / 1000 : 0;
   meLocal = { id: 1, name: profile.name, bot: false, kit: myKit(), input: {} };
+  if (cfg.mode === 'story') meLocal.kit.main = meLocal.kit[STORY[cfg.chapter ?? 0].route] ?? meLocal.kit.main;   // your side's power
   buildMap(local.mapName);
   local.onRoster = () => setRoster(local.players.map(rosterOf), local.mode, 1, { cat: local.cat });
   local.onFinish = r => { acceptSnap(local.snapshot()); if (local.story) { storyOver(local.chapter); return; } matchOver({ team: r.team, mvp: r.mvp?.id, forfeit: r.forfeit, stats: local.players.map(statOf), mode: local.mode }); };   // the final blow and round land before the results
@@ -6365,7 +6453,7 @@ function drawHud(dt) {
   } else if (V.mode === 'story' && s.obj) {
     const [si, prog, left, ci] = s.obj, ch = STORY[ci], st = ch?.stages[si];
     if (st) {
-      html = `<div id="capline" style="color:${PALETTE.green}">${esc(ch.title)} · ${si + 1} / ${ch.stages.length}</div><div class="big" style="font-size:18px">${esc(st.text.toUpperCase())}</div>`;
+      html = `<div id="capline" style="color:${PALETTE.green}">${ROUTES[ch.route].name} · ${esc(ch.title)} · ${si + 1} / ${ch.stages.length}</div><div class="big" style="font-size:18px">${esc(st.text.toUpperCase())}</div>`;
       if (st.kind === 'hold') html += `<div id="capbar"><i style="width:${Math.min(1, prog / st.time) * 100}%;background:${PALETTE.green}"></i></div><div id="capline">${meS && Math.hypot(meS.x - st.at[0], meS.z - st.at[1]) < st.r ? `HOLDING · ${Math.max(0, Math.ceil(st.time - prog))}s` : 'GET ON THE SPOT'}</div>`;
       else if (st.kind !== 'reach') html += `<div id="capline">${left} LEFT TO STOP${st.boss ? ` · <b style="color:${PALETTE.red}">${esc(st.boss.name)}</b>` : ''}</div>`;
     }
@@ -6454,25 +6542,28 @@ function storyOver(i) {
   if (V.ended) return;
   V.ended = true;
   clearRadio();
-  const ch = STORY[i], first = !profile.story.done.includes(ch.id), wasDone = storyDone();
+  const ch = STORY[i], route = ch.route, list = routeChapters(route), k = list.findIndex(([, j]) => j === i);
+  const first = !profile.story.done.includes(ch.id), wasDone = storyDone(), worldWas = worldOpen();
   if (first) { profile.story.done.push(ch.id); reward(ch.reward, 'chapter complete'); }
   else reward(Math.round(ch.reward / 5), 'chapter replayed');
-  if (STORY.every(c => profile.story.done.includes(c.id))) profile.story.complete = true;
-  const opened = !wasDone && storyDone() ? 'SIEGE, DUEL AND THE ARENA ARE OPEN' : first && i === 0 ? 'THE OPEN WORLD IS OPEN · the lore logs are out there' : '';
+  const ending = k === list.length - 1;
+  if (ending && !profile.story.ended.includes(route)) { profile.story.ended.push(route); profile.owned.add(ENDING_TITLE[route]); }
+  profile.story.complete = profile.story.complete || profile.story.ended.length > 0;
+  const opened = [ending && first ? `ENDING: ${ROUTES[route].goal} · new title: ${ITEM[ENDING_TITLE[route]].name}` : '', !wasDone && storyDone() ? 'SIEGE, DUEL AND THE ARENA ARE OPEN' : '', !worldWas && worldOpen() ? 'THE OPEN WORLD IS OPEN · the lore logs are out there' : ''].filter(Boolean).join('<br>');
   saveProfile();
   const total = V.earned.reduce((n, [, a]) => n + a, 0);
   score = total;
-  $('over-stats').innerHTML = `<p style="max-width:560px;margin:10px auto;text-align:left;line-height:1.5">${esc(ch.outro)}</p>${opened ? `<p class="key" style="color:${PALETTE.green}">${opened}</p>` : ''}`;
+  $('over-stats').innerHTML = `<p style="max-width:560px;margin:10px auto;text-align:left;line-height:1.5">${esc(ch.outro)}</p>${opened ? `<p class="key" style="color:${PALETTE.green};line-height:1.6">${opened}</p>` : ''}`;
   $('over-rewards').innerHTML = `<p><span class="diamond"></span><b>+${total} CHROME</b> <span class="dim">· ${V.earned.map(([w, n]) => `${esc(w)} ${n}`).join(' · ')}</span></p>`;
   // Space goes on to the next chapter, or back to the lobby after the last
-  const next = i + 1 < STORY.length ? i + 1 : -1;
+  const next = ending ? -1 : list[k + 1][1];
   cfg.storyEnd = next < 0;
   if (next >= 0) { cfg.chapter = next; cfg.map = STORY[next].map; }
-  $('overkeys').innerHTML = next >= 0 ? `<span class="key">Space</span> chapter ${next + 1}: ${esc(STORY[next].title)} · <span class="key">Backspace</span> lobby` : '<span class="key">Space</span> / <span class="key">Backspace</span> lobby';
+  $('overkeys').innerHTML = next >= 0 ? `<span class="key">Space</span> chapter ${k + 2}: ${esc(STORY[next].title)} · <span class="key">Backspace</span> lobby` : '<span class="key">Space</span> / <span class="key">Backspace</span> lobby';
   $('overbtns').querySelector('[data-tap="Space"]').hidden = false;
   winFx(V.bodies.get(V.you)?.s, V.roster.get(V.you)?.kit?.look?.winfx);
   document.exitPointerLock?.();
-  endRound(true, { title: `CHAPTER ${i + 1} · ${ch.title}`, detail: next < 0 ? 'THE END OF THE STORY · FOR NOW' : ch.when });
+  endRound(true, { title: ending ? ROUTES[route].goal : `CHAPTER ${k + 1} · ${ch.title}`, detail: ending ? `THE END OF THE ${ROUTES[route].name} ROUTE` : ch.when });
   $('over-best').textContent = '';
 }
 
@@ -7079,15 +7170,26 @@ function modeCard(mode, title, sub, text, color, feature = false) {
     <div class="row"><button class="btn primary" data-act="online" data-mode="${mode}">PLAY ONLINE</button><button class="btn" data-act="practice" data-mode="${mode}">PRACTICE VS BOTS</button></div></div>`;
 }
 function storyCard(feature) {
-  const done = profile.story.done, next = nextChapter();
-  const i = LOBBY.chapter ?? next, ch = STORY[i], finished = done.includes(ch.id);
-  const chips = STORY.map((c, k) => { const ok = done.includes(c.id) || k <= next; return `<button class="${k === i ? 'on' : ''}" data-act="storych" data-ch="${k}" ${ok ? '' : 'disabled'}>${done.includes(c.id) ? '✓ ' : ok ? '' : '🔒 '}${k + 1} · ${esc(c.title)}</button>`; }).join('');
-  return `<div class="box modecard ${feature ? 'feature' : ''}" style="--mc:${PALETTE.green}">
-    <h2>STORY <small>OCTOBER 2100 · ${STORY.filter(c => done.includes(c.id)).length} / ${STORY.length} CHAPTERS</small></h2>
-    <p>Twenty years after the Burning, the white line in the Chrome Market is gone and every old battlefield is a battlefield again. You are twenty. Help Tamsin Grey and Odessa Wren find out what they both heard, and turn a war back into a market.</p>
+  const st = profile.story, done = st.done;
+  const head = `<h2>STORY <small>OCTOBER 2100${st.ended.length ? ` · ENDINGS ${st.ended.length} / ${Object.keys(ROUTES).length}` : ''}</small></h2>`;
+  if (!st.route || LOBBY.picking) {
+    // the beginning: a rooftop, the night the Market broke, and a side to pick
+    const side = r => { const R = ROUTES[r], col = PALETTE[R.color]; return `<div class="box" style="border-left-color:${col};margin:8px 0 0">
+      <b style="color:${col};letter-spacing:0.12em">${R.name}</b> <span class="dim" style="font-size:11px">· ${R.goal}${st.ended.includes(r) ? ' · FINISHED' : ''}</span>
+      <p style="margin:6px 0">${esc(R.pitch)}</p><button class="btn ${r === 'tech' ? 'primary' : ''}" data-act="storyroute" data-route="${r}">${st.route === r ? 'STAY WITH' : 'SIDE WITH'} ${R.name}</button></div>`; };
+    return `<div class="box modecard ${feature ? 'feature' : ''}" style="--mc:${PALETTE.green}">${head}
+      <p><span style="color:${PALETTE.orange};font-size:11px;letter-spacing:0.14em">9 OCTOBER 2100 · NIGHT · A ROOFTOP IN SECTOR NINE</span><br>This afternoon, at ten past three, every implant and every pinch of ash in the Chrome Market hummed the same tune, and the white line was gone by four. Every old battlefield is a battlefield again. You are twenty years old. Pick a side. The side you pick is the story you get, and the ending.</p>
+      ${side('tech')}${side('earth')}</div>`;
+  }
+  const route = st.route, R = ROUTES[route], list = routeChapters(route), next = nextChapter(route);
+  const i = LOBBY.chapter != null && STORY[LOBBY.chapter]?.route === route ? LOBBY.chapter : next, ch = STORY[i], k = list.findIndex(([, j]) => j === i), finished = done.includes(ch.id);
+  const chips = list.map(([c, j], n) => { const ok = done.includes(c.id) || j === next; return `<button class="${j === i ? 'on' : ''}" data-act="storych" data-ch="${j}" ${ok ? '' : 'disabled'}>${done.includes(c.id) ? '✓ ' : ok ? '' : '🔒 '}${n + 1} · ${esc(c.title)}</button>`; }).join('');
+  return `<div class="box modecard ${feature ? 'feature' : ''}" style="--mc:${PALETTE[R.color]}">${head}
+    <p><b style="color:${PALETTE[R.color]};letter-spacing:0.12em">${R.name} · ${R.goal}</b> <span class="dim">· ${list.filter(([c]) => done.includes(c.id)).length} / ${list.length} chapters${st.ended.includes(route) ? ' · ENDING REACHED' : ''}</span><br>${esc(R.pitch)}</p>
     <div class="chips">${chips}</div>
     <p style="margin-top:8px"><span style="color:${PALETTE.orange};font-size:11px;letter-spacing:0.14em">${esc(ch.when)} · ${esc(MAPS[ch.map].name)}</span><br>${esc(ch.intro)}</p>
-    <div class="row"><button class="btn primary" data-act="story" data-ch="${i}">${finished ? 'REPLAY' : done.length ? 'CONTINUE' : 'BEGIN'} · CHAPTER ${i + 1}</button></div></div>`;
+    <div class="row"><button class="btn primary" data-act="story" data-ch="${i}">${finished ? 'REPLAY' : list.some(([c]) => done.includes(c.id)) ? 'CONTINUE' : 'BEGIN'} · CHAPTER ${k + 1}</button><button class="btn small" data-act="storypick">CHANGE SIDES</button></div>
+    <div class="dim" style="font-size:11px;margin-top:6px">Each side keeps its own progress. You fight with your ${route === 'tech' ? 'implant' : 'element'} from the Loadout.</div></div>`;
 }
 function worldCard() {
   if (!worldOpen()) return `<div class="box modecard locked" style="--mc:${PALETTE.cyan}"><h2>🔒 OPEN WORLD <small>FINISH CHAPTER 1</small></h2><p>Walk the old battlefields as they are now, find the lore logs hidden there, and meet everyone else who is out walking them. Opens when you finish the first chapter of the story.</p></div>`;
@@ -7105,7 +7207,7 @@ function renderPlay(el) {
     <div class="modes2">
       ${modeCard('duel', 'DUEL', '1 V 1', 'Any power against any power, no restrictions. First to three rounds. Mind the edge.', 'magenta')}
       ${modeCard('ffa', 'ARENA', 'FREE FOR ALL', 'Everyone for themselves. Chain KOs into streaks and hold the moving hill alone to earn Chrome.', 'yellow')}
-    </div>` : `<div class="box locked"><b>🔒 SIEGE · DUEL · ARENA</b><p class="dim" style="margin:6px 0 0">The fights between players open when you finish the story: ${STORY.filter(c => profile.story.done.includes(c.id)).length} of ${STORY.length} chapters done.</p></div>`;
+    </div>` : `<div class="box locked"><b>🔒 SIEGE · DUEL · ARENA</b><p class="dim" style="margin:6px 0 0">The fights between players open when you reach the end of the story on either side${profile.story.route ? `: ${routeChapters(profile.story.route).filter(([c]) => profile.story.done.includes(c.id)).length} of ${routeChapters(profile.story.route).length} ${ROUTES[profile.story.route].name} chapters done` : ''}.</p></div>`;
   el.innerHTML = storyDone()
     ? `${fights}<div class="ph" style="margin-top:14px">OPEN WORLD</div>${worldCard()}<div class="ph" style="margin-top:14px">STORY</div>${storyCard(false)}`
     : `<div class="ph">STORY</div>${storyCard(true)}<div class="ph" style="margin-top:14px">OPEN WORLD</div>${worldCard()}<div class="ph" style="margin-top:14px">PLAYER FIGHTS</div>${fights}`;
@@ -7300,6 +7402,8 @@ function act(el) {
     case 'practice': if (storyDone()) practice(el.dataset.mode); return;
     case 'story': playStory(+el.dataset.ch); return;
     case 'storych': LOBBY.chapter = +el.dataset.ch; renderPane(); return;
+    case 'storyroute': if (ROUTES[el.dataset.route]) { profile.story.route = el.dataset.route; LOBBY.picking = false; LOBBY.chapter = null; saveProfile(); renderPane(); } return;
+    case 'storypick': LOBBY.picking = true; renderPane(); return;
     case 'district': LOBBY.district = MAPS[el.dataset.map] ? el.dataset.map : 'MARKET'; renderPane(); return;
     case 'world': if (worldOpen()) joinWorld(); return;
     case 'worldsolo': if (worldOpen()) exploreSolo(); return;
@@ -7534,7 +7638,7 @@ function build() {
   if (room) setTimeout(() => joinRoom(room), 300);
   if (MAPS[launchParam('map')]) for (const m of MAPS[launchParam('map')].modes) LOBBY.maps[m] = launchParam('map');   // #practice=ffa&map=FROST (testing)
   const pr = launchParam('practice');                 // #practice=siege|duel|ffa jumps straight into a match (testing)
-  if (pr === 'story') setTimeout(() => playStory(+launchParam('chapter') || 0), 100);   // #practice=story&chapter=2
+  if (pr === 'story') setTimeout(() => playStory(+launchParam('chapter') || 0), 100);   // #practice=story&chapter=2 (an index into STORY)
   else if (pr === 'world') { if (MAPS[launchParam('map')]) LOBBY.district = launchParam('map'); setTimeout(exploreSolo, 100); }
   else if (MODES[pr]) setTimeout(() => practice(pr), 100);
 }
@@ -7656,8 +7760,8 @@ const MODE_LABEL = { siege: ['SIEGE', '5 V 5 · ATTACK / DEFEND'], duel: ['DUEL'
 const LOAD = { t: null };
 function showLoading() {
   if (cfg.mode === 'story') {
-    const i = cfg.chapter ?? 0, ch = STORY[i];
-    $('ldwrap').innerHTML = `<div class="ld-sub">STORY · CHAPTER ${i + 1} OF ${STORY.length}</div><div class="ld-title">${esc(ch.title)}</div><div class="ld-sub">${esc(MAPS[ch.map].name)}</div>
+    const i = cfg.chapter ?? 0, ch = STORY[i], list = routeChapters(ch.route), k = list.findIndex(([, j]) => j === i);
+    $('ldwrap').innerHTML = `<div class="ld-sub">${ROUTES[ch.route].name} · ${ROUTES[ch.route].goal} · CHAPTER ${k + 1} OF ${list.length}</div><div class="ld-title">${esc(ch.title)}</div><div class="ld-sub">${esc(MAPS[ch.map].name)}</div>
       <div class="ld-sub" style="color:${PALETTE.orange}">${esc(ch.when)}</div><div class="ld-blurb">${esc(ch.intro)}</div><div class="ld-bar"><i id="ldbar"></i></div>`;
     const el = $('loading');
     el.classList.remove('gone'); el.classList.add('on');

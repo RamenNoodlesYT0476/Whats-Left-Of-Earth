@@ -27,7 +27,10 @@ for (const name of Object.keys(MAPS)) {
   runs++;
 }
 // every story chapter: its spots stand on open ground, and a player who goes where it says can finish it
-const { STORY, onFloor } = SIM;
+const { STORY, ROUTES, onFloor } = SIM;
+for (const ch of STORY) if (!ROUTES[ch.route]) throw new Error(`story chapter ${ch.id}: no route ${ch.route}`);
+for (const r of Object.keys(ROUTES)) if (!STORY.some(c => c.route === r)) throw new Error(`the ${r} route has no chapters`);
+if (new Set(STORY.map(c => c.id)).size !== STORY.length) throw new Error('two story chapters share an id');
 const blocked = (map, x, z) => !onFloor(map, x, z) || map.boxes.some(b => b.y0 < 1.6 && b.y1 > 0.7 && x > b.x0 - 0.3 && x < b.x1 + 0.3 && z > b.z0 - 0.3 && z < b.z1 + 0.3);
 STORY.forEach((ch, i) => {
   const map = MAPS[ch.map];
